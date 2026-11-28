@@ -1,0 +1,30 @@
+Login support.
+
+- Login page "/login" by user/account name (or email) and password
+- Users management by accounts "/users", "/users/add", "/users/<id>", "/users/<id>/edit"
+- Selected themes stored in the user settings in database, by default light theme used.
+- Profile page "/me" with theme setting, add ability to edit own user/account name/email
+
+- Manage tasks (table). Add ability to filter by assignee, add column Assignee to the table
+
+
+Database restrictions:
+1) accounts and users are 1:M relation.
+2) Store accounts in the user table itself, if parent_id is null then it is an account
+3) accounts are account users that manages other users, can see tasks by the users.
+4) accounts can't see tasks from other accounts
+5) account/user names and emails are unique in the app, database
+6) user/account name should have at least 5 characters: [\da-zA-Z_]{5,}
+
+Create task popup:
+
+- assignee dropdown (default to currently login account or user).
+
+
+Permissions:
+- account/user may create tasks without assignees that will be assigned to himself by default. Later he can reassign them.
+- account see all tasks created by own users. He can manage all tasks, users, all CRUD actions.
+- User can see only tasks assigned to him or created by themselves.
+- User can manage only own assigned or created tasks.
+- User can delete only own created tasks.
+- Only accounts can manage users

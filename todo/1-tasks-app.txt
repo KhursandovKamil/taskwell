@@ -1,0 +1,39 @@
+Project: ~/projects/taskwell
+
+Create base functionality.
+
+SPA. 2 Pages.
+
+Features:
+- Landing Page "/": Manage tasks table: pagination, sorting, filtering (page size selector - 10, 20, 50, 100 - 20 by default)
+- Columns: name, created on, updated on, status.
+- Filter support via separate modal by name, created date, status.
+- dark/light mode support, ability to add more themes in the future (selected themes stored in the local storage).
+- Themes: Light (Solarized light), Dark (Nord, Solarized dark, Dracula, Rose Pine moon)
+- responsive UI
+- Selected filter stored in the browser local storage.
+- Table row actions: mark as completed, view, edit, delete (with confirmation) via context menu.
+- default sorting (uncompleted first, name)
+
+- log all endpoint calls in the database (HTTP method, request, payload, don't store the reponse, the time) - make sure that any new endpoint added will automatically will log the request in the table
+
+Main layout:
+- Header "+Create task" button in the top right corner available for any page.
+  Opens side popup (500px from the right border, animated)
+  Create task side popup has next fields:
+
+  - name
+  - description
+  - checklist items
+
+- Menu icon, top left corner
+
+Dashboard page (home):
+- Dashboard has TODO/IN PROGRESS/DONE columns, drag and drop support.
+
+Tasks may have checklist items, no attachments.
+
+Validation for required fields should happen frontend and backend sides.
+
+
+No ability to assign users (next feature)

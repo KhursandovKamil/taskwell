@@ -1,0 +1,5 @@
+Export tasks to CSV:
+
+- from Manage tasks:
+  1) all data ordered by task id
+  2) all filtered data

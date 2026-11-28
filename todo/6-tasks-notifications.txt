@@ -1,0 +1,16 @@
+Project: ~/projects/taskwell
+
+SPA.
+
+Features:
+- notifications
+- dark/light mode support
+
+Notifications will displayed in bottom right corner on event occured:
+- to the account/user if the task created for him by another user.
+- to the account/user if the task re-assigned to him.
+- for account on task completed by another user.
+- stacked notifications that auto hides after 5sec or closed manually
+- user may mark the notifation as read
+- user may see list of notifications (pagination) and mark them as read individually or in bulk
+- implemented via webhooks/Kafka

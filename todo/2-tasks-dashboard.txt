@@ -1,0 +1,8 @@
+Project: ~/projects/taskwell
+
+Features:
+- Landing page "/": dashboard with TODO/IN PROGRESS/DONE columns
+- drag and drop tasks between them, vertical scroll for each column with pagination support on scroll (20 tasks per page)
+- dark/light mode support
+
+Dashboard has TODO/IN PROGRESS/DONE columns, drag and drop support.
