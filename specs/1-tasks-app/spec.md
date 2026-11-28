@@ -60,6 +60,9 @@ A single-page application (React SPA, TypeScript) backed by a Java/Spring Boot m
 - **CORS**: Gateway level only; allows `localhost:3000`.
 - **Local development**: Docker Compose with PostgreSQL per service, gateway on port 8080, task-service on port 8081, on a shared network.
 - **Ports**: frontend dev server 3000; API gateway 8080; task-service 8081; future services 8082+. Frontend calls the gateway, which routes `/api/tasks` to task-service.
+- **Repository layout**:
+  - **Backend root**: `backend/` — Maven multi-module reactor: `backend/pom.xml` (super POM aggregating `common`, `apigateway`, `task-service`), `backend/common/`, `backend/apigateway/`, `backend/task-service/`, plus `backend/docker-compose.yml`. All `mvn` commands run from `backend/`.
+  - **Frontend root**: `frontend/` — turborepo workspace: `frontend/package.json`, `frontend/pnpm-workspace.yaml`, and `frontend/turbo.json` at the workspace root; `frontend/packages/design-system/` is the `@ui` design-system package and `frontend/packages/app/` is the `@app` React SPA. The `@app` dev server serves port 3000; all `pnpm`/`turbo` commands run from `frontend/`.
 - **Database schema**: `tasks` table (id PK, name, description, status, created_on, updated_on); `checklist_items` table as a separate relational table (no JSONB) with id PK, task_id FK (cascade delete), title, is_completed, created_on, updated_on; audit log table (id PK, method, request_url, request_payload, status, inserted_on; no response body).
 - **DTOs**: Shared DTOs (e.g. `TaskDTO`) live in the common module because future services will reference them; service-specific DTOs (e.g. `TaskCreateDTO`) live in the task-service module; naming follows `XxxDTO` convention (not `XxxResponseDTO`).
 - **Controllers**: `@RestController` with `@GetMapping`/`@PostMapping`/`@PutMapping`/`@DeleteMapping`; Jakarta Validation (`@Valid`, `@NotBlank`, `@Size`).
