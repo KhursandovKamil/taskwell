@@ -11,6 +11,10 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
 
+    <properties>
+        <spring-boot.run.skip>true</spring-boot.run.skip>
+    </properties>
+
     <artifactId>common</artifactId>
     <name>common</name>
     <description>Shared module: BaseEntity and GlobalExceptionHandler</description>

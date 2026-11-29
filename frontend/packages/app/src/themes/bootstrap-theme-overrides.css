@@ -1,9 +1,3 @@
-/* Theme-aware overrides for react-bootstrap components.
-   Bootstrap's default CSS hardcodes colors (white backgrounds, gray text,
-   etc.). These rules re-map the key surface/color/border properties to the
-   --ts-color-* variables exposed by the active theme class on <html>. */
-
-/* Buttons */
 .btn {
   background-color: var(--ts-color-surface, #ffffff) !important;
   border-color: var(--ts-color-border, #cbd5e1) !important;
@@ -26,12 +20,18 @@
   filter: brightness(0.95);
 }
 
-/* Form controls (InputText) */
 .form-control,
 .form-select {
   background-color: var(--ts-color-surface, #ffffff) !important;
   border-color: var(--ts-color-border, #cbd5e1) !important;
   color: var(--ts-color-text, #0f172a) !important;
+}
+
+.form-control::placeholder,
+.form-select::placeholder,
+textarea::placeholder {
+  color: var(--ts-color-text-muted, #64748b) !important;
+  opacity: 1 !important;
 }
 
 .form-control:focus,
@@ -42,7 +42,6 @@
   box-shadow: 0 0 0 0.2rem rgba(var(--ts-color-primary-rgb, 14, 165, 233), 0.25) !important;
 }
 
-/* Tables */
 .table {
   background-color: var(--ts-color-background, #ffffff) !important;
   color: var(--ts-color-text, #0f172a) !important;
@@ -60,14 +59,39 @@
   border-color: var(--ts-color-border, #cbd5e1) !important;
 }
 
-/* Badges */
 .badge {
   background-color: var(--ts-color-surface, #f1f5f9) !important;
-  color: var(--ts-color-text, #0f172a) !important;
   border-color: var(--ts-color-border, #cbd5e1) !important;
+  color: var(--ts-color-text, #0f172a) !important;
 }
 
-/* Modals / popups */
+.badge.bg-primary {
+  background-color: var(--ts-color-primary, #0ea5e9) !important;
+}
+
+.badge.bg-success {
+  background-color: var(--ts-color-success, #10b981) !important;
+}
+
+.badge.bg-secondary {
+  background-color: var(--ts-color-border, #cbd5e1) !important;
+}
+
+:is(.theme-dark, .theme-nord, .theme-dracula, .theme-rose-pine-moon, .theme-solarized-dark)
+  .badge.bg-primary,
+:is(.theme-dark, .theme-nord, .theme-dracula, .theme-rose-pine-moon, .theme-solarized-dark)
+  .badge.bg-success,
+:is(.theme-dark, .theme-nord, .theme-dracula, .theme-rose-pine-moon, .theme-solarized-dark)
+  .badge.bg-secondary {
+  color: #0f172a !important;
+}
+
+:is(.theme-light, .theme-solarized-light) .badge.bg-primary,
+:is(.theme-light, .theme-solarized-light) .badge.bg-success,
+:is(.theme-light, .theme-solarized-light) .badge.bg-secondary {
+  color: #ffffff !important;
+}
+
 .modal-content {
   background-color: var(--ts-color-surface, #ffffff) !important;
   color: var(--ts-color-text, #0f172a) !important;
@@ -82,7 +106,6 @@
   border-top-color: var(--ts-color-border, #cbd5e1) !important;
 }
 
-/* Dropdowns */
 .dropdown-menu {
   background-color: var(--ts-color-surface, #ffffff) !important;
   border-color: var(--ts-color-border, #cbd5e1) !important;

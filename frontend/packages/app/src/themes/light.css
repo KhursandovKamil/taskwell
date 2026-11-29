@@ -1,4 +1,3 @@
-/* Default light theme — slate. Applied via the `theme-light` class on the document root. */
 html.theme-light {
   --ts-color-background: #ffffff;
   --ts-color-surface: #f1f5f9;

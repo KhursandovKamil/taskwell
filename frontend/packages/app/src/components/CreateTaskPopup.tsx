@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { SidePopup } from '@ui';
 import { apiClient } from '../api';
 import { closeCreateTask, taskAdded } from '../_slices';
-import type { TaskDTO } from '../_types';
+import { TaskDTO, toTaskListDTO } from '../_types';
 import { CreateTaskForm, type CreateTaskValues } from './CreateTaskForm';
 
 export type CreateTaskPopupProps = {
@@ -27,7 +27,7 @@ export const CreateTaskPopup = ({ open, onClose }: CreateTaskPopupProps) => {
       });
       const created: TaskDTO = response.data;
       dispatch(closeCreateTask());
-      dispatch(taskAdded(created));
+      dispatch(taskAdded(toTaskListDTO(created)));
     } catch (error) {
       const message =
         error !== null &&

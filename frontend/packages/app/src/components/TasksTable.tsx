@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { apiClient } from '../api';
-import { Badge, Button, ContextMenu, InputText, Table } from '@ui';
-import type { MenuItem } from '@ui';
-import { fetchTasks } from '../_slices';
+import { Badge, Button, DatePicker, Dropdown, Icon, InputText, Table } from '@ui';
+import { fetchTaskById, fetchTasks } from '../_slices';
 import type { RootState } from '../store';
-import type { TaskDTO } from '../_types';
+import type { TaskListDTO } from '../_types';
 import type { TasksQueryParams } from '../_slices';
+import { TaskDetailsPopup } from './TaskDetailsPopup';
 
 type SortField = 'name' | 'createdOn' | 'updatedOn' | 'status';
 type SortDir = 'asc' | 'desc';
@@ -141,61 +141,38 @@ export const TasksTable = () => {
   const dispatch = useDispatch();
   const { items, total, loading, error } = useSelector((state: RootState) => state.tasks);
 
-  const [page, setPage] = useState(1);
-  const [size, setSize] = useState(DEFAULT_SIZE);
-  const [sortField, setSortField] = useState<SortField | null>(null);
-  const [sortDir, setSortDir] = useState<SortDir>('asc');
-  const [filters, setFilters] = useState<TableFilters>(initialFilters);
-  const [contextMenu, setContextMenu] = useState<{
-    open: boolean;
-    x: number;
-    y: number;
-    task: TaskDTO | null;
-  }>({ open: false, x: 0, y: 0, task: null });
-
-  // Keeps the latest pagination/sorting state so debounced filter refetches
-  // don't use stale values.
-  const tableStateRef = useRef({ page, size, sortField, sortDir });
-  useEffect(() => {
-    tableStateRef.current = { page, size, sortField, sortDir };
-  });
-
-  // Skip the first pagination/filter effect run: the mount effect below
-  // performs the initial fetch.
-  const skipFirstEffect = useRef(true);
+  // Read the initial table state from the URL and localStorage during render
+  // (lazy useState initializers). This avoids a mount effect that sets state
+  // and triggers a second render — which was the root cause of the triple
+  // request on page load. A single fetch effect below fires exactly once on
+  // mount and once per user-driven change.
+  const url = useMemo(readUrlParams, []);
+  const [page, setPage] = useState(url.page);
+  const [size, setSize] = useState(url.size);
+  const [sortField, setSortField] = useState<SortField | null>(url.sortField);
+  const [sortDir, setSortDir] = useState<SortDir>(url.sortDir);
+  const [filters, setFilters] = useState<TableFilters>(readFilters);
+  const [debouncedFilters, setDebouncedFilters] = useState<TableFilters>(filters);
 
   useEffect(() => {
-    const { page: p, size: s, sortField: f, sortDir: d } = readUrlParams();
-    const filters = readFilters();
-    setPage(p);
-    setSize(s);
-    setSortField(f);
-    setSortDir(d);
-    setFilters(filters);
-    syncUrl(p, s, f, d);
-    dispatch(fetchTasks(buildQueryParams(p, s, f, d, filters)));
-    skipFirstEffect.current = false;
-  }, [dispatch]);
+    const timer = setTimeout(() => setDebouncedFilters(filters), 300);
+    return () => clearTimeout(timer);
+  }, [filters]);
 
   useEffect(() => {
-    if (skipFirstEffect.current) return;
-    syncUrl(page, size, sortField, sortDir);
-    dispatch(fetchTasks(buildQueryParams(page, size, sortField, sortDir, filters)));
-  }, [page, size, sortField, sortDir, dispatch]);
-
-  useEffect(() => {
-    if (skipFirstEffect.current) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
     } catch {
       // localStorage unavailable — filters won't persist.
     }
-    const timer = setTimeout(() => {
-      const { page: p, size: s, sortField: f, sortDir: d } = tableStateRef.current;
-      dispatch(fetchTasks(buildQueryParams(p, s, f, d, filters)));
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [filters, dispatch]);
+  }, [filters]);
+
+  // Single source of truth for fetching: fires once on mount and once per
+  // page/size/sort/debounced-filter change. Exactly one request per trigger.
+  useEffect(() => {
+    syncUrl(page, size, sortField, sortDir);
+    dispatch(fetchTasks(buildQueryParams(page, size, sortField, sortDir, debouncedFilters)));
+  }, [dispatch, page, size, sortField, sortDir, debouncedFilters]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -209,17 +186,62 @@ export const TasksTable = () => {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // --- If the current page became empty (e.g. after deleting the last
-  //     task on a page), paginate back one page. ---
+  // If the current page became empty (e.g. after deleting the last task on a
+  // page), paginate back one page.
   useEffect(() => {
     if (!loading && page > 1 && items.length === 0 && total > 0) {
       setPage((prev) => prev - 1);
     }
   }, [loading, items.length, total, page]);
 
-  const totalPages = Math.ceil(total / size) || 1;
-  const startIndex = total === 0 ? 0 : (page - 1) * size + 1;
-  const endIndex = Math.min(page * size, total);
+  const [viewOpen, setViewOpen] = useState(false);
+  const [viewTaskId, setViewTaskId] = useState<number | null>(null);
+  const { selectedTask, taskLoading, taskError } = useSelector((state: RootState) => state.tasks);
+
+  const openTaskDetails = useCallback((task: TaskListDTO) => {
+    setViewTaskId(task.id);
+    setViewOpen(true);
+    dispatch(fetchTaskById({ id: task.id }));
+  }, [dispatch]);
+
+  const closeTaskDetails = useCallback(() => {
+    setViewOpen(false);
+    setViewTaskId(null);
+  }, []);
+
+  const refetch = useCallback(() => {
+    dispatch(fetchTasks(buildQueryParams(page, size, sortField, sortDir, debouncedFilters)));
+  }, [dispatch, page, size, sortField, sortDir, debouncedFilters]);
+
+  const handleToggleStatus = useCallback(
+    (task: TaskListDTO) => {
+      const nextStatus = task.status === 'TODO' ? 'DONE' : 'TODO';
+      apiClient
+        .put(`/api/tasks/${task.id}`, {
+          name: task.name,
+          description: task.description,
+          status: nextStatus,
+        })
+        .then(() => refetch())
+        .catch((err) => {
+          window.alert(err.message || 'Failed to change the task status.');
+        });
+    },
+    [refetch],
+  );
+
+  const handleDelete = useCallback(
+    (task: TaskListDTO) => {
+      if (!window.confirm(`Delete task "${task.name}"?`)) return;
+      apiClient
+        .delete(`/api/tasks/${task.id}`)
+        .then(() => refetch())
+        .catch((err) => {
+          window.alert(err.message || 'Failed to delete the task.');
+        });
+    },
+    [refetch],
+  );
 
   const handleFilterChange = useCallback(
     (key: keyof TableFilters, value: string) => {
@@ -255,86 +277,17 @@ export const TasksTable = () => {
     }
   }, [sortField, sortDir]);
 
-  const closeMenu = useCallback(() => {
-    setContextMenu((prev) => ({ ...prev, open: false, task: null }));
-  }, []);
-
-  const handleRowContextMenu = useCallback(
-    (event: React.MouseEvent, task: TaskDTO) => {
-      event.preventDefault();
-      setContextMenu({ open: true, x: event.clientX, y: event.clientY, task });
-    },
-    [],
-  );
-
-  const refetch = useCallback(() => {
-    dispatch(fetchTasks(buildQueryParams(page, size, sortField, sortDir, filters)));
-  }, [dispatch, page, size, sortField, sortDir, filters]);
-
-  const handleMarkCompleted = useCallback(
-    (task: TaskDTO) => {
-      closeMenu();
-      apiClient
-        .put(`/api/tasks/${task.id}/completed`)
-        .then(() => refetch())
-        .catch((err) => {
-          window.alert(err.message || 'Failed to mark the task as completed.');
-        });
-    },
-    [closeMenu, refetch],
-  );
-
-  const handleDelete = useCallback(
-    (task: TaskDTO) => {
-      if (!window.confirm(`Delete task "${task.name}"?`)) return;
-      closeMenu();
-      apiClient
-        .delete(`/api/tasks/${task.id}`)
-        .then(() => refetch())
-        .catch((err) => {
-          window.alert(err.message || 'Failed to delete the task.');
-        });
-    },
-    [closeMenu, refetch],
-  );
-
-  const handleView = useCallback((task: TaskDTO) => {
-    closeMenu();
-    window.alert(`View task "${task.name}" — task detail view is deferred to a later ticket.`);
-  }, [closeMenu]);
-
-  const handleEdit = useCallback((task: TaskDTO) => {
-    closeMenu();
-    window.alert(`Edit task "${task.name}" — task editing is deferred to a later ticket.`);
-  }, [closeMenu]);
-
-  const menuItems: MenuItem[] = useMemo(() => {
-    const task = contextMenu.task;
-    if (!task) return [];
-    return [
-      { text: 'Mark completed', onClick: () => handleMarkCompleted(task) },
-      { text: 'View', onClick: () => handleView(task) },
-      { text: 'Edit', onClick: () => handleEdit(task) },
-      { text: '', divider: true },
-      { text: 'Delete', onClick: () => handleDelete(task) },
-    ];
-  }, [contextMenu.task, handleMarkCompleted, handleView, handleEdit, handleDelete]);
-
-  useEffect(() => {
-    const onMousedown = () => {
-      if (contextMenu.open) closeMenu();
-    };
-    window.addEventListener('mousedown', onMousedown);
-    return () => window.removeEventListener('mousedown', onMousedown);
-  }, [contextMenu.open, closeMenu]);
-
   const isSortedBy = (field: SortField) => sortField === field;
+
+  const totalPages = Math.ceil(total / size) || 1;
+  const startIndex = total === 0 ? 0 : (page - 1) * size + 1;
+  const endIndex = Math.min(page * size, total);
 
   return (
     <section aria-label="Tasks" className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-[var(--ts-color-text)]">Tasks</h2>
-        <div className="flex flex-col sm:flex-row gap-3" data-testid="filters">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3" data-testid="filters">
           <div className="flex flex-col gap-1">
             <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">Name</label>
             <InputText
@@ -344,7 +297,7 @@ export const TasksTable = () => {
                 handleFilterChange('name', event.target.value)
               }
               placeholder="Filter by name"
-              className="w-full sm:w-64"
+              className="w-full sm:w-64 h-9"
             />
           </div>
           <div className="flex flex-col gap-1">
@@ -355,7 +308,7 @@ export const TasksTable = () => {
               onChange={(event) =>
                 handleFilterChange('status', event.target.value as TableFilters['status'])
               }
-              className="border border-[var(--ts-color-border)] rounded px-2 py-1 text-sm bg-[var(--ts-color-surface)] w-full sm:w-64 text-[var(--ts-color-text)]"
+              className="border border-[var(--ts-color-border)] rounded px-2 py-1 text-sm bg-[var(--ts-color-surface)] w-full sm:w-64 text-[var(--ts-color-text)] h-9"
             >
               <option value="ALL">All statuses</option>
               <option value="TODO">To do</option>
@@ -364,15 +317,17 @@ export const TasksTable = () => {
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">Created on</label>
-            <input
+            <DatePicker
+              id="filter-created-on"
               data-testid="filter-created-on"
-              type="date"
               value={filters.createdOn}
-              onChange={(event) => handleFilterChange('createdOn', event.target.value)}
-              className="border border-[var(--ts-color-border)] rounded px-2 py-1 text-sm bg-[var(--ts-color-surface)] w-full sm:w-64 text-[var(--ts-color-text)]"
+              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+                handleFilterChange('createdOn', event.target.value)
+              }
+              className="w-full sm:w-64 h-9"
             />
           </div>
-          <div className="flex flex-col sm:flex-col items-end justify-end gap-2">
+          <div className="flex flex-col sm:flex-col items-center justify-center gap-2">
             <Button variant="outline" size="sm" onClick={clearFilters} data-testid="clear-filters">
               Clear filters
             </Button>
@@ -434,28 +389,25 @@ export const TasksTable = () => {
                 Status{' '}
                 {isSortedBy('status') ? (sortDir === 'asc' ? '▲' : '▼') : ''}
               </th>
+              <th className="text-center w-20">Actions</th>
             </tr>
           </thead>
           <tbody data-testid="tasks-table-body">
             {loading ? (
               <tr>
-                <td colSpan={4} className="text-center text-[var(--ts-color-text-muted)] py-8">
+                <td colSpan={5} className="text-center text-[var(--ts-color-text-muted)] py-8">
                   Loading tasks…
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={4} className="text-center text-[var(--ts-color-text-muted)] py-8">
+                <td colSpan={5} className="text-center text-[var(--ts-color-text-muted)] py-8">
                   No tasks found
                 </td>
               </tr>
             ) : (
               items.map((task) => (
-                <tr
-                  key={task.id}
-                  data-testid={`task-row-${task.id}`}
-                  onContextMenu={(event) => handleRowContextMenu(event, task)}
-                >
+                <tr key={task.id} data-testid={`task-row-${task.id}`}>
                   <td className="font-medium">{task.name}</td>
                   <td>{formatDateTime(task.createdOn)}</td>
                   <td>{formatDateTime(task.updatedOn)}</td>
@@ -463,6 +415,32 @@ export const TasksTable = () => {
                     <Badge bg={statusVariant(task.status)}>
                       {statusLabel(task.status)}
                     </Badge>
+                  </td>
+                  <td className="text-center">
+                    <Dropdown>
+                      <Dropdown.Toggle
+                        variant="link"
+                        size="sm"
+                        className="p-1 text-[var(--ts-color-text-muted)]"
+                        aria-label={`Actions for ${task.name}`}
+                      >
+                        <Icon name="three-dots-vertical" size={16} />
+                      </Dropdown.Toggle>
+                      <Dropdown.Menu>
+                        <Dropdown.Item onClick={() => openTaskDetails(task)}>
+                          View
+                        </Dropdown.Item>
+                        <Dropdown.Item
+                          onClick={() => handleToggleStatus(task)}
+                        >
+                          {task.status === 'TODO' ? 'Mark done' : 'Reopen'}
+                        </Dropdown.Item>
+                        <div role="separator" className="dropdown-divider" />
+                        <Dropdown.Item onClick={() => handleDelete(task)}>
+                          Delete
+                        </Dropdown.Item>
+                      </Dropdown.Menu>
+                    </Dropdown>
                   </td>
                 </tr>
               ))
@@ -510,15 +488,15 @@ export const TasksTable = () => {
         </div>
       </div>
 
-      {contextMenu.open && contextMenu.task && (
-        <ContextMenu
-          items={menuItems}
-          isOpen={contextMenu.open}
-          onClose={closeMenu}
-          x={contextMenu.x}
-          y={contextMenu.y}
-        />
-      )}
+      <TaskDetailsPopup
+        open={viewOpen}
+        taskId={viewTaskId}
+        onClose={closeTaskDetails}
+        task={selectedTask}
+        loading={taskLoading}
+        error={taskError}
+        onRefetch={refetch}
+      />
     </section>
   );
 };

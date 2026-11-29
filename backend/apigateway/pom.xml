@@ -15,6 +15,10 @@
     <name>apigateway</name>
     <description>API Gateway - routes /api/tasks to task-service on port 8081</description>
 
+    <properties>
+        <spring-boot.run.skip>false</spring-boot.run.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>org.springframework.cloud</groupId>

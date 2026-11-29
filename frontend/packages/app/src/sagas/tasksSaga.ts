@@ -1,6 +1,13 @@
 import { call, put, takeEvery } from 'redux-saga/effects';
 import { apiClient } from '../api';
-import { fetchTasks, fetchTasksFailure, fetchTasksSuccess } from '../_slices';
+import {
+  fetchTaskById,
+  fetchTaskByIdFailure,
+  fetchTaskByIdSuccess,
+  fetchTasks,
+  fetchTasksFailure,
+  fetchTasksSuccess,
+} from '../_slices';
 import type { TaskDTO } from '../_types';
 
 interface TasksPage {
@@ -51,6 +58,19 @@ function* handleFetchTasks(action: ReturnType<typeof fetchTasks>): Generator<any
   }
 }
 
+function* handleFetchTaskById(action: ReturnType<typeof fetchTaskById>): Generator<any, void, any> {
+  const { id } = action.payload;
+  try {
+    const response = yield call(() => apiClient.get<TaskDTO>(`/api/tasks/${id}`));
+    yield put(fetchTaskByIdSuccess(response.data));
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Failed to load task details.';
+    yield put(fetchTaskByIdFailure(message));
+  }
+}
+
 export function* tasksSaga(): Generator<any, void, any> {
   yield takeEvery(fetchTasks.type, handleFetchTasks);
+  yield takeEvery(fetchTaskById.type, handleFetchTaskById);
 }

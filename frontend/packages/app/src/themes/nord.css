@@ -1,4 +1,3 @@
-/* Nord dark theme (nord polar night palette). Applied via the `theme-nord` class on the document root. */
 html.theme-nord {
   --ts-color-background: #2e3440;
   --ts-color-surface: #3b4252;

@@ -1,1 +1,2 @@
-export type { ChecklistItemDTO, TaskDTO } from './tasks';
+export type { ChecklistItemDTO, TaskDTO, TaskListDTO } from './tasks';
+export { toTaskListDTO } from './tasks';

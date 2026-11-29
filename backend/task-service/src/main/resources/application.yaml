@@ -9,8 +9,5 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
-# Schema is managed by Hibernate ddl-auto=update: Flyway core ships no
-# PostgreSQL support in this stack, so the V1..V3 SQL migrations in
-# db/migration document the schema that the JPA entities recreate at startup.
 server:
   port: 8081

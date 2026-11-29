@@ -11,12 +11,6 @@
     <name>taskwell-backend</name>
     <description>Backend scaffold for taskwell multi-module project</description>
 
-    <modules>
-        <module>common</module>
-        <module>apigateway</module>
-        <module>task-service</module>
-    </modules>
-
     <properties>
         <java.version>27</java.version>
         <spring-boot.version>4.1.2</spring-boot.version>
@@ -24,6 +18,9 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <lombok.version>1.18.38</lombok.version>
+        <mapstruct.version>1.6.3</mapstruct.version>
+        <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
+        <spring-boot.run.skip>true</spring-boot.run.skip>
     </properties>
 
     <dependencyManagement>
@@ -93,14 +90,33 @@
     <profiles>
         <profile>
             <id>all</id>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
             <modules>
                 <module>common</module>
                 <module>apigateway</module>
                 <module>task-service</module>
             </modules>
+            <build>
+                <defaultGoal>clean install</defaultGoal>
+            </build>
+        </profile>
+        <profile>
+            <id>apigateway</id>
+            <modules>
+                <module>apigateway</module>
+            </modules>
+            <build>
+                <defaultGoal>clean spring-boot:run</defaultGoal>
+            </build>
+        </profile>
+        <profile>
+            <id>task-service</id>
+            <modules>
+                <module>common</module>
+                <module>task-service</module>
+            </modules>
+            <build>
+                <defaultGoal>clean spring-boot:run</defaultGoal>
+            </build>
         </profile>
     </profiles>
 </project>

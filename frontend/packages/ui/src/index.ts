@@ -1,6 +1,3 @@
-// Bootstrap CSS is required by react-bootstrap components and Bootstrap Icons CSS
-// by the Icon atom. Both are imported here so consumers of @ui only ever import
-// component modules.
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 

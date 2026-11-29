@@ -3,6 +3,8 @@ package com.taskwell.task.controller;
 import java.net.URI;
 import java.time.LocalDate;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.taskwell.common.dto.TaskDTO;
+import com.taskwell.common.dto.TaskListDTO;
 import com.taskwell.task.dto.TaskCreateDTO;
 import com.taskwell.task.dto.TaskUpdateDTO;
 import com.taskwell.task.service.TaskService;
@@ -33,6 +36,8 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/tasks")
 public class TaskController {
 
+    private static final Logger log = LoggerFactory.getLogger(TaskController.class);
+
     private final TaskService taskService;
 
     public TaskController(TaskService taskService) {
@@ -40,7 +45,7 @@ public class TaskController {
     }
 
     @GetMapping
-    public Page<TaskDTO> findAll(
+    public Page<TaskListDTO> findAll(
             @PageableDefault(size = 20) Pageable pageable,
             @RequestParam(required = false) String name,
             @RequestParam(required = false) String status,
@@ -51,7 +56,7 @@ public class TaskController {
     @PostMapping
     public ResponseEntity<TaskDTO> create(@Valid @RequestBody TaskCreateDTO createDTO) {
         TaskDTO created = taskService.createTask(createDTO);
-        return ResponseEntity.created(URI.create("/api/tasks/" + created.getId())).body(created);
+        return ResponseEntity.created(URI.create("/api/tasks/" + created.id())).body(created);
     }
 
     @GetMapping("/{id}")
