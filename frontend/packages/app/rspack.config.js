@@ -16,6 +16,19 @@ module.exports = {
   },
   resolve: {
     extensions: ['.tsx', '.ts', '.js', '.jsx', '.mjs', '.json'],
+    alias: {
+      '@': path.resolve(APP_ROOT, 'src'),
+      '@modules': path.resolve(APP_ROOT, 'src/modules'),
+      '@store': path.resolve(APP_ROOT, 'src/store'),
+      '@ui': path.resolve(APP_ROOT, 'src/ui'),
+      '@api': path.resolve(APP_ROOT, 'src/api'),
+      '@sagas': path.resolve(APP_ROOT, 'src/sagas'),
+      '@types': path.resolve(APP_ROOT, 'src/types'),
+      '@consts': path.resolve(APP_ROOT, 'src/consts'),
+      '@hooks': path.resolve(APP_ROOT, 'src/hooks'),
+      '@config': path.resolve(APP_ROOT, 'src/config'),
+      '@utils': path.resolve(APP_ROOT, 'src/utils'),
+    },
   },
   module: {
     rules: [

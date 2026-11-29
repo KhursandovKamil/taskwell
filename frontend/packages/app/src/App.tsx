@@ -1,22 +1,22 @@
-import { useDispatch, useSelector } from 'react-redux';
+import { useState } from 'react';
 import { PageLayout } from '@taskwell/ui';
-import { Header } from './_ui/header';
-import { closeCreateTask } from './_slices';
-import { TaskPopup } from './components/TaskPopup';
-import { TasksTable } from './components/TasksTable';
-import type { RootState } from './store';
+import { Header } from '@ui/Header';
+import { TaskPopup } from '@modules/tasks/details/_ui/TaskPopup';
+import { TasksTable } from '@modules/tasks/table/_ui/TasksTable';
 
 export const App = () => {
-  const dispatch = useDispatch();
-  const createTaskOpen = useSelector((state: RootState) => state.ui.createTaskOpen);
+  const [createTaskOpen, setCreateTaskOpen] = useState(false);
 
   return (
-    <PageLayout header={<Header />}>
-      <TaskPopup
-        open={createTaskOpen}
-        onClose={() => dispatch(closeCreateTask())}
-        mode="create"
-      />
+    <PageLayout
+      header={
+        <Header
+          isOpen={createTaskOpen}
+          onToggle={() => setCreateTaskOpen((open) => !open)}
+        />
+      }
+    >
+      <TaskPopup open={createTaskOpen} onClose={() => setCreateTaskOpen(false)} mode="create" />
 
       <section aria-label="Tasks" data-testid="tasks-table-outlet">
         <TasksTable />

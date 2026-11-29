@@ -1,6 +1,7 @@
 import { all } from 'redux-saga/effects';
-import { tasksSaga } from './tasksSaga';
+import { tasksSaga } from '@modules/tasks/_sagas';
+import { watchSetTheme } from '@modules/themes/_sagas';
 
-export function* rootSaga() {
-  yield all([tasksSaga()]);
+export function* rootSaga(): Generator<any, void, any> {
+  yield all([tasksSaga(), watchSetTheme()]);
 }
