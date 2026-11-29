@@ -132,7 +132,7 @@ class TaskServiceTest {
             return null;
         }).when(mapper).updateEntity(any(TaskUpdateDTO.class), any(Task.class));
 
-        TaskUpdateDTO updateDTO = new TaskUpdateDTO("Renamed", "new desc", "DONE");
+        TaskUpdateDTO updateDTO = new TaskUpdateDTO("Renamed", "new desc", "DONE", null);
 
         Optional<TaskDTO> result = taskService.update(1L, updateDTO);
 
@@ -143,10 +143,50 @@ class TaskServiceTest {
     }
 
     @Test
+    void updateShouldReplaceChecklistItems() {
+        ChecklistItem existing = new ChecklistItem();
+        existing.setId(7L);
+        existing.setTitle("old item");
+        existing.setCompleted(false);
+        task.getChecklistItems().add(existing);
+
+        when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+        when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(mapper.toDTO(any(Task.class))).thenAnswer(invocation -> {
+            Task saved = invocation.getArgument(0);
+            List<ChecklistItemDTO> itemDtos = saved.getChecklistItems().stream()
+                    .map(item -> new ChecklistItemDTO(item.getId(), item.getTitle(), item.isCompleted(),
+                            item.getCreatedOn(), item.getUpdatedOn()))
+                    .toList();
+            return new TaskDTO(saved.getId(), saved.getName(), saved.getDescription(), saved.getStatus(),
+                    saved.getCreatedOn(), saved.getUpdatedOn(), itemDtos);
+        });
+        doAnswer(invocation -> {
+            TaskUpdateDTO dto = invocation.getArgument(0);
+            Task entity = invocation.getArgument(1);
+            entity.setName(dto.name());
+            entity.setDescription(dto.description());
+            entity.setStatus(dto.status());
+            return null;
+        }).when(mapper).updateEntity(any(TaskUpdateDTO.class), any(Task.class));
+
+        TaskUpdateDTO updateDTO = new TaskUpdateDTO("Renamed", "new desc", "DONE",
+                List.of("first item", "second item"));
+
+        Optional<TaskDTO> result = taskService.update(1L, updateDTO);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().checklistItems()).hasSize(2);
+        assertThat(result.get().checklistItems().get(0).title()).isEqualTo("first item");
+        assertThat(result.get().checklistItems().get(0).completed()).isFalse();
+        assertThat(result.get().checklistItems().get(1).title()).isEqualTo("second item");
+    }
+
+    @Test
     void updateShouldReturnEmptyWhenNotFound() {
         when(taskRepository.findById(999L)).thenReturn(Optional.empty());
 
-        TaskUpdateDTO updateDTO = new TaskUpdateDTO("Renamed", "d", "TODO");
+        TaskUpdateDTO updateDTO = new TaskUpdateDTO("Renamed", "d", "TODO", null);
 
         assertThat(taskService.update(999L, updateDTO)).isEmpty();
         verify(taskRepository, never()).save(any(Task.class));

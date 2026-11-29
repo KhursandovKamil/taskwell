@@ -27,6 +27,9 @@ import com.taskwell.task.entity.Task;
 import com.taskwell.task.repository.ChecklistItemRepository;
 import com.taskwell.task.repository.TaskRepository;
 import com.taskwell.task.test.MigrationUtil;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import com.taskwell.taskservice.audit.AuditLog;
 import com.taskwell.taskservice.audit.AuditLogRepository;
 
@@ -50,6 +53,21 @@ class TaskControllerTest {
 
     @Autowired
     private AuditLogRepository auditLogRepository;
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    /**
+     * Reloads the task through Hibernate so its checklist collection is a
+     * managed PersistentList. Tasks mutated directly in tests (plain
+     * ArrayList) aren't tracked by Hibernate's collection dirty checking,
+     * so a reload is required for add/remove assertions to hit the database.
+     */
+    private Task reloadThroughHibernate(Task task) {
+        entityManager.flush();
+        entityManager.clear();
+        return taskRepository.findById(task.getId()).orElseThrow();
+    }
 
     @BeforeEach
     void setUp() throws Exception {
@@ -215,6 +233,103 @@ class TaskControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldUpdateTaskChecklistItems() throws Exception {
+        Task saved = taskRepository.findAll().get(0);
+
+        String body = """
+                {
+                    "name": "Updated name",
+                    "description": "updated description",
+                    "status": "DONE",
+                    "checklistItems": ["first item", "second item"]
+                }
+                """;
+
+        mockMvc.perform(put("/api/tasks/{id}", saved.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated name"))
+                .andExpect(jsonPath("$.checklistItems").isArray())
+                .andExpect(jsonPath("$.checklistItems.length()").value(2))
+                .andExpect(jsonPath("$.checklistItems[0].title").value("first item"))
+                .andExpect(jsonPath("$.checklistItems[0].completed").value(false))
+                .andExpect(jsonPath("$.checklistItems[1].title").value("second item"));
+
+        taskRepository.flush();
+        Task updated = reloadThroughHibernate(saved);
+        assertThat(updated.getChecklistItems()).hasSize(2);
+        assertThat(updated.getChecklistItems().get(0).getTitle()).isEqualTo("first item");
+        assertThat(updated.getChecklistItems().get(0).isCompleted()).isFalse();
+        assertThat(updated.getChecklistItems().get(1).getTitle()).isEqualTo("second item");
+    }
+
+    @Test
+    void shouldClearChecklistItemsWhenEmptyListSent() throws Exception {
+        Task saved = taskRepository.findAll().get(0);
+        ChecklistItem item = new ChecklistItem();
+        item.setTask(saved);
+        item.setTitle("existing item");
+        item.setCompleted(false);
+        saved.getChecklistItems().add(item);
+        taskRepository.save(saved);
+
+        saved = reloadThroughHibernate(saved);
+
+        String body = """
+                {
+                    "name": "Updated name",
+                    "status": "DONE",
+                    "checklistItems": []
+                }
+                """;
+
+        mockMvc.perform(put("/api/tasks/{id}", saved.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.checklistItems").isArray())
+                .andExpect(jsonPath("$.checklistItems.length()").value(0));
+
+        taskRepository.flush();
+        saved = reloadThroughHibernate(saved);
+        assertThat(saved.getChecklistItems()).isEmpty();
+        assertThat(checklistItemRepository.findByTaskId(saved.getId())).isEmpty();
+    }
+
+    @Test
+    void shouldLeaveChecklistItemsUntouchedWhenNotInPayload() throws Exception {
+        Task saved = taskRepository.findAll().get(0);
+        ChecklistItem item = new ChecklistItem();
+        item.setTask(saved);
+        item.setTitle("existing item");
+        item.setCompleted(false);
+        saved.getChecklistItems().add(item);
+        taskRepository.save(saved);
+
+        saved = reloadThroughHibernate(saved);
+
+        String body = """
+                {
+                    "name": "Updated name",
+                    "status": "DONE"
+                }
+                """;
+
+        mockMvc.perform(put("/api/tasks/{id}", saved.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.checklistItems.length()").value(1))
+                .andExpect(jsonPath("$.checklistItems[0].title").value("existing item"));
+
+        taskRepository.flush();
+        saved = reloadThroughHibernate(saved);
+        assertThat(saved.getChecklistItems()).hasSize(1);
+        assertThat(saved.getChecklistItems().get(0).getTitle()).isEqualTo("existing item");
     }
 
     @Test

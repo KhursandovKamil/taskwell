@@ -25,5 +25,12 @@ public interface TaskEntityMapper {
 
     List<TaskDTO> toDTOs(List<Task> entities);
 
+    /**
+     * Updates scalar task fields only. Checklist items are replaced explicitly
+     * by {@link TaskService#update} so the service owns add/remove semantics;
+     * ignoring the target here avoids a List<String> -> List<ChecklistItem>
+     * type mismatch in the generated mapper.
+     */
+    @Mapping(target = "checklistItems", ignore = true)
     void updateEntity(TaskUpdateDTO dto, @MappingTarget Task entity);
 }

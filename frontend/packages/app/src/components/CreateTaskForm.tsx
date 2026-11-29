@@ -1,15 +1,23 @@
 import { useForm } from '@ui';
 import { Button, InputText, TextArea } from '@ui';
+import { StatusBadge } from './StatusBadge';
 
 export type CreateTaskValues = {
   name: string;
   description: string;
   checklistItems: string[];
+  status: string;
 };
 
 export type CreateTaskFormProps = {
   onSubmit: (values: CreateTaskValues) => void | Promise<void>;
   submitError?: string | null;
+  /** Pre-fill the form with existing task values (edit mode). */
+  initialValues?: CreateTaskValues;
+  /** Status to display read-only in edit mode. */
+  status?: string;
+  /** Label for the submit button. */
+  submitLabel?: string;
 };
 
 const required = (props: { value: unknown }) => {
@@ -17,9 +25,20 @@ const required = (props: { value: unknown }) => {
   return text.trim() === '' ? 'Name is required' : undefined;
 };
 
-export const CreateTaskForm = ({ onSubmit, submitError }: CreateTaskFormProps) => {
+export const CreateTaskForm = ({
+  onSubmit,
+  submitError,
+  initialValues,
+  status,
+  submitLabel = 'Create task',
+}: CreateTaskFormProps) => {
   const form = useForm({
-    defaultValues: { name: '', description: '', checklistItems: [''] },
+    defaultValues: {
+      name: initialValues?.name ?? '',
+      description: initialValues?.description ?? '',
+      checklistItems: initialValues?.checklistItems ?? [''],
+      status: status ?? '',
+    },
     onSubmit: async ({ value }) => {
       await onSubmit(value);
     },
@@ -81,6 +100,16 @@ export const CreateTaskForm = ({ onSubmit, submitError }: CreateTaskFormProps) =
         <p className="text-xs text-[var(--ts-color-text-muted)]">Optional.</p>
       </div>
 
+      {status ? (
+        <div className="space-y-2">
+          <label htmlFor="status" className="block text-sm font-medium text-[var(--ts-color-text)]">
+            Status
+          </label>
+          <StatusBadge status={status} />
+          <p className="text-xs text-[var(--ts-color-text-muted)]">Cannot be changed.</p>
+        </div>
+      ) : null}
+
       <div className="space-y-2">
         <div className="flex items-baseline gap-2">
           <label className="text-sm font-medium text-[var(--ts-color-text)]">Checklist items</label>
@@ -128,7 +157,7 @@ export const CreateTaskForm = ({ onSubmit, submitError }: CreateTaskFormProps) =
           onClick={() => form.handleSubmit()}
           disabled={!form.state.canSubmit || form.state.isSubmitting}
         >
-          {form.state.isSubmitting ? 'Creating…' : 'Create task'}
+          {form.state.isSubmitting ? 'Saving…' : submitLabel}
         </Button>
         <p className="text-xs text-[var(--ts-color-text-muted)]">
           Required fields are marked with an asterisk.

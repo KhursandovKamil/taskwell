@@ -1,5 +1,7 @@
 package com.taskwell.task.dto;
 
+import java.util.List;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -12,6 +14,9 @@ public record TaskUpdateDTO(
         String description,
 
         @NotBlank(message = "status is required")
-        String status
+        String status,
+
+        @Size(max = 100, message = "checklistItems must not exceed 100 items")
+        List<String> checklistItems
 ) {
 }

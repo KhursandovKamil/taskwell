@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { SidePopup, Badge, Button, type SidePopupProps } from '@ui';
+import { SidePopup, Button, type SidePopupProps } from '@ui';
 import { apiClient } from '../api';
 import { closeCreateTask, taskAdded } from '../_slices';
 import { fetchTaskById } from '../_slices';
 import type { TaskDTO } from '../_types';
 import { toTaskListDTO } from '../_types';
 import { CreateTaskForm, type CreateTaskValues } from './CreateTaskForm';
-import { statusLabel, statusVariant } from './TasksTable';
+import { StatusBadge } from './StatusBadge';
 
-type TaskPopupMode = 'create' | 'view';
+type TaskPopupMode = 'create' | 'view' | 'edit';
 
 type TaskPopupProps = {
   open: boolean;
@@ -17,24 +17,26 @@ type TaskPopupProps = {
   mode: TaskPopupMode;
   /** View mode only. */
   taskId?: number | null;
-  /** View mode only. */
+  /** View or edit mode only. */
   task?: TaskDTO | null;
-  /** View mode only. */
+  /** View or edit mode only. */
   loading?: boolean;
-  /** View mode only. */
+  /** View or edit mode only. */
   error?: string | null;
-  /** View mode only. */
+  /** View or edit mode only. */
   onRefetch?: () => void;
 };
 
 const MODE_TITLE: Record<TaskPopupMode, string> = {
   create: 'Create task',
   view: 'Task details',
+  edit: 'Edit task',
 };
 
 const MODE_ANIMATION: Record<TaskPopupMode, SidePopupProps['animation']> = {
   create: 'slide-right',
   view: 'fade',
+  edit: 'slide-right',
 };
 
 function formatDateTime(iso: string | null | undefined): string {
@@ -105,10 +107,27 @@ const TaskView = ({
 }) => {
   const dispatch = useDispatch();
 
+  // Guard against StrictMode double-invoking the mount effect in dev,
+  // which would cause a duplicate fetchTaskById (2 requests) on row click.
+  const prevOpenRef = useRef(false);
+  const prevTaskIdRef = useRef<number | null>(null);
+
   useEffect(() => {
-    if (open && taskId != null) {
-      dispatch(fetchTaskById({ id: taskId }));
+    if (!open || taskId == null) {
+      // Reset when closed so reopening the same task refetches.
+      prevOpenRef.current = false;
+      prevTaskIdRef.current = null;
+      return;
     }
+
+    // Skip StrictMode duplicate mount invocation (same open + taskId).
+    if (prevOpenRef.current === open && prevTaskIdRef.current === taskId) {
+      return;
+    }
+
+    prevOpenRef.current = open;
+    prevTaskIdRef.current = taskId;
+    dispatch(fetchTaskById({ id: taskId }));
   }, [open, taskId, dispatch]);
 
   const handleClose = useCallback(() => {
@@ -138,9 +157,7 @@ const TaskView = ({
               </dd>
               <dt className="text-sm font-medium text-[var(--ts-color-text-muted)]">Status</dt>
               <dd className="col-span-2">
-                <Badge bg={statusVariant(task.status)}>
-                  {statusLabel(task.status)}
-                </Badge>
+                <StatusBadge status={task.status} />
               </dd>
               <dt className="text-sm font-medium text-[var(--ts-color-text-muted)]">Created on</dt>
               <dd className="text-sm text-[var(--ts-color-text)] col-span-2">
@@ -189,6 +206,72 @@ const TaskView = ({
 
 TaskView.displayName = 'TaskView';
 
+const TaskEdit = ({
+  open,
+  task,
+  onClose,
+  onRefetch,
+}: {
+  open: boolean;
+  task: TaskDTO | null;
+  onClose: () => void;
+  onRefetch: () => void;
+}) => {
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const handleSubmit = async (values: CreateTaskValues) => {
+    if (task == null) return;
+    setSubmitError(null);
+    try {
+      await apiClient.put(`/api/tasks/${task.id}`, {
+        name: values.name.trim(),
+        description: values.description.trim() || undefined,
+        status: values.status,
+        checklistItems: values.checklistItems
+          .map((item) => item.trim())
+          .filter((item) => item.length > 0),
+      });
+      onClose();
+      onRefetch();
+    } catch (error) {
+      const message =
+        error !== null &&
+        typeof error === 'object' &&
+        'response' in error &&
+        error.response !== null &&
+        typeof error.response === 'object' &&
+        'data' in error.response &&
+        error.response.data !== null &&
+        typeof error.response.data === 'object' &&
+        'message' in error.response.data
+          ? String(error.response.data.message)
+          : null;
+      setSubmitError(message ?? 'Failed to update the task. Please try again.');
+    }
+  };
+
+  if (!open || task == null) return null;
+
+  const initialValues: CreateTaskValues = {
+    name: task.name,
+    description: task.description,
+    checklistItems: task.checklistItems.map((item) => item.title),
+    status: task.status,
+  };
+
+  return (
+    <CreateTaskForm
+      onSubmit={handleSubmit}
+      submitError={submitError}
+      initialValues={initialValues}
+      status={task.status}
+      submitLabel="Save changes"
+    />
+  );
+};
+
+TaskEdit.displayName = 'TaskEdit';
+
 export const TaskPopup = ({
   open,
   onClose,
@@ -208,6 +291,13 @@ export const TaskPopup = ({
     >
       {mode === 'create' ? (
         <TaskCreate open={open} onClose={onClose} />
+      ) : mode === 'edit' ? (
+        <TaskEdit
+          open={open}
+          task={task ?? null}
+          onClose={onClose}
+          onRefetch={onRefetch ?? (() => {})}
+        />
       ) : (
         <TaskView
           open={open}

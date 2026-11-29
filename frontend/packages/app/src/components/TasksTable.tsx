@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { apiClient } from '../api';
-import { Badge, Button, DatePicker, Dropdown, Icon, InputText, Modal, Table } from '@ui';
+import { Button, ContextMenu, DatePicker, Dropdown, Icon, InputText, Modal, Table } from '@ui';
 import { fetchTasks } from '../_slices';
 import type { RootState } from '../store';
-import type { TaskListDTO } from '../_types';
+import type { TaskDTO, TaskListDTO } from '../_types';
 import type { TasksQueryParams } from '../_slices';
 import { TaskPopup } from './TaskPopup';
+import { StatusBadge } from './StatusBadge';
 
 type SortField = 'name' | 'createdOn' | 'updatedOn' | 'status';
 type SortDir = 'asc' | 'desc';
@@ -121,36 +122,6 @@ function formatDateTime(iso: string | null | undefined): string {
   });
 }
 
-export function statusLabel(status: string): string {
-  switch (status) {
-    case 'TODO':
-      return 'To do';
-    case 'IN_PROGRESS':
-      return 'In progress';
-    case 'DONE':
-      return 'Done';
-    case 'CANCELLED':
-      return 'Cancelled';
-    default:
-      return status;
-  }
-}
-
-export function statusVariant(status: string): 'primary' | 'success' | 'secondary' {
-  switch (status) {
-    case 'TODO':
-      return 'primary';
-    case 'IN_PROGRESS':
-      return 'secondary';
-    case 'DONE':
-      return 'success';
-    case 'CANCELLED':
-      return 'secondary';
-    default:
-      return 'secondary';
-  }
-}
-
 export const TasksTable = () => {
   const dispatch = useDispatch();
   const { items, total, loading, error } = useSelector((state: RootState) => state.tasks);
@@ -167,6 +138,7 @@ export const TasksTable = () => {
   const [sortDir, setSortDir] = useState<SortDir>(url.sortDir);
   const [filters, setFilters] = useState<TableFilters>(readFilters);
   const [debouncedFilters, setDebouncedFilters] = useState<TableFilters>(filters);
+  const [filterModalOpen, setFilterModalOpen] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedFilters(filters), 300);
@@ -181,11 +153,31 @@ export const TasksTable = () => {
     }
   }, [filters]);
 
+  // Guard against StrictMode double-invoking the mount effect in dev,
+  // which would cause a duplicate fetch (2 requests) on page reload.
+  const prevDepsRef = useRef<ReturnType<typeof buildQueryParams> | null>(null);
+
   // Single source of truth for fetching: fires once on mount and once per
   // page/size/sort/debounced-filter change. Exactly one request per trigger.
   useEffect(() => {
+    const params = buildQueryParams(page, size, sortField, sortDir, debouncedFilters);
+
+    // Skip StrictMode duplicate mount invocation (identical params → duplicate request).
+    if (
+      prevDepsRef.current &&
+      prevDepsRef.current.page === params.page &&
+      prevDepsRef.current.size === params.size &&
+      prevDepsRef.current.sort === params.sort &&
+      prevDepsRef.current.name === params.name &&
+      prevDepsRef.current.status === params.status &&
+      prevDepsRef.current.createdOn === params.createdOn
+    ) {
+      return;
+    }
+
+    prevDepsRef.current = params;
     syncUrl(page, size, sortField, sortDir);
-    dispatch(fetchTasks(buildQueryParams(page, size, sortField, sortDir, debouncedFilters)));
+    dispatch(fetchTasks(params));
   }, [dispatch, page, size, sortField, sortDir, debouncedFilters]);
 
   useEffect(() => {
@@ -212,6 +204,13 @@ export const TasksTable = () => {
   const [viewTaskId, setViewTaskId] = useState<number | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteTaskId, setDeleteTaskId] = useState<number | null>(null);
+  const [contextMenuOpen, setContextMenuOpen] = useState(false);
+  const [contextMenuX, setContextMenuX] = useState(0);
+  const [contextMenuY, setContextMenuY] = useState(0);
+  const [contextMenuTask, setContextMenuTask] = useState<TaskListDTO | null>(null);
+  const [editTask, setEditTask] = useState<TaskDTO | null>(null);
+  const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const { selectedTask, taskLoading, taskError } = useSelector((state: RootState) => state.tasks);
 
   const openTaskDetails = useCallback((task: TaskListDTO) => {
@@ -274,6 +273,115 @@ export const TasksTable = () => {
       });
   }, [deleteTaskId, refetch]);
 
+  const handleRowContextMenu = useCallback(
+    (event: React.MouseEvent, task: TaskListDTO) => {
+      event.preventDefault();
+      setContextMenuX(event.clientX);
+      setContextMenuY(event.clientY);
+      setContextMenuTask(task);
+      setContextMenuOpen(true);
+    },
+    [],
+  );
+
+  const handleCloseContextMenu = useCallback(() => {
+    setContextMenuOpen(false);
+    setContextMenuTask(null);
+  }, []);
+
+  const handleMarkCompleted = useCallback(() => {
+    const task = contextMenuTask;
+    if (task == null) return;
+    apiClient
+      .put(`/api/tasks/${task.id}`, {
+        name: task.name,
+        description: task.description,
+        status: 'DONE',
+      })
+      .then(() => {
+        handleCloseContextMenu();
+        refetch();
+      })
+      .catch((err) => {
+        handleCloseContextMenu();
+        window.alert(err.message || 'Failed to mark the task as completed.');
+      });
+  }, [contextMenuTask, handleCloseContextMenu, refetch]);
+
+  const handleReopen = useCallback(() => {
+    const task = contextMenuTask;
+    if (task == null) return;
+    apiClient
+      .put(`/api/tasks/${task.id}`, {
+        name: task.name,
+        description: task.description,
+        status: 'TODO',
+      })
+      .then(() => {
+        handleCloseContextMenu();
+        refetch();
+      })
+      .catch((err) => {
+        handleCloseContextMenu();
+        window.alert(err.message || 'Failed to reopen the task.');
+      });
+  }, [contextMenuTask, handleCloseContextMenu, refetch]);
+
+  const handleViewFromMenu = useCallback(() => {
+    const task = contextMenuTask;
+    if (task == null) return;
+    handleCloseContextMenu();
+    openTaskDetails(task);
+  }, [contextMenuTask, handleCloseContextMenu, openTaskDetails]);
+
+  const handleEdit = useCallback((task: TaskListDTO) => {
+    setEditLoading(true);
+    setEditError(null);
+    apiClient
+      .get<TaskDTO>(`/api/tasks/${task.id}`)
+      .then((response) => {
+        setEditTask(response.data);
+        setEditLoading(false);
+      })
+      .catch((err) => {
+        setEditError(err instanceof Error ? err.message : 'Failed to load task.');
+        setEditLoading(false);
+      });
+  }, []);
+
+  const handleEditFromMenu = useCallback(() => {
+    const task = contextMenuTask;
+    if (task == null) return;
+    handleCloseContextMenu();
+    handleEdit(task);
+  }, [contextMenuTask, handleCloseContextMenu, handleEdit]);
+
+  const handleDeleteFromMenu = useCallback(() => {
+    const task = contextMenuTask;
+    if (task == null) return;
+    handleCloseContextMenu();
+    handleDelete(task);
+  }, [contextMenuTask, handleCloseContextMenu, handleDelete]);
+
+  // Close the context menu when clicking anywhere outside it.
+  useEffect(() => {
+    const onMouseDown = (event: MouseEvent) => {
+      if (contextMenuOpen && !event.target) return;
+      const target = event.target as Node | null;
+      if (target && document.body.contains(target)) {
+        // The ContextMenu component closes itself on click; this listener
+        // handles clicks outside the menu (e.g. on the table or header).
+        const menu = document.querySelector('[role="menu"]');
+        if (menu && !menu.contains(target)) {
+          setContextMenuOpen(false);
+          setContextMenuTask(null);
+        }
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    return () => document.removeEventListener('mousedown', onMouseDown);
+  }, [contextMenuOpen]);
+
   const handleFilterChange = useCallback(
     (key: keyof TableFilters, value: string) => {
       setFilters((prev) => ({ ...prev, [key]: value }));
@@ -318,7 +426,77 @@ export const TasksTable = () => {
     <section aria-label="Tasks" className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-[var(--ts-color-text)]">Tasks</h2>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3" data-testid="filters">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={() => setFilterModalOpen(true)}
+            data-testid="open-filter-modal"
+          >
+            <Icon name="sliders" size={13} className="mr-1" aria-hidden="true" />
+            Advanced filter
+          </Button>
+        </div>
+      </div>
+
+      {/* Inline quick filters above the table (name + status only). Full
+          filter modal (incl. created-on date) stays behind "Advanced filter". */}
+      <div className="flex flex-col sm:flex-row items-center gap-3 border-b border-[var(--ts-color-border)] pb-2">
+        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+          <label className="text-xs font-medium text-[var(--ts-color-text-muted)] hidden sm:block">
+            Name
+          </label>
+          <InputText
+            data-testid="quick-filter-name"
+            value={filters.name}
+            onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
+              handleFilterChange('name', event.target.value)
+            }
+            placeholder="Filter by name"
+            className="w-full sm:w-48 h-9"
+          />
+        </div>
+        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+          <label className="text-xs font-medium text-[var(--ts-color-text-muted)] hidden sm:block">
+            Status
+          </label>
+          <Dropdown>
+            <Dropdown.Toggle
+              as={Button}
+              variant="outline"
+              data-testid="quick-filter-status"
+              className="w-full sm:w-auto"
+            >
+              <StatusBadge status={filters.status} />
+            </Dropdown.Toggle>
+            <Dropdown.Menu>
+              <Dropdown.Item onClick={() => handleFilterChange('status', 'ALL')}>
+                <StatusBadge status="ALL" />
+              </Dropdown.Item>
+              <Dropdown.Item onClick={() => handleFilterChange('status', 'TODO')}>
+                <StatusBadge status="TODO" />
+              </Dropdown.Item>
+              <Dropdown.Item onClick={() => handleFilterChange('status', 'IN_PROGRESS')}>
+                <StatusBadge status="IN_PROGRESS" />
+              </Dropdown.Item>
+              <Dropdown.Item onClick={() => handleFilterChange('status', 'DONE')}>
+                <StatusBadge status="DONE" />
+              </Dropdown.Item>
+              <Dropdown.Item onClick={() => handleFilterChange('status', 'CANCELLED')}>
+                <StatusBadge status="CANCELLED" />
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown>
+        </div>
+      </div>
+
+      <Modal show={filterModalOpen} onHide={() => setFilterModalOpen(false)}>
+        <Modal.Header closeButton>
+          <Modal.Title>
+            <Icon name="sliders" size={13} className="mr-1" aria-hidden="true" />
+            Filter tasks
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body className="space-y-4">
           <div className="flex flex-col gap-1">
             <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">Name</label>
             <InputText
@@ -328,7 +506,7 @@ export const TasksTable = () => {
                 handleFilterChange('name', event.target.value)
               }
               placeholder="Filter by name"
-              className="w-full sm:w-64 h-9"
+              className="w-full h-9"
             />
           </div>
           <div className="flex flex-col gap-1">
@@ -339,25 +517,23 @@ export const TasksTable = () => {
                 variant="outline"
                 data-testid="filter-status"
               >
-                <Badge bg={filters.status === 'ALL' ? 'secondary' : statusVariant(filters.status)}>
-                  {statusLabel(filters.status)}
-                </Badge>
+                <StatusBadge status={filters.status} />
               </Dropdown.Toggle>
               <Dropdown.Menu>
                 <Dropdown.Item onClick={() => handleFilterChange('status', 'ALL')}>
-                  <Badge bg="secondary">All statuses</Badge>
+                  <StatusBadge status="ALL" />
                 </Dropdown.Item>
                 <Dropdown.Item onClick={() => handleFilterChange('status', 'TODO')}>
-                  <Badge bg="primary">To do</Badge>
+                  <StatusBadge status="TODO" />
                 </Dropdown.Item>
                 <Dropdown.Item onClick={() => handleFilterChange('status', 'IN_PROGRESS')}>
-                  <Badge bg="secondary">In progress</Badge>
+                  <StatusBadge status="IN_PROGRESS" />
                 </Dropdown.Item>
                 <Dropdown.Item onClick={() => handleFilterChange('status', 'DONE')}>
-                  <Badge bg="success">Done</Badge>
+                  <StatusBadge status="DONE" />
                 </Dropdown.Item>
                 <Dropdown.Item onClick={() => handleFilterChange('status', 'CANCELLED')}>
-                  <Badge bg="secondary">Cancelled</Badge>
+                  <StatusBadge status="CANCELLED" />
                 </Dropdown.Item>
               </Dropdown.Menu>
             </Dropdown>
@@ -371,16 +547,19 @@ export const TasksTable = () => {
               onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
                 handleFilterChange('createdOn', event.target.value)
               }
-              className="w-full sm:w-64 h-9"
+              className="w-full h-9"
             />
           </div>
-          <div className="flex flex-col sm:flex-col items-center self-end sm:self-end gap-2">
-            <Button variant="outline" onClick={clearFilters} data-testid="clear-filters">
-              Clear filters
-            </Button>
-          </div>
-        </div>
-      </div>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="outline" onClick={clearFilters} data-testid="clear-filters">
+            Clear filters
+          </Button>
+          <Button variant="primary" onClick={() => setFilterModalOpen(false)}>
+            Apply
+          </Button>
+        </Modal.Footer>
+      </Modal>
 
       {error && (
         <div
@@ -462,16 +641,23 @@ export const TasksTable = () => {
               </tr>
             ) : (
               items.map((task) => (
-                <tr key={task.id} data-testid={`task-row-${task.id}`}>
+                <tr
+                  key={task.id}
+                  data-testid={`task-row-${task.id}`}
+                  className="cursor-pointer"
+                  onClick={() => openTaskDetails(task)}
+                  onContextMenu={(event) => handleRowContextMenu(event, task)}
+                >
                   <td className="font-medium">{task.name}</td>
                   <td>{formatDateTime(task.createdOn)}</td>
                   <td>{formatDateTime(task.updatedOn)}</td>
                   <td>
-                    <Badge bg={statusVariant(task.status)}>
-                      {statusLabel(task.status)}
-                    </Badge>
+                    <StatusBadge status={task.status} />
                   </td>
-                  <td className="text-center">
+                  <td
+                    className="text-center"
+                    onClick={(event) => event.stopPropagation()}
+                  >
                     <Dropdown>
                       <Dropdown.Toggle
                         variant="link"
@@ -483,15 +669,31 @@ export const TasksTable = () => {
                       </Dropdown.Toggle>
                       <Dropdown.Menu>
                         <Dropdown.Item onClick={() => openTaskDetails(task)}>
+                          <Icon name="search" size={13} className="mr-1" aria-hidden="true" />
                           View
                         </Dropdown.Item>
                         <Dropdown.Item
                           onClick={() => handleToggleStatus(task)}
                         >
-                          {task.status === 'TODO' ? 'Mark done' : 'Reopen'}
+                          {task.status === 'TODO' ? (
+                            <>
+                              <Icon name="check-lg" size={13} className="mr-1" aria-hidden="true" />
+                              Mark done
+                            </>
+                          ) : (
+                            <>
+                              <Icon name="arrow-repeat" size={13} className="mr-1" aria-hidden="true" />
+                              Reopen
+                            </>
+                          )}
+                        </Dropdown.Item>
+                        <Dropdown.Item onClick={() => handleEdit(task)}>
+                          <Icon name="pencil" size={13} className="mr-1" aria-hidden="true" />
+                          Edit
                         </Dropdown.Item>
                         <div role="separator" className="dropdown-divider" />
                         <Dropdown.Item onClick={() => handleDelete(task)}>
+                          <Icon name="trash-fill" size={13} className="mr-1" aria-hidden="true" />
                           Delete
                         </Dropdown.Item>
                       </Dropdown.Menu>
@@ -515,6 +717,7 @@ export const TasksTable = () => {
             disabled={page === 1}
             onClick={() => setPage(page - 1)}
           >
+            <Icon name="chevron-left" size={13} className="mr-1" aria-hidden="true" />
             Prev
           </Button>
           <select
@@ -537,6 +740,7 @@ export const TasksTable = () => {
             onClick={() => setPage(page + 1)}
           >
             Next
+            <Icon name="chevron-right" size={13} className="ml-1" aria-hidden="true" />
           </Button>
         </div>
       </div>
@@ -566,6 +770,41 @@ export const TasksTable = () => {
           </Button>
         </Modal.Footer>
       </Modal>
+
+      <TaskPopup
+        open={editTask != null}
+        onClose={() => {
+          setEditTask(null);
+          setEditLoading(false);
+          setEditError(null);
+        }}
+        mode="edit"
+        task={editTask ?? undefined}
+        loading={editLoading}
+        error={editError}
+        onRefetch={refetch}
+      />
+
+      {contextMenuOpen && contextMenuTask != null && (
+        <ContextMenu
+          isOpen={contextMenuOpen}
+          onClose={handleCloseContextMenu}
+          x={contextMenuX}
+          y={contextMenuY}
+          items={[
+            {
+              text: contextMenuTask.status === 'DONE' ? 'Reopen' : 'Mark done',
+              icon: contextMenuTask.status === 'DONE' ? 'arrow-repeat' : 'check-lg',
+              onClick:
+                contextMenuTask.status === 'DONE' ? handleReopen : handleMarkCompleted,
+            },
+            { text: 'View', icon: 'search', onClick: handleViewFromMenu },
+            { text: 'Edit', icon: 'pencil', onClick: handleEditFromMenu },
+            { text: '', divider: true },
+            { text: 'Delete', icon: 'trash-fill', onClick: handleDeleteFromMenu },
+          ]}
+        />
+      )}
     </section>
   );
 };

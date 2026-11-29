@@ -100,9 +100,33 @@ public class TaskService {
     public Optional<TaskDTO> update(Long id, TaskUpdateDTO updateDTO) {
         return taskRepository.findById(id).map(task -> {
             mapper.updateEntity(updateDTO, task);
+            replaceChecklistItems(task, updateDTO.checklistItems());
             Task saved = taskRepository.save(task);
             return mapper.toDTO(saved);
         });
+    }
+
+    /**
+     * Replaces the task's checklist items when the update payload carries them.
+     * A {@code null} list leaves existing items untouched; an empty list clears them.
+     * New items are created uncompleted, matching create-task semantics.
+     * The managed collection is mutated in place (same instance) so Hibernate's
+     * dirty checking removes deleted items (orphanRemoval = true) and inserts new ones;
+     * replacing the collection instance would break orphan deletion.
+     */
+    private void replaceChecklistItems(Task task, List<String> titles) {
+        if (titles == null) {
+            return;
+        }
+        List<ChecklistItem> current = task.getChecklistItems();
+        current.clear();
+        for (String title : titles) {
+            ChecklistItem item = new ChecklistItem();
+            item.setTitle(title);
+            item.setCompleted(false);
+            item.setTask(task);
+            current.add(item);
+        }
     }
 
     @Transactional

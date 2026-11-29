@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
+import { Icon } from '../Icon/Icon';
 
 export interface MenuItem {
   text: string;
+  icon?: string;
   onClick?: () => void;
   disabled?: boolean;
   divider?: boolean;
@@ -55,6 +57,9 @@ export const ContextMenu = ({ items, isOpen, onClose, x, y }: ContextMenuProps) 
                 onClose();
               }}
             >
+              {item.icon && (
+                <Icon name={item.icon} size={13} className="mr-1" aria-hidden="true" />
+              )}
               {item.text}
             </button>
           );
