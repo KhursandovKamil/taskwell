@@ -1,0 +1,14 @@
+/* Rose Pine moon dark theme. Applied via the `theme-rose-pine-moon` class on the document root. */
+html.theme-rose-pine-moon {
+  --ts-color-background: #232136;
+  --ts-color-surface: #2a273f;
+  --ts-color-text: #e0def4;
+  --ts-color-text-muted: #908caa;
+  --ts-color-border: #393552;
+  --ts-color-primary: #9ccfd8;
+  --ts-color-primary-hover: #e0def4;
+  --ts-color-accent: #c4a7e7;
+  --ts-color-danger: #eb6f92;
+  --ts-color-success: #3e8fb0;
+  color-scheme: dark;
+}

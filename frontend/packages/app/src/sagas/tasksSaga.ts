@@ -1,0 +1,63 @@
+import { call, put, takeEvery } from 'redux-saga/effects';
+import { apiClient } from '../api';
+import { fetchTasks, fetchTasksFailure, fetchTasksSuccess } from '../_slices';
+import type { TaskDTO } from '../_types';
+
+interface TasksPage {
+  content: TaskDTO[];
+  totalElements: number;
+}
+
+/**
+ * Saga: fetch a page of tasks from the backend.
+ *
+ * Reads page/size/sort/filter params from the action, calls
+ * `GET /api/tasks` (frontend page is 1-based, backend `Pageable` is
+ * 0-based), then dispatches `fetchTasksSuccess`/`fetchTasksFailure`.
+ */
+function* handleFetchTasks(action: ReturnType<typeof fetchTasks>): Generator<any, void, any> {
+  try {
+    const { page, size, sort, name, status, createdOn } = action.payload;
+    const sortParam = sort
+      ? [sort]
+      : // Default sort: uncompleted tasks first (TODO sorts before DONE),
+        // then by name.
+        ['status,asc', 'name,asc'];
+
+    // `sort` is sent as repeated query params (`sort=status,asc&sort=name,asc`)
+    // because Spring's `Pageable` resolver reads the `sort` parameter.
+    // axios's default array serialization appends `[]` (`sort[]=...`), which
+    // Spring would ignore, so the params are serialized manually here.
+    const searchParams = new URLSearchParams();
+    searchParams.set('page', String(page - 1));
+    searchParams.set('size', String(size));
+    sortParam.forEach((item) => searchParams.append('sort', item));
+    if (name) searchParams.set('name', name);
+    if (status) searchParams.set('status', status);
+    if (createdOn) searchParams.set('createdOn', createdOn);
+
+    const response = yield call(() =>
+      apiClient.get<TasksPage>('/api/tasks', { params: searchParams }),
+    );
+
+    const pageData = response.data as TasksPage;
+    yield put(
+      fetchTasksSuccess({
+        items: pageData.content ?? [],
+        total: pageData.totalElements ?? 0,
+      }),
+    );
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Failed to load tasks.';
+    yield put(fetchTasksFailure(message));
+  }
+}
+
+/**
+ * Tasks feature saga: listens for task fetch actions and delegates to the
+ * fetch handler. Wired into the root saga by ticket 06.
+ */
+export function* tasksSaga(): Generator<any, void, any> {
+  yield takeEvery(fetchTasks.type, handleFetchTasks);
+}

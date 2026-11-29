@@ -1,0 +1,14 @@
+/* Default dark theme — slate. Applied via the `theme-dark` class on the document root. */
+html.theme-dark {
+  --ts-color-background: #0f172a;
+  --ts-color-surface: #1e293b;
+  --ts-color-text: #f1f5f9;
+  --ts-color-text-muted: #94a3b8;
+  --ts-color-border: #334155;
+  --ts-color-primary: #38bdf8;
+  --ts-color-primary-hover: #7dd3fc;
+  --ts-color-accent: #818cf8;
+  --ts-color-danger: #f87171;
+  --ts-color-success: #34d399;
+  color-scheme: dark;
+}

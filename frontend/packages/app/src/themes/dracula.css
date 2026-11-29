@@ -1,0 +1,14 @@
+/* Dracula dark theme. Applied via the `theme-dracula` class on the document root. */
+html.theme-dracula {
+  --ts-color-background: #282a36;
+  --ts-color-surface: #44475a;
+  --ts-color-text: #f8f8f2;
+  --ts-color-text-muted: #6272a4;
+  --ts-color-border: #44475a;
+  --ts-color-primary: #8be9fd;
+  --ts-color-primary-hover: #ff79c6;
+  --ts-color-accent: #bd93f9;
+  --ts-color-danger: #ff5555;
+  --ts-color-success: #50fa7b;
+  color-scheme: dark;
+}

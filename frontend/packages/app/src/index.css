@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Application-owned theming (ticket 09): theme CSS files expose --ts-color-*
+   variables scoped to a theme class on the document root. The body inherits
+   them so the selected theme paints the page immediately. */
+body {
+  background-color: var(--ts-color-background, #ffffff);
+  color: var(--ts-color-text, #0f172a);
+}

@@ -1,0 +1,21 @@
+{
+  "name": "taskwell-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turborepo frontend workspace for the Taskwell SPA (@ui design system + @app SPA)",
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "postinstall": "node scripts/ensure-ui-alias.js"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.13"
+  },
+  "engines": {
+    "node": ">=26",
+    "pnpm": ">=12"
+  },
+  "packageManager": "pnpm@12.15.0"
+}

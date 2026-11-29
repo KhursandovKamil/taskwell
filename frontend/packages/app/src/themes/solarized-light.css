@@ -1,0 +1,14 @@
+/* Solarized light theme. Applied via the `theme-solarized-light` class on the document root. */
+html.theme-solarized-light {
+  --ts-color-background: #fdf6e3;
+  --ts-color-surface: #eee8d5;
+  --ts-color-text: #657b83;
+  --ts-color-text-muted: #839496;
+  --ts-color-border: #eee8d5;
+  --ts-color-primary: #268bd2;
+  --ts-color-primary-hover: #2aa198;
+  --ts-color-accent: #6c71c4;
+  --ts-color-danger: #dc322f;
+  --ts-color-success: #859900;
+  color-scheme: light;
+}

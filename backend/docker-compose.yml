@@ -1,0 +1,55 @@
+services:
+  postgres-task-service:
+    image: postgres:16-alpine
+    container_name: postgres-task-service
+    environment:
+      POSTGRES_DB: taskwell
+      POSTGRES_USER: taskwell
+      POSTGRES_PASSWORD: taskwell
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_task_service_data:/var/lib/postgresql/data
+    networks:
+      - taskwell
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskwell -d taskwell"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  task-service:
+    build:
+      context: .
+      dockerfile: task-service/Dockerfile
+    container_name: task-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-task-service:5432/taskwell
+      SPRING_DATASOURCE_USERNAME: taskwell
+      SPRING_DATASOURCE_PASSWORD: taskwell
+    depends_on:
+      postgres-task-service:
+        condition: service_healthy
+    networks:
+      - taskwell
+
+  apigateway:
+    build:
+      context: .
+      dockerfile: apigateway/Dockerfile
+    container_name: apigateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - task-service
+    networks:
+      - taskwell
+
+networks:
+  taskwell:
+    driver: bridge
+
+volumes:
+  postgres_task_service_data:
