@@ -6,10 +6,15 @@ export interface DatePickerProps
   label?: string;
 }
 
-export const DatePicker = ({ id, label, ...props }: DatePickerProps) => (
-  <Form.Group controlId={id}>
+export const DatePicker = ({ id, label, className, ...props }: DatePickerProps) => (
+  <>
     {label ? <Form.Label htmlFor={id}>{label}</Form.Label> : null}
-    <Form.Control {...props} type="date" />
-  </Form.Group>
+    <Form.Control
+      id={id}
+      type="date"
+      className={className}
+      {...props}
+    />
+  </>
 );
 DatePicker.displayName = 'DatePicker';

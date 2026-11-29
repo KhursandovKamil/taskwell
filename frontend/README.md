@@ -29,7 +29,7 @@ Run `pnpm install` again after adding/removing dependencies or changing `pnpm-wo
 ## Run locally (dev mode)
 
 ```bash
-pnpm run dev          # turbo run dev --parallel  -> rspack serve on :3000
+pnpm run dev
 ```
 
 Open: http://localhost:3000
@@ -71,6 +71,4 @@ pnpm run typecheck    # turbo run typecheck  -> tsc --noEmit across workspaces
 
 ## Notes
 
-- `rspack` is the default bundler (Parcel was replaced).
 - `@ui` resolves through the `node_modules/@ui` symlink plus an explicit rspack alias.
-- To run the full stack (frontend + backend + postgres) with one command, use `docker compose up --build` from the repo root — see the root `README.md`.

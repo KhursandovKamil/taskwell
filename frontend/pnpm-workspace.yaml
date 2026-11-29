@@ -6,3 +6,4 @@ allowBuilds:
   msgpackr-extract: true
 minimumReleaseAgeExclude:
   - autoprefixer@10.7.1
+  - '@rspack/dev-server@2.2.3'

@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "Turborepo frontend workspace for the Taskwell SPA (@ui design system + @app SPA)",
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "turbo run dev --parallel",
     "build": "turbo run build",
@@ -11,6 +13,7 @@
     "postinstall": "node scripts/ensure-ui-alias.js"
   },
   "devDependencies": {
+    "@rspack/dev-server": "^2.2.3",
     "turbo": "^2.11.13"
   },
   "engines": {

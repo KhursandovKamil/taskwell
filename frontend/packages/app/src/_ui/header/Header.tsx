@@ -27,7 +27,6 @@ export const Header = () => {
         <ThemeSwitcher />
         <Button
           variant="primary"
-          size="sm"
           onClick={() => dispatch(toggleCreateTask())}
           aria-expanded={createTaskOpen}
         >

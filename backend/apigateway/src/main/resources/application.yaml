@@ -1,31 +1,28 @@
+server:
+  port: 8080
+
 spring:
   application:
     name: apigateway
+
   cloud:
     gateway:
-      # Routes and CORS are declared here (single source of truth), no GatewayConfig class.
-      cors:
-        configurations:
-          '[/**]':
-            allowed-origins: "http://localhost:3000"
-            allowed-methods:
-              - GET
-              - POST
-              - PUT
-              - DELETE
-              - OPTIONS
-            allowed-headers: "*"
-            allow-credentials: true
-            max-age: 3600
-      routes:
-        - id: task-service-route
-          uri: http://task-service:8081
-          predicates:
-            - name: Path
-              args:
-                pattern: /api/tasks/**
-server:
-  port: 8080
+      server:
+        webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: "http://localhost:3000"
+                allowedMethods: [GET, POST, PUT, DELETE, OPTIONS]
+                allowedHeaders: "*"
+                allowCredentials: true
+          routes:
+            - id: task-service-route
+              uri: http://localhost:8081
+              predicates:
+                - name: Path
+                  args:
+                    pattern: /api/tasks/**
 logging:
   level:
     org.springframework.cloud.gateway: INFO

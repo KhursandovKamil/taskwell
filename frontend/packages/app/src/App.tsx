@@ -2,7 +2,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { PageLayout } from '@ui';
 import { Header } from './_ui/header';
 import { closeCreateTask } from './_slices';
-import { CreateTaskPopup } from './components/CreateTaskPopup';
+import { TaskPopup } from './components/TaskPopup';
 import { TasksTable } from './components/TasksTable';
 import type { RootState } from './store';
 
@@ -12,9 +12,10 @@ export const App = () => {
 
   return (
     <PageLayout header={<Header />}>
-      <CreateTaskPopup
+      <TaskPopup
         open={createTaskOpen}
         onClose={() => dispatch(closeCreateTask())}
+        mode="create"
       />
 
       <section aria-label="Tasks" data-testid="tasks-table-outlet">

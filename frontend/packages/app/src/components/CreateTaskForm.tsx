@@ -101,7 +101,6 @@ export const CreateTaskForm = ({ onSubmit, submitError }: CreateTaskFormProps) =
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     onClick={() => field.removeValue(index)}
                     disabled={field.state.value.length <= 1}
                     aria-label={`Remove checklist item ${index + 1}`}
@@ -113,7 +112,6 @@ export const CreateTaskForm = ({ onSubmit, submitError }: CreateTaskFormProps) =
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 onClick={() => field.pushValue('')}
               >
                 Add item

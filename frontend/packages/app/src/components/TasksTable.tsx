@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { apiClient } from '../api';
-import { Badge, Button, DatePicker, Dropdown, Icon, InputText, Table } from '@ui';
-import { fetchTaskById, fetchTasks } from '../_slices';
+import { Badge, Button, DatePicker, Dropdown, Icon, InputText, Modal, Table } from '@ui';
+import { fetchTasks } from '../_slices';
 import type { RootState } from '../store';
 import type { TaskListDTO } from '../_types';
 import type { TasksQueryParams } from '../_slices';
-import { TaskDetailsPopup } from './TaskDetailsPopup';
+import { TaskPopup } from './TaskPopup';
 
 type SortField = 'name' | 'createdOn' | 'updatedOn' | 'status';
 type SortDir = 'asc' | 'desc';
 
 interface TableFilters {
   name: string;
-  status: 'ALL' | 'TODO' | 'DONE';
+  status: 'ALL' | 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
   createdOn: string;
 }
 
@@ -21,7 +21,13 @@ const DEFAULT_SIZE = 20;
 const PAGE_SIZES: readonly number[] = [10, 20, 50, 100];
 const STORAGE_KEY = 'taskwell:table-filters';
 const VALID_SORT_FIELDS: readonly SortField[] = ['name', 'createdOn', 'updatedOn', 'status'];
-const VALID_STATUSES: readonly TableFilters['status'][] = ['ALL', 'TODO', 'DONE'];
+const VALID_STATUSES: readonly TableFilters['status'][] = [
+  'ALL',
+  'TODO',
+  'IN_PROGRESS',
+  'DONE',
+  'CANCELLED',
+];
 
 const initialFilters: TableFilters = { name: '', status: 'ALL', createdOn: '' };
 
@@ -115,23 +121,31 @@ function formatDateTime(iso: string | null | undefined): string {
   });
 }
 
-function statusLabel(status: string): string {
+export function statusLabel(status: string): string {
   switch (status) {
     case 'TODO':
       return 'To do';
+    case 'IN_PROGRESS':
+      return 'In progress';
     case 'DONE':
       return 'Done';
+    case 'CANCELLED':
+      return 'Cancelled';
     default:
       return status;
   }
 }
 
-function statusVariant(status: string): 'primary' | 'success' | 'secondary' {
+export function statusVariant(status: string): 'primary' | 'success' | 'secondary' {
   switch (status) {
     case 'TODO':
       return 'primary';
+    case 'IN_PROGRESS':
+      return 'secondary';
     case 'DONE':
       return 'success';
+    case 'CANCELLED':
+      return 'secondary';
     default:
       return 'secondary';
   }
@@ -196,13 +210,14 @@ export const TasksTable = () => {
 
   const [viewOpen, setViewOpen] = useState(false);
   const [viewTaskId, setViewTaskId] = useState<number | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteTaskId, setDeleteTaskId] = useState<number | null>(null);
   const { selectedTask, taskLoading, taskError } = useSelector((state: RootState) => state.tasks);
 
   const openTaskDetails = useCallback((task: TaskListDTO) => {
     setViewTaskId(task.id);
     setViewOpen(true);
-    dispatch(fetchTaskById({ id: task.id }));
-  }, [dispatch]);
+  }, []);
 
   const closeTaskDetails = useCallback(() => {
     setViewOpen(false);
@@ -215,7 +230,12 @@ export const TasksTable = () => {
 
   const handleToggleStatus = useCallback(
     (task: TaskListDTO) => {
-      const nextStatus = task.status === 'TODO' ? 'DONE' : 'TODO';
+      const nextStatus =
+        task.status === 'TODO'
+          ? 'IN_PROGRESS'
+          : task.status === 'IN_PROGRESS'
+            ? 'DONE'
+            : 'TODO';
       apiClient
         .put(`/api/tasks/${task.id}`, {
           name: task.name,
@@ -232,16 +252,27 @@ export const TasksTable = () => {
 
   const handleDelete = useCallback(
     (task: TaskListDTO) => {
-      if (!window.confirm(`Delete task "${task.name}"?`)) return;
-      apiClient
-        .delete(`/api/tasks/${task.id}`)
-        .then(() => refetch())
-        .catch((err) => {
-          window.alert(err.message || 'Failed to delete the task.');
-        });
+      setDeleteTaskId(task.id);
+      setDeleteConfirmOpen(true);
     },
-    [refetch],
+    [],
   );
+
+  const confirmDelete = useCallback(() => {
+    if (deleteTaskId == null) return;
+    apiClient
+      .delete(`/api/tasks/${deleteTaskId}`)
+      .then(() => {
+        setDeleteConfirmOpen(false);
+        setDeleteTaskId(null);
+        refetch();
+      })
+      .catch((err) => {
+        setDeleteConfirmOpen(false);
+        setDeleteTaskId(null);
+        window.alert(err.message || 'Failed to delete the task.');
+      });
+  }, [deleteTaskId, refetch]);
 
   const handleFilterChange = useCallback(
     (key: keyof TableFilters, value: string) => {
@@ -302,18 +333,34 @@ export const TasksTable = () => {
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">Status</label>
-            <select
-              data-testid="filter-status"
-              value={filters.status}
-              onChange={(event) =>
-                handleFilterChange('status', event.target.value as TableFilters['status'])
-              }
-              className="border border-[var(--ts-color-border)] rounded px-2 py-1 text-sm bg-[var(--ts-color-surface)] w-full sm:w-64 text-[var(--ts-color-text)] h-9"
-            >
-              <option value="ALL">All statuses</option>
-              <option value="TODO">To do</option>
-              <option value="DONE">Done</option>
-            </select>
+            <Dropdown>
+              <Dropdown.Toggle
+                as={Button}
+                variant="outline"
+                data-testid="filter-status"
+              >
+                <Badge bg={filters.status === 'ALL' ? 'secondary' : statusVariant(filters.status)}>
+                  {statusLabel(filters.status)}
+                </Badge>
+              </Dropdown.Toggle>
+              <Dropdown.Menu>
+                <Dropdown.Item onClick={() => handleFilterChange('status', 'ALL')}>
+                  <Badge bg="secondary">All statuses</Badge>
+                </Dropdown.Item>
+                <Dropdown.Item onClick={() => handleFilterChange('status', 'TODO')}>
+                  <Badge bg="primary">To do</Badge>
+                </Dropdown.Item>
+                <Dropdown.Item onClick={() => handleFilterChange('status', 'IN_PROGRESS')}>
+                  <Badge bg="secondary">In progress</Badge>
+                </Dropdown.Item>
+                <Dropdown.Item onClick={() => handleFilterChange('status', 'DONE')}>
+                  <Badge bg="success">Done</Badge>
+                </Dropdown.Item>
+                <Dropdown.Item onClick={() => handleFilterChange('status', 'CANCELLED')}>
+                  <Badge bg="secondary">Cancelled</Badge>
+                </Dropdown.Item>
+              </Dropdown.Menu>
+            </Dropdown>
           </div>
           <div className="flex flex-col gap-1">
             <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">Created on</label>
@@ -327,8 +374,8 @@ export const TasksTable = () => {
               className="w-full sm:w-64 h-9"
             />
           </div>
-          <div className="flex flex-col sm:flex-col items-center justify-center gap-2">
-            <Button variant="outline" size="sm" onClick={clearFilters} data-testid="clear-filters">
+          <div className="flex flex-col sm:flex-col items-center self-end sm:self-end gap-2">
+            <Button variant="outline" onClick={clearFilters} data-testid="clear-filters">
               Clear filters
             </Button>
           </div>
@@ -339,14 +386,22 @@ export const TasksTable = () => {
         <div
           data-testid="tasks-error"
           role="alert"
-          className="rounded bg-red-50 border border-red-200 p-3 text-sm text-red-800"
+          className="rounded border border-[var(--ts-color-danger)]/50 bg-[var(--ts-color-danger)]/20 p-3 text-sm text-[var(--ts-color-danger)]"
         >
           {error}
+          {/* The Retry button must be danger-colored in every theme. react-bootstrap renders
+              `btn btn-outline` and bootstrap-theme-overrides.css forces its color/border with
+              `!important`, so plain tailwind utilities cannot win the cascade. Inline !important
+              on theme variables is the reliable way to theme it. */}
           <Button
             variant="outline"
             size="sm"
             onClick={refetch}
-            className="ml-3 text-red-700 hover:text-red-900"
+            className="ml-3"
+            style={{
+              color: 'var(--ts-color-danger) !important',
+              borderColor: 'var(--ts-color-danger) !important',
+            }}
           >
             Retry
           </Button>
@@ -456,7 +511,6 @@ export const TasksTable = () => {
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
-            size="sm"
             data-testid="prev-page"
             disabled={page === 1}
             onClick={() => setPage(page - 1)}
@@ -467,7 +521,7 @@ export const TasksTable = () => {
             data-testid="page-size-select"
             value={size}
             onChange={handleSizeChange}
-            className="border border-[var(--ts-color-border)] rounded px-2 py-1 text-sm bg-[var(--ts-color-surface)] w-[90px] text-[var(--ts-color-text)]"
+            className="form-select w-[90px]"
           >
             {PAGE_SIZES.map((optionSize) => (
               <option key={optionSize} value={optionSize}>
@@ -478,7 +532,6 @@ export const TasksTable = () => {
           <span className="text-sm text-[var(--ts-color-text-muted)]">page {page} of {totalPages}</span>
           <Button
             variant="outline"
-            size="sm"
             data-testid="next-page"
             disabled={page >= totalPages}
             onClick={() => setPage(page + 1)}
@@ -488,15 +541,31 @@ export const TasksTable = () => {
         </div>
       </div>
 
-      <TaskDetailsPopup
+      <TaskPopup
         open={viewOpen}
-        taskId={viewTaskId}
         onClose={closeTaskDetails}
+        mode="view"
+        taskId={viewTaskId}
         task={selectedTask}
         loading={taskLoading}
         error={taskError}
         onRefetch={refetch}
       />
+
+      <Modal show={deleteConfirmOpen} onHide={() => setDeleteConfirmOpen(false)}>
+        <Modal.Header closeButton>
+          <Modal.Title>Delete task</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>Are you sure you want to delete this task?</Modal.Body>
+        <Modal.Footer>
+          <Button variant="outline" onClick={() => setDeleteConfirmOpen(false)}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={confirmDelete} disabled={deleteTaskId == null}>
+            Delete
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </section>
   );
 };

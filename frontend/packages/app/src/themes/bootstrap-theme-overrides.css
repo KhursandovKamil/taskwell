@@ -42,6 +42,17 @@ textarea::placeholder {
   box-shadow: 0 0 0 0.2rem rgba(var(--ts-color-primary-rgb, 14, 165, 233), 0.25) !important;
 }
 
+input[type="date"].form-control {
+  background-color: var(--ts-color-surface, #ffffff) !important;
+  border-color: var(--ts-color-border, #cbd5e1) !important;
+  color: var(--ts-color-text, #0f172a) !important;
+}
+
+input[type="date"].form-control::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  cursor: pointer;
+}
+
 .table {
   background-color: var(--ts-color-background, #ffffff) !important;
   color: var(--ts-color-text, #0f172a) !important;
@@ -65,31 +76,31 @@ textarea::placeholder {
   color: var(--ts-color-text, #0f172a) !important;
 }
 
-.badge.bg-primary {
+.badge.text-bg-primary {
   background-color: var(--ts-color-primary, #0ea5e9) !important;
 }
 
-.badge.bg-success {
+.badge.text-bg-success {
   background-color: var(--ts-color-success, #10b981) !important;
 }
 
-.badge.bg-secondary {
+.badge.text-bg-secondary {
   background-color: var(--ts-color-border, #cbd5e1) !important;
 }
 
 :is(.theme-dark, .theme-nord, .theme-dracula, .theme-rose-pine-moon, .theme-solarized-dark)
-  .badge.bg-primary,
+  .badge.text-bg-primary,
 :is(.theme-dark, .theme-nord, .theme-dracula, .theme-rose-pine-moon, .theme-solarized-dark)
-  .badge.bg-success,
+  .badge.text-bg-success,
 :is(.theme-dark, .theme-nord, .theme-dracula, .theme-rose-pine-moon, .theme-solarized-dark)
-  .badge.bg-secondary {
-  color: #0f172a !important;
+  .badge.text-bg-secondary {
+  color: #ffffff !important;
 }
 
-:is(.theme-light, .theme-solarized-light) .badge.bg-primary,
-:is(.theme-light, .theme-solarized-light) .badge.bg-success,
-:is(.theme-light, .theme-solarized-light) .badge.bg-secondary {
-  color: #ffffff !important;
+:is(.theme-light, .theme-solarized-light) .badge.text-bg-primary,
+:is(.theme-light, .theme-solarized-light) .badge.text-bg-success,
+:is(.theme-light, .theme-solarized-light) .badge.text-bg-secondary {
+  color: #0f172a !important;
 }
 
 .modal-content {
@@ -104,6 +115,12 @@ textarea::placeholder {
 
 .modal-footer {
   border-top-color: var(--ts-color-border, #cbd5e1) !important;
+}
+
+.dropdown-toggle {
+  background-color: var(--ts-color-surface, #ffffff) !important;
+  border-color: var(--ts-color-border, #cbd5e1) !important;
+  color: var(--ts-color-text, #0f172a) !important;
 }
 
 .dropdown-menu {
