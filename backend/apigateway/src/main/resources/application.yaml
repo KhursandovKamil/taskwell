@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: apigateway
+  cloud:
+    gateway:
+      routes:
+        - id: task-service-route
+          uri: http://task-service:8081
+          predicates:
+            - Path=/api/tasks/**
+          filters:
+            - StripPrefix=1
+server:
+  port: 8080
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
