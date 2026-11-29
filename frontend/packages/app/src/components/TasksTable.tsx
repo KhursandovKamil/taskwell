@@ -139,6 +139,7 @@ export const TasksTable = () => {
   const [filters, setFilters] = useState<TableFilters>(readFilters);
   const [debouncedFilters, setDebouncedFilters] = useState<TableFilters>(filters);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
+  const [draftFilters, setDraftFilters] = useState<TableFilters>(initialFilters);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedFilters(filters), 300);
@@ -389,8 +390,15 @@ export const TasksTable = () => {
     [],
   );
 
+  const handleDraftChange = useCallback(
+    (key: keyof TableFilters, value: string) => {
+      setDraftFilters((prev) => ({ ...prev, [key]: value }));
+    },
+    [],
+  );
+
   const clearFilters = useCallback(() => {
-    setFilters(initialFilters);
+    setDraftFilters(initialFilters);
   }, []);
 
   const handleSizeChange = useCallback(
@@ -429,7 +437,10 @@ export const TasksTable = () => {
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
-            onClick={() => setFilterModalOpen(true)}
+            onClick={() => {
+              setDraftFilters(filters);
+              setFilterModalOpen(true);
+            }}
             data-testid="open-filter-modal"
           >
             <Icon name="sliders" size={13} className="mr-1" aria-hidden="true" />
@@ -501,9 +512,9 @@ export const TasksTable = () => {
             <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">Name</label>
             <InputText
               data-testid="filter-name"
-              value={filters.name}
+              value={draftFilters.name}
               onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                handleFilterChange('name', event.target.value)
+                handleDraftChange('name', event.target.value)
               }
               placeholder="Filter by name"
               className="w-full h-9"
@@ -517,22 +528,22 @@ export const TasksTable = () => {
                 variant="outline"
                 data-testid="filter-status"
               >
-                <StatusBadge status={filters.status} />
+                <StatusBadge status={draftFilters.status} />
               </Dropdown.Toggle>
               <Dropdown.Menu>
-                <Dropdown.Item onClick={() => handleFilterChange('status', 'ALL')}>
+                <Dropdown.Item onClick={() => handleDraftChange('status', 'ALL')}>
                   <StatusBadge status="ALL" />
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleFilterChange('status', 'TODO')}>
+                <Dropdown.Item onClick={() => handleDraftChange('status', 'TODO')}>
                   <StatusBadge status="TODO" />
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleFilterChange('status', 'IN_PROGRESS')}>
+                <Dropdown.Item onClick={() => handleDraftChange('status', 'IN_PROGRESS')}>
                   <StatusBadge status="IN_PROGRESS" />
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleFilterChange('status', 'DONE')}>
+                <Dropdown.Item onClick={() => handleDraftChange('status', 'DONE')}>
                   <StatusBadge status="DONE" />
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleFilterChange('status', 'CANCELLED')}>
+                <Dropdown.Item onClick={() => handleDraftChange('status', 'CANCELLED')}>
                   <StatusBadge status="CANCELLED" />
                 </Dropdown.Item>
               </Dropdown.Menu>
@@ -543,9 +554,9 @@ export const TasksTable = () => {
             <DatePicker
               id="filter-created-on"
               data-testid="filter-created-on"
-              value={filters.createdOn}
+              value={draftFilters.createdOn}
               onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                handleFilterChange('createdOn', event.target.value)
+                handleDraftChange('createdOn', event.target.value)
               }
               className="w-full h-9"
             />
@@ -555,7 +566,14 @@ export const TasksTable = () => {
           <Button variant="outline" onClick={clearFilters} data-testid="clear-filters">
             Clear filters
           </Button>
-          <Button variant="primary" onClick={() => setFilterModalOpen(false)}>
+          <Button
+            variant="primary"
+            onClick={() => {
+              setFilters(draftFilters);
+              setFilterModalOpen(false);
+            }}
+            data-testid="apply-filters"
+          >
             Apply
           </Button>
         </Modal.Footer>
