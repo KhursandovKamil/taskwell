@@ -1,14 +1,8 @@
-// rspack build config for the @taskwell/app SPA.
-// html-webpack-plugin and postcss-loader are used as in a webpack setup.
-//
-// SWC loader for .ts/.tsx mirrors tsconfig.json (target ES2022, module ESNext,
-// moduleResolution bundler, jsx react-jsx, strict).
 const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { DefinePlugin } = require('@rspack/core');
 
 const APP_ROOT = __dirname; // packages/app
-const DESIGN_SYSTEM_SRC = path.resolve(APP_ROOT, '../../packages/design-system/src');
 
 module.exports = {
   context: APP_ROOT,
@@ -65,17 +59,11 @@ module.exports = {
           'postcss-loader',
         ],
       },
-      // Plain CSS (incl. src/index.css and node_modules CSS such as
-      // bootstrap/bootstrap-icons imported by @tasko/ui): postcss-loader
-      // (tailwindcss + autoprefixer from postcss.config.js) transforms the
-      // CSS, css-loader emits it as a JS module, style-loader injects it
-      // into <style> tags in the DOM.
       {
         test: /\.css$/,
         exclude: /\.module\.css$/,
         use: ['style-loader', 'css-loader', 'postcss-loader'],
       },
-      // Assets: inline small files as data URIs, emit larger ones to dist/.
       {
         test: /\.(png|jpe?g|gif|svg|webp|ico|woff|woff2|eot|ttf|otf)$/,
         type: 'asset',

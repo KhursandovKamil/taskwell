@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { apiClient } from '../api';
-import { Button, ContextMenu, DatePicker, Dropdown, Icon, InputText, Modal, Table } from '@tasko/ui';
+import { Button, ContextMenu, DatePicker, Dropdown, Icon, InputText, Modal, Table } from '@taskwell/ui';
 import { fetchTasks } from '../_slices';
 import type { RootState } from '../store';
 import type { TaskDTO, TaskListDTO } from '../_types';

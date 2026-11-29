@@ -9,8 +9,7 @@
   "scripts": {
     "dev": "turbo run dev --parallel",
     "build": "turbo run build",
-    "typecheck": "turbo run typecheck",
-    "postinstall": "node scripts/ensure-ui-alias.js"
+    "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
     "@rspack/dev-server": "^2.2.3",

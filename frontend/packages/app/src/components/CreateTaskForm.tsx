@@ -1,5 +1,5 @@
-import { useForm } from '@tasko/ui';
-import { Button, InputText, TextArea } from '@tasko/ui';
+import { useForm } from '@taskwell/ui';
+import { Button, InputText, TextArea } from '@taskwell/ui';
 import { StatusBadge } from './StatusBadge';
 
 export type CreateTaskValues = {

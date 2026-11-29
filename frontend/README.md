@@ -7,7 +7,7 @@ React SPA (TypeScript, Tailwind, Redux Toolkit + Redux Saga, TanStack Form) bund
 | Package | Alias | Role |
 |---|---|---|
 | `packages/app` | — | React SPA (served on :3000 in dev) |
-| `packages/design-system` | `@tasko/ui` | Design system (wraps react-bootstrap) |
+| `packages/design-system` | `@taskwell/ui` | Design system (wraps react-bootstrap) |
 
 ## Prerequisites
 
@@ -22,7 +22,7 @@ From `frontend/`:
 pnpm install
 ```
 
-This installs all workspace packages (`@taskwell/app`, `@tasko/ui`) and dev tooling (rspack, turbo, typescript, tailwind, …).
+This installs all workspace packages (`@taskwell/app`, `@taskwell/ui`) and dev tooling (rspack, turbo, typescript, tailwind, …).
 
 Run `pnpm install` again after adding/removing dependencies or changing `pnpm-workspace.yaml`.
 
@@ -71,4 +71,4 @@ pnpm run typecheck    # turbo run typecheck  -> tsc --noEmit across workspaces
 
 ## Notes
 
-- `@tasko/ui` resolves as a pnpm workspace package; no symlink or custom rspack alias is required.
+- `@taskwell/ui` resolves as a pnpm workspace package; no symlink or custom rspack alias is required.

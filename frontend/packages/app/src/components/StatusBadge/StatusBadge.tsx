@@ -1,4 +1,4 @@
-import { Badge, Icon } from '@tasko/ui';
+import { Badge, Icon } from '@taskwell/ui';
 
 export function statusLabel(status: string): string {
   switch (status) {

@@ -1,5 +1,5 @@
 {
-  "name": "@tasko/ui",
+  "name": "@taskwell/ui",
   "version": "0.1.0",
   "private": true,
   "description": "Design system for the Taskwell SPA.",

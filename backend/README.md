@@ -57,7 +57,7 @@ psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE taskwell TO taskwell;"
 Or run just the database with Docker:
 
 ```bash
-docker run --name postgres-tasks \
+docker run --name taskwell \
   -e POSTGRES_DB=taskwell \
   -e POSTGRES_USER=taskwell \
   -e POSTGRES_PASSWORD=taskwell \
