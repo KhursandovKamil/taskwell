@@ -1,5 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux';
-import { Icon, Button } from '@ui';
+import { Icon, Button } from '@tasko/ui';
 import { ThemeSwitcher } from '../../components/ThemeSwitcher';
 import { toggleCreateTask } from '../../_slices';
 import type { RootState } from '../../store';

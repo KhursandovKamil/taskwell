@@ -1,4 +1,4 @@
-import { Button, Dropdown } from '@ui';
+import { Button, Dropdown } from '@tasko/ui';
 
 import { useTheme } from '../themes';
 

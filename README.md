@@ -5,7 +5,7 @@ Task management SPA (React + TypeScript frontend, Java/Spring Boot backend, Post
 ## Repository layout
 
 ```
-taskwell/
+Taskwell/
 ├── docker-compose.yml          # full stack: frontend + backend + postgres
 ├── README.md                   # this file
 ├── backend/                    # Java/Maven microservices

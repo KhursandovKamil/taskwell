@@ -1,5 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux';
-import { PageLayout } from '@ui';
+import { PageLayout } from '@tasko/ui';
 import { Header } from './_ui/header';
 import { closeCreateTask } from './_slices';
 import { TaskPopup } from './components/TaskPopup';

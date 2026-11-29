@@ -1,4 +1,4 @@
-import { Badge, Icon } from '@ui';
+import { Badge, Icon } from '@tasko/ui';
 
 export function statusLabel(status: string): string {
   switch (status) {

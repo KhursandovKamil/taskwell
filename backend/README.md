@@ -1,4 +1,4 @@
-# Backend — taskwell
+# Backend — Taskwell
 
 Multi-module Spring Boot backend built with Maven.
 

@@ -8,7 +8,7 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { DefinePlugin } = require('@rspack/core');
 
 const APP_ROOT = __dirname; // packages/app
-const UI_SRC = path.resolve(APP_ROOT, '../../packages/design-system/src');
+const DESIGN_SYSTEM_SRC = path.resolve(APP_ROOT, '../../packages/design-system/src');
 
 module.exports = {
   context: APP_ROOT,
@@ -21,14 +21,6 @@ module.exports = {
     publicPath: 'auto',
   },
   resolve: {
-    // `@ui` is not a valid npm package name, so it cannot resolve through
-    // plain node_modules package resolution. rspack resolves it through the
-    // node_modules symlink created by scripts/ensure-ui-alias.js (like webpack)
-    // and through this explicit alias, which is deterministic and independent
-    // of symlink resolution.
-    alias: {
-      '@ui': UI_SRC,
-    },
     extensions: ['.tsx', '.ts', '.js', '.jsx', '.mjs', '.json'],
   },
   module: {
@@ -74,7 +66,7 @@ module.exports = {
         ],
       },
       // Plain CSS (incl. src/index.css and node_modules CSS such as
-      // bootstrap/bootstrap-icons imported by @ui): postcss-loader
+      // bootstrap/bootstrap-icons imported by @tasko/ui): postcss-loader
       // (tailwindcss + autoprefixer from postcss.config.js) transforms the
       // CSS, css-loader emits it as a JS module, style-loader injects it
       // into <style> tags in the DOM.

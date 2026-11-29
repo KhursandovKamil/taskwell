@@ -1,8 +1,8 @@
 {
-  "name": "@taskwell/ui",
+  "name": "@tasko/ui",
   "version": "0.1.0",
   "private": true,
-  "description": "Design system for the Taskwell SPA. Wraps react-bootstrap internally; consumers import via the @ui alias only.",
+  "description": "Design system for the Taskwell SPA.",
   "main": "src/index.ts",
   "module": "src/index.ts",
   "types": "src/index.ts",

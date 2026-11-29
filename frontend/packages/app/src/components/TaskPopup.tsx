@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { SidePopup, Button, type SidePopupProps } from '@ui';
+import { SidePopup, Button, type SidePopupProps } from '@tasko/ui';
 import { apiClient } from '../api';
 import { closeCreateTask, taskAdded } from '../_slices';
 import { fetchTaskById } from '../_slices';

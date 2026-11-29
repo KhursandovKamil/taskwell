@@ -1,4 +1,4 @@
-# Frontend — taskwell
+# Frontend — Taskwell
 
 React SPA (TypeScript, Tailwind, Redux Toolkit + Redux Saga, TanStack Form) bundled with rspack inside a pnpm/turborepo monorepo. This file is the source of truth for running the frontend locally, outside Docker.
 
@@ -7,7 +7,7 @@ React SPA (TypeScript, Tailwind, Redux Toolkit + Redux Saga, TanStack Form) bund
 | Package | Alias | Role |
 |---|---|---|
 | `packages/app` | — | React SPA (served on :3000 in dev) |
-| `packages/design-system` | `@ui` | Design system (wraps react-bootstrap) |
+| `packages/design-system` | `@tasko/ui` | Design system (wraps react-bootstrap) |
 
 ## Prerequisites
 
@@ -22,7 +22,7 @@ From `frontend/`:
 pnpm install
 ```
 
-This installs all workspace packages (`@taskwell/app`, `@taskwell/ui`) and dev tooling (rspack, turbo, typescript, tailwind, …) and creates the `packages/app/node_modules/@ui -> packages/design-system` symlink via the `postinstall` script.
+This installs all workspace packages (`@taskwell/app`, `@tasko/ui`) and dev tooling (rspack, turbo, typescript, tailwind, …).
 
 Run `pnpm install` again after adding/removing dependencies or changing `pnpm-workspace.yaml`.
 
@@ -67,8 +67,8 @@ pnpm run typecheck    # turbo run typecheck  -> tsc --noEmit across workspaces
 | `pnpm run dev` | `turbo run dev --parallel` — starts `packages/app` on :3000 |
 | `pnpm run build` | `turbo run build` — rspack production build of `packages/app` |
 | `pnpm run typecheck` | `turbo run typecheck` — `tsc --noEmit` across workspaces |
-| `pnpm install` | Installs workspace deps + runs `postinstall` (`scripts/ensure-ui-alias.js`) |
+| `pnpm install` | Installs workspace deps |
 
 ## Notes
 
-- `@ui` resolves through the `node_modules/@ui` symlink plus an explicit rspack alias.
+- `@tasko/ui` resolves as a pnpm workspace package; no symlink or custom rspack alias is required.
