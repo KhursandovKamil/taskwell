@@ -21,10 +21,13 @@ import './solarized-light.css';
 import './dracula.css';
 import './rose-pine-moon.css';
 
+// Theme-aware overrides for react-bootstrap components so they respect the
+// active theme's --ts-color-* variables instead of Bootstrap's hardcoded colors.
+import './bootstrap-theme-overrides.css';
+
 const STORAGE_KEY = 'taskwell-theme';
 const ROOT = document.documentElement;
 
-/** Removes every theme class and the data-theme attribute from the document root. */
 function clearRootTheme() {
   ROOT.removeAttribute('data-theme');
   for (const theme of themes) {
@@ -32,7 +35,6 @@ function clearRootTheme() {
   }
 }
 
-/** Applies a theme's class and data-theme attribute to the document root. */
 function applyTheme(theme: Theme) {
   clearRootTheme();
   ROOT.classList.add(theme.className);
@@ -41,13 +43,6 @@ function applyTheme(theme: Theme) {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-/**
- * Application-level theme provider.
- *
- * Manages the current theme, applies a class + `data-theme` attribute to the
- * document root, persists the selection to `localStorage`, and restores it on
- * mount.
- */
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [theme, setTheme] = useState<Theme>(() => {
     const stored = localStorage.getItem(STORAGE_KEY);

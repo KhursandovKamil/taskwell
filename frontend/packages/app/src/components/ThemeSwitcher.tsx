@@ -2,13 +2,6 @@ import { Button, Dropdown } from '@ui';
 
 import { useTheme } from '../themes';
 
-/**
- * Molecule: theme switcher.
- *
- * Dropdown listing every theme registered in the theme registry. Picking a
- * theme switches the document-root theme class instantly and persists the
- * choice via ThemeProvider (localStorage).
- */
 export const ThemeSwitcher = () => {
   const { theme, setTheme, availableThemes } = useTheme();
 

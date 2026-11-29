@@ -9,11 +9,8 @@ interface TasksPage {
 }
 
 /**
- * Saga: fetch a page of tasks from the backend.
- *
- * Reads page/size/sort/filter params from the action, calls
- * `GET /api/tasks` (frontend page is 1-based, backend `Pageable` is
- * 0-based), then dispatches `fetchTasksSuccess`/`fetchTasksFailure`.
+ * Frontend page is 1-based; backend `Pageable` is 0-based, so `page - 1`
+ * is sent to `GET /api/tasks`.
  */
 function* handleFetchTasks(action: ReturnType<typeof fetchTasks>): Generator<any, void, any> {
   try {
@@ -54,10 +51,6 @@ function* handleFetchTasks(action: ReturnType<typeof fetchTasks>): Generator<any
   }
 }
 
-/**
- * Tasks feature saga: listens for task fetch actions and delegates to the
- * fetch handler. Wired into the root saga by ticket 06.
- */
 export function* tasksSaga(): Generator<any, void, any> {
   yield takeEvery(fetchTasks.type, handleFetchTasks);
 }

@@ -3,13 +3,7 @@ spring:
     name: apigateway
   cloud:
     gateway:
-      routes:
-        - id: task-service-route
-          uri: http://task-service:8081
-          predicates:
-            - Path=/api/tasks/**
-          filters:
-            - StripPrefix=1
+      # Routes are defined programmatically in GatewayConfig (single source of truth).
 server:
   port: 8080
 logging:

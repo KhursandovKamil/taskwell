@@ -26,8 +26,7 @@ import com.taskwell.task.service.TaskService;
 import jakarta.validation.Valid;
 
 /**
- * Task CRUD controller.
- * All endpoints are audited automatically by the ticket 03 AOP aspect;
+ * All endpoints are audited automatically by the AOP aspect;
  * this controller contains no logging code.
  */
 @RestController

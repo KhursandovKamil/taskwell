@@ -1,0 +1,86 @@
+# Taskwell — full stack (frontend + backend) in one Compose file.
+#
+# Services:
+#   postgres-task-service  PostgreSQL 16 for task-service (port 5432)
+#   task-service           Java/Spring Boot task service (port 8081)
+#   apigateway             Spring Cloud Gateway routing /api/tasks** (port 8080)
+#   frontend               React SPA served by nginx (port 3000)
+#
+# Usage:
+#   docker compose up --build
+#   Frontend:  http://localhost:3000
+#   Gateway:   http://localhost:8080
+#   Task API:  http://localhost:8080/api/tasks/**
+#
+# Teardown:
+#   docker compose down -v
+
+services:
+  postgres-task-service:
+    image: postgres:16-alpine
+    container_name: postgres-task-service
+    environment:
+      POSTGRES_DB: taskwell
+      POSTGRES_USER: taskwell
+      POSTGRES_PASSWORD: taskwell
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_task_service_data:/var/lib/postgresql/data
+    networks:
+      - taskwell
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskwell -d taskwell"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  task-service:
+    build:
+      context: backend
+      dockerfile: task-service/Dockerfile
+    container_name: task-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-task-service:5432/taskwell
+      SPRING_DATASOURCE_USERNAME: taskwell
+      SPRING_DATASOURCE_PASSWORD: taskwell
+    depends_on:
+      postgres-task-service:
+        condition: service_healthy
+    networks:
+      - taskwell
+
+  apigateway:
+    build:
+      context: backend
+      dockerfile: apigateway/Dockerfile
+    container_name: apigateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - task-service
+    networks:
+      - taskwell
+
+  frontend:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+      args:
+        BASE_API_URL: http://localhost:8080
+    container_name: frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - apigateway
+    networks:
+      - taskwell
+
+networks:
+  taskwell:
+    driver: bridge
+
+volumes:
+  postgres_task_service_data:

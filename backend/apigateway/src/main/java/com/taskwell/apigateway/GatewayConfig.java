@@ -2,11 +2,9 @@ package com.taskwell.apigateway;
 
 import java.net.URI;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.cloud.gateway.filter.FilterDefinition;
 import org.springframework.cloud.gateway.handler.predicate.PredicateDefinition;
 import org.springframework.cloud.gateway.route.RouteDefinition;
 import org.springframework.cloud.gateway.route.RouteDefinitionLocator;
@@ -18,11 +16,6 @@ import org.springframework.web.cors.reactive.CorsWebFilter;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 import reactor.core.publisher.Flux;
 
-/**
- * Gateway configuration.
- * Routes /api/tasks to the task-service and configures CORS at the gateway
- * level only (allowing http://localhost:3000).
- */
 @Configuration
 public class GatewayConfig {
 
@@ -34,22 +27,13 @@ public class GatewayConfig {
     private RouteDefinition taskServiceRouteDefinition() {
         RouteDefinition definition = new RouteDefinition();
         definition.setId("task-service-route");
-        definition.setUri(URI.create("http://task-service:8081/api/tasks"));
+        definition.setUri(URI.create("http://task-service:8081"));
 
         PredicateDefinition predicate = new PredicateDefinition();
         predicate.setName("Path");
-        Map<String, String> predicateArgs = new LinkedHashMap<>();
-        predicateArgs.put("pattern", "/api/tasks/**");
-        predicate.setArgs(predicateArgs);
-
-        FilterDefinition filter = new FilterDefinition();
-        filter.setName("StripPrefix");
-        Map<String, String> filterArgs = new LinkedHashMap<>();
-        filterArgs.put("_genkey_0", "1");
-        filter.setArgs(filterArgs);
+        predicate.setArgs(Map.of("pattern", "/api/tasks/**"));
 
         definition.setPredicates(List.of(predicate));
-        definition.setFilters(List.of(filter));
         return definition;
     }
 

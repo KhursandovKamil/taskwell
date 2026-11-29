@@ -1,26 +1,11 @@
-/**
- * Theme registry.
- *
- * Application-owned theming (frontend spec, ticket 09). Every theme is
- * registered here with its CSS file path and light/dark variant. Adding a new
- * theme requires only adding one entry to this registry — no provider,
- * component, or page rework is needed.
- */
-
 export interface Theme {
-  /** Stable theme id; used as the localStorage key and CSS class suffix. */
   id: string;
-  /** Human-readable name shown in the theme switcher. */
   name: string;
-  /** CSS class applied to the document root when this theme is active. */
   className: string;
-  /** Relative path to the theme's CSS file (from this directory). */
   cssFile: string;
-  /** 'dark' | 'light' variant. */
   variant: 'dark' | 'light';
 }
 
-/** Value exposed by ThemeProvider and consumed through useTheme(). */
 export interface ThemeContextValue {
   theme: Theme;
   setTheme: (themeId: string) => void;
@@ -79,13 +64,8 @@ export const themes: Theme[] = [
   },
 ];
 
-/** Theme used when no persisted preference exists. */
 export const defaultThemeId = 'dark';
 
-/**
- * Look up a registered theme by id. Returns undefined for unknown ids so
- * callers can decide how to handle an invalid stored preference.
- */
 export const findTheme = (themeId: string): Theme | undefined =>
   themes.find((theme) => theme.id === themeId);
 

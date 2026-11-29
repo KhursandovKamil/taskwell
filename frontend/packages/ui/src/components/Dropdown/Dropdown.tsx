@@ -5,10 +5,6 @@ import {
   DropdownItem as BootstrapDropdownItem,
 } from 'react-bootstrap';
 
-/**
- * Molecule: dropdown. Wraps react-bootstrap's Dropdown internally,
- * exposing Toggle/Menu/Item as statics.
- */
 export type DropdownProps = React.ComponentPropsWithRef<typeof BootstrapDropdown>;
 
 const Dropdown = Object.assign(BootstrapDropdown, {

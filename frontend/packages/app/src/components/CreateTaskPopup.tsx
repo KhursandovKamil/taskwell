@@ -7,20 +7,10 @@ import type { TaskDTO } from '../_types';
 import { CreateTaskForm, type CreateTaskValues } from './CreateTaskForm';
 
 export type CreateTaskPopupProps = {
-  /** Controlled by the header `+ Create task` button via `ui.createTaskOpen`. */
   open: boolean;
   onClose: () => void;
 };
 
-/**
- * Molecule: create-task side popup container.
- *
- * Renders the @ui SidePopup (500px panel anchored to the right edge) around
- * CreateTaskForm. On valid submission it POSTs the form values to
- * `POST /api/tasks` via the shared axios client, closes the popup and
- * dispatches `taskAdded` so the tasks table (ticket 06) can render the new
- * task.
- */
 export const CreateTaskPopup = ({ open, onClose }: CreateTaskPopupProps) => {
   const dispatch = useDispatch();
   const [submitError, setSubmitError] = useState<string | null>(null);

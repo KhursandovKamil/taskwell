@@ -12,7 +12,6 @@ import jakarta.persistence.Table;
 import com.taskwell.common.BaseEntity;
 
 /**
- * Task entity.
  * Tasks own their checklist items: changes cascade and orphan items are removed.
  */
 @Entity

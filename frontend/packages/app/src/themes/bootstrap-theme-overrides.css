@@ -1,0 +1,104 @@
+/* Theme-aware overrides for react-bootstrap components.
+   Bootstrap's default CSS hardcodes colors (white backgrounds, gray text,
+   etc.). These rules re-map the key surface/color/border properties to the
+   --ts-color-* variables exposed by the active theme class on <html>. */
+
+/* Buttons */
+.btn {
+  background-color: var(--ts-color-surface, #ffffff) !important;
+  border-color: var(--ts-color-border, #cbd5e1) !important;
+  color: var(--ts-color-text, #0f172a) !important;
+}
+
+.btn-primary {
+  background-color: var(--ts-color-primary, #0ea5e9) !important;
+  border-color: var(--ts-color-primary, #0ea5e9) !important;
+  color: #ffffff !important;
+}
+
+.btn-outline {
+  background-color: transparent !important;
+  border-color: var(--ts-color-border, #cbd5e1) !important;
+  color: var(--ts-color-text, #0f172a) !important;
+}
+
+.btn:hover {
+  filter: brightness(0.95);
+}
+
+/* Form controls (InputText) */
+.form-control,
+.form-select {
+  background-color: var(--ts-color-surface, #ffffff) !important;
+  border-color: var(--ts-color-border, #cbd5e1) !important;
+  color: var(--ts-color-text, #0f172a) !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--ts-color-surface, #ffffff) !important;
+  border-color: var(--ts-color-primary, #0ea5e9) !important;
+  color: var(--ts-color-text, #0f172a) !important;
+  box-shadow: 0 0 0 0.2rem rgba(var(--ts-color-primary-rgb, 14, 165, 233), 0.25) !important;
+}
+
+/* Tables */
+.table {
+  background-color: var(--ts-color-background, #ffffff) !important;
+  color: var(--ts-color-text, #0f172a) !important;
+}
+
+.table > table, .table > thead > tr > th, .table > tbody > tr > td {
+  background-color: var(--ts-color-background, #ffffff) !important;
+  color: var(--ts-color-text, #0f172a) !important;
+  border-color: var(--ts-color-border, #cbd5e1) !important;
+}
+
+.table thead th {
+  background-color: var(--ts-color-surface, #f1f5f9) !important;
+  color: var(--ts-color-text, #0f172a) !important;
+  border-color: var(--ts-color-border, #cbd5e1) !important;
+}
+
+/* Badges */
+.badge {
+  background-color: var(--ts-color-surface, #f1f5f9) !important;
+  color: var(--ts-color-text, #0f172a) !important;
+  border-color: var(--ts-color-border, #cbd5e1) !important;
+}
+
+/* Modals / popups */
+.modal-content {
+  background-color: var(--ts-color-surface, #ffffff) !important;
+  color: var(--ts-color-text, #0f172a) !important;
+  border-color: var(--ts-color-border, #cbd5e1) !important;
+}
+
+.modal-header {
+  border-bottom-color: var(--ts-color-border, #cbd5e1) !important;
+}
+
+.modal-footer {
+  border-top-color: var(--ts-color-border, #cbd5e1) !important;
+}
+
+/* Dropdowns */
+.dropdown-menu {
+  background-color: var(--ts-color-surface, #ffffff) !important;
+  border-color: var(--ts-color-border, #cbd5e1) !important;
+  color: var(--ts-color-text, #0f172a) !important;
+}
+
+.dropdown-item {
+  color: var(--ts-color-text, #0f172a) !important;
+}
+
+.dropdown-item:hover,
+.dropdown-item:focus {
+  background-color: var(--ts-color-border, #cbd5e1) !important;
+  color: var(--ts-color-text, #0f172a) !important;
+}
+
+.dropdown-divider {
+  border-top-color: var(--ts-color-border, #cbd5e1) !important;
+}

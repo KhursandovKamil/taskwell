@@ -21,9 +21,6 @@ import com.taskwell.task.entity.Task;
 import com.taskwell.task.repository.ChecklistItemRepository;
 import com.taskwell.task.repository.TaskRepository;
 
-/**
- * Implementation of {@link TaskService}.
- */
 @Service
 @Transactional
 public class TaskServiceImpl implements TaskService {

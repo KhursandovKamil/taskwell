@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Shared task representation. Lives in the common module so other services
- * can reference it. Follows the XxxDTO naming convention.
+ * can reference it.
  */
 public class TaskDTO {
 

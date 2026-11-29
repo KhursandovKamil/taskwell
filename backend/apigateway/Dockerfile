@@ -2,9 +2,11 @@
 FROM eclipse-temurin:27-jdk AS builder
 WORKDIR /workspace
 
-# Dependency resolution first (better layer caching)
+RUN apt-get update && apt-get install -y --no-install-recommends maven && rm -rf /var/lib/apt/lists/*
+
 COPY pom.xml pom.xml
 COPY common common
+COPY task-service task-service
 COPY apigateway apigateway
 RUN mvn -q -pl apigateway -am clean package -DskipTests
 

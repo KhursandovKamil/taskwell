@@ -7,13 +7,6 @@ export interface SidePopupProps {
   children: React.ReactNode;
 }
 
-/**
- * Molecule: animated side popup anchored to the right edge (500px wide panel).
- * Owned by the design system; the application composes it (e.g. for create task).
- *
- * The panel and backdrop fade/slide in on every open. The popup unmounts when
- * closed, so each open is a fresh mount and the entrance animation replays.
- */
 export const SidePopup = ({ open, onClose, title, children }: SidePopupProps) => {
   const [started, setStarted] = useState(false);
 
@@ -30,11 +23,11 @@ export const SidePopup = ({ open, onClose, title, children }: SidePopupProps) =>
         onClick={onClose}
       />
       <div
-        className={`fixed inset-y-0 right-0 z-50 w-[500px] bg-white shadow-2xl flex flex-col transition-transform duration-300 ease-out ${started ? '' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 right-0 z-50 w-[500px] bg-[var(--ts-color-surface)] shadow-2xl flex flex-col transition-transform duration-300 ease-out ${started ? '' : '-translate-x-full'} text-[var(--ts-color-text)]`}
       >
-        <div className="flex-shrink-0 p-4 border-b border-gray-200 flex items-center justify-between">
-          {title ? <span className="text-lg font-semibold">{title}</span> : null}
-          <button type="button" className="text-gray-400 hover:text-gray-900" onClick={onClose}>
+        <div className="flex-shrink-0 p-4 border-b border-[var(--ts-color-border)] flex items-center justify-between">
+          {title ? <span className="text-lg font-semibold text-[var(--ts-color-text)]">{title}</span> : null}
+          <button type="button" className="text-[var(--ts-color-text-muted)] hover:text-[var(--ts-color-text)]" onClick={onClose}>
             <span className="sr-only">Close</span>
             <span aria-hidden="true">&times;</span>
           </button>

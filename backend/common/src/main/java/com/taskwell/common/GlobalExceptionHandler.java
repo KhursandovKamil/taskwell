@@ -13,11 +13,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.validation.FieldError;
 
-/**
- * Global exception handler for REST controllers.
- * Returns a consistent error response structure for validation failures (400)
- * and unexpected errors (500).
- */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 

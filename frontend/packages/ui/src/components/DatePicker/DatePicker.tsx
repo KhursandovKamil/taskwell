@@ -6,9 +6,6 @@ export interface DatePickerProps
   label?: string;
 }
 
-/**
- * Molecule: date picker (native input type="date").
- */
 export const DatePicker = ({ id, label, ...props }: DatePickerProps) => (
   <Form.Group controlId={id}>
     {label ? <Form.Label htmlFor={id}>{label}</Form.Label> : null}

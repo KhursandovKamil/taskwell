@@ -11,8 +11,8 @@ import com.taskwell.task.dto.TaskCreateDTO;
 import com.taskwell.task.dto.TaskUpdateDTO;
 
 /**
- * Task business logic. Kept free of infrastructure and logging concerns;
- * audit logging is handled by the ticket 03 AOP aspect.
+ * Kept free of infrastructure and logging concerns;
+ * audit logging is handled by the AOP aspect.
  */
 public interface TaskService {
 

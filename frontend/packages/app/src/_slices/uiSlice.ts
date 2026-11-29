@@ -1,12 +1,7 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
 
-/**
- * UI state owned by the application shell.
- * Feature tickets (tasks, filters, themes, ...) add their own slices later.
- */
 export interface UiState {
-  /** Whether the create-task SidePopup is open. */
   createTaskOpen: boolean;
 }
 

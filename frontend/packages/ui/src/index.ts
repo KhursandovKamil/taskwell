@@ -1,5 +1,3 @@
-// @ui design-system entry point.
-//
 // Bootstrap CSS is required by react-bootstrap components and Bootstrap Icons CSS
 // by the Icon atom. Both are imported here so consumers of @ui only ever import
 // component modules.
@@ -33,6 +31,4 @@ export type { SidePopupProps } from './components/SidePopup';
 export { Badge } from './components/Badge';
 export type { BadgeProps } from './components/Badge';
 
-// TanStack Form is owned by this package (see frontend spec, ticket 02 notes).
-// Re-exported so the application can build forms on top of @ui in later tickets.
 export { useForm } from '@tanstack/react-form';

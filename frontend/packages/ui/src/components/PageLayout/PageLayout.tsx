@@ -3,13 +3,10 @@ export interface PageLayoutProps {
   children: React.ReactNode;
 }
 
-/**
- * Molecule: full-height page shell with an optional header slot and scrollable main area.
- */
 export const PageLayout = ({ header, children }: PageLayoutProps) => (
-  <div className="flex flex-col h-screen bg-white text-gray-900">
+  <div className="flex flex-col h-screen bg-[var(--ts-color-background)] text-[var(--ts-color-text)]">
     {header ? (
-      <header className="flex items-center justify-between gap-2 px-4 py-3 border-b border-gray-200 flex-shrink-0">
+      <header className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[var(--ts-color-border)] flex-shrink-0">
         {header}
       </header>
     ) : null}

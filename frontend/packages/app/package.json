@@ -4,8 +4,8 @@
   "private": true,
   "description": "Taskwell React SPA (plain React + TypeScript, Tailwind, RTK + Redux Saga, axios)",
   "scripts": {
-    "dev": "parcel serve index.html --port 3000",
-    "build": "parcel build index.html --dist-dir dist",
+    "dev": "rspack serve --host 0.0.0.0 --port 3000",
+    "build": "rspack build",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -18,16 +18,16 @@
     "redux-saga": "^1.6.0"
   },
   "devDependencies": {
-    "@parcel/config-default": "^2.16.4",
-    "@parcel/core": "^2.16.4",
-    "@parcel/resolver-default": "^2.16.4",
-    "@parcel/transformer-js": "^2.16.4",
-    "@parcel/transformer-react-refresh-wrap": "^2.16.4",
+    "@rspack/cli": "^2.3.4",
+    "@rspack/core": "^2.3.4",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.7.1",
-    "parcel": "^2.16.4",
+    "css-loader": "^7.1.5",
+    "html-webpack-plugin": "^5.6.0",
     "postcss": "^8.5.34",
+    "postcss-loader": "^8.0.0",
+    "style-loader": "^4.0.0",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.8.0"
   }

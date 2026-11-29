@@ -9,10 +9,6 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import java.time.LocalDateTime;
 
-/**
- * JPA base entity inherited by all domain entities.
- * Provides an auto-generated primary key and automatic audit timestamps.
- */
 @MappedSuperclass
 public abstract class BaseEntity {
 

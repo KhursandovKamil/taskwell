@@ -5,7 +5,6 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Service-specific DTO for updating a task.
- * Follows the XxxDTO naming convention.
  */
 public class TaskUpdateDTO {
 

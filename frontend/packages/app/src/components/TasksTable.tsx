@@ -137,17 +137,6 @@ function statusVariant(status: string): 'primary' | 'success' | 'secondary' {
   }
 }
 
-/**
- * Molecule: tasks table with server-side pagination, sorting and filtering.
- *
- * - Pagination: default size 20, selector for 10/20/50/100.
- * - Sorting: by name, created on, updated on, status. Default sort puts
- *   uncompleted tasks first, then by name.
- * - Filtering: by name, status and created on; filters persist in
- *   localStorage.
- * - Pagination and sorting are synced to optional URL query params
- *   (?page=, ?size=, ?sort=).
- */
 export const TasksTable = () => {
   const dispatch = useDispatch();
   const { items, total, loading, error } = useSelector((state: RootState) => state.tasks);
@@ -175,8 +164,6 @@ export const TasksTable = () => {
   // performs the initial fetch.
   const skipFirstEffect = useRef(true);
 
-  // --- Mount: parse URL query params, load filters from localStorage,
-  //     sync the URL and perform the initial fetch. ---
   useEffect(() => {
     const { page: p, size: s, sortField: f, sortDir: d } = readUrlParams();
     const filters = readFilters();
@@ -190,16 +177,12 @@ export const TasksTable = () => {
     skipFirstEffect.current = false;
   }, [dispatch]);
 
-  // --- URL stays in sync with pagination/sorting state. ---
   useEffect(() => {
     if (skipFirstEffect.current) return;
     syncUrl(page, size, sortField, sortDir);
     dispatch(fetchTasks(buildQueryParams(page, size, sortField, sortDir, filters)));
   }, [page, size, sortField, sortDir, dispatch]);
 
-  // --- Filter changes are persisted to localStorage and refetched after a
-  //     short delay (typing into the name filter shouldn't hit the API on
-  //     every keystroke). ---
   useEffect(() => {
     if (skipFirstEffect.current) return;
     try {
@@ -214,7 +197,6 @@ export const TasksTable = () => {
     return () => clearTimeout(timer);
   }, [filters, dispatch]);
 
-  // --- Back/forward navigation re-reads the URL and refetches. ---
   useEffect(() => {
     const onPopState = () => {
       const { page: p, size: s, sortField: f, sortDir: d } = readUrlParams();
@@ -338,7 +320,6 @@ export const TasksTable = () => {
     ];
   }, [contextMenu.task, handleMarkCompleted, handleView, handleEdit, handleDelete]);
 
-  // Close the context menu on clicks outside of it.
   useEffect(() => {
     const onMousedown = () => {
       if (contextMenu.open) closeMenu();
@@ -352,10 +333,10 @@ export const TasksTable = () => {
   return (
     <section aria-label="Tasks" className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-gray-900">Tasks</h2>
+        <h2 className="text-lg font-semibold text-[var(--ts-color-text)]">Tasks</h2>
         <div className="flex flex-col sm:flex-row gap-3" data-testid="filters">
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-gray-500">Name</label>
+            <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">Name</label>
             <InputText
               data-testid="filter-name"
               value={filters.name}
@@ -367,14 +348,14 @@ export const TasksTable = () => {
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-gray-500">Status</label>
+            <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">Status</label>
             <select
               data-testid="filter-status"
               value={filters.status}
               onChange={(event) =>
                 handleFilterChange('status', event.target.value as TableFilters['status'])
               }
-              className="border border-gray-300 rounded px-2 py-1 text-sm bg-white w-full sm:w-64"
+              className="border border-[var(--ts-color-border)] rounded px-2 py-1 text-sm bg-[var(--ts-color-surface)] w-full sm:w-64 text-[var(--ts-color-text)]"
             >
               <option value="ALL">All statuses</option>
               <option value="TODO">To do</option>
@@ -382,13 +363,13 @@ export const TasksTable = () => {
             </select>
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-gray-500">Created on</label>
+            <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">Created on</label>
             <input
               data-testid="filter-created-on"
               type="date"
               value={filters.createdOn}
               onChange={(event) => handleFilterChange('createdOn', event.target.value)}
-              className="border border-gray-300 rounded px-2 py-1 text-sm bg-white w-full sm:w-64"
+              className="border border-[var(--ts-color-border)] rounded px-2 py-1 text-sm bg-[var(--ts-color-surface)] w-full sm:w-64 text-[var(--ts-color-text)]"
             />
           </div>
           <div className="flex flex-col sm:flex-col items-end justify-end gap-2">
@@ -458,13 +439,13 @@ export const TasksTable = () => {
           <tbody data-testid="tasks-table-body">
             {loading ? (
               <tr>
-                <td colSpan={4} className="text-center text-gray-500 py-8">
+                <td colSpan={4} className="text-center text-[var(--ts-color-text-muted)] py-8">
                   Loading tasks…
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={4} className="text-center text-gray-500 py-8">
+                <td colSpan={4} className="text-center text-[var(--ts-color-text-muted)] py-8">
                   No tasks found
                 </td>
               </tr>
@@ -491,7 +472,7 @@ export const TasksTable = () => {
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3">
-        <div className="text-sm text-gray-600">
+        <div className="text-sm text-[var(--ts-color-text-muted)]">
           Showing <b>{startIndex}</b> to <b>{endIndex}</b> of <b>{total}</b> tasks
         </div>
         <div className="flex items-center gap-3">
@@ -508,7 +489,7 @@ export const TasksTable = () => {
             data-testid="page-size-select"
             value={size}
             onChange={handleSizeChange}
-            className="border border-gray-300 rounded px-2 py-1 text-sm bg-white w-[90px]"
+            className="border border-[var(--ts-color-border)] rounded px-2 py-1 text-sm bg-[var(--ts-color-surface)] w-[90px] text-[var(--ts-color-text)]"
           >
             {PAGE_SIZES.map((optionSize) => (
               <option key={optionSize} value={optionSize}>
@@ -516,7 +497,7 @@ export const TasksTable = () => {
               </option>
             ))}
           </select>
-          <span className="text-sm text-gray-600">page {page} of {totalPages}</span>
+          <span className="text-sm text-[var(--ts-color-text-muted)]">page {page} of {totalPages}</span>
           <Button
             variant="outline"
             size="sm"

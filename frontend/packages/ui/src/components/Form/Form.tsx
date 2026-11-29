@@ -8,9 +8,6 @@ export interface FormFieldProps {
   className?: string;
 }
 
-/**
- * Molecule: form field (label + control + helper text).
- */
 const FormField = ({ id, label, helperText, children, className }: FormFieldProps) => (
   <FormGroup controlId={id} className={className}>
     {label ? <FormLabel htmlFor={id}>{label}</FormLabel> : null}
@@ -20,10 +17,6 @@ const FormField = ({ id, label, helperText, children, className }: FormFieldProp
 );
 FormField.displayName = 'Form.Field';
 
-/**
- * Molecule: form, with Form.Field attached as `Form.Field` so consumers write
- * `<Form><Form.Field .../></Form>`.
- */
 const Form = Object.assign(BootstrapForm, { Field: FormField }) as typeof BootstrapForm & {
   Field: typeof FormField;
 };

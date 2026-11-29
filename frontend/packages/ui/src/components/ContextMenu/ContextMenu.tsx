@@ -15,14 +15,7 @@ export interface ContextMenuProps {
   y: number;
 }
 
-/**
- * Molecule: right-click context menu positioned absolutely under the cursor.
- * Styled with Bootstrap's dropdown-menu classes.
- *
- * Closes when the user clicks outside the menu or presses Escape.
- */
 export const ContextMenu = ({ items, isOpen, onClose, x, y }: ContextMenuProps) => {
-  // Close on Escape key.
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -36,7 +29,7 @@ export const ContextMenu = ({ items, isOpen, onClose, x, y }: ContextMenuProps) 
 
   return (
     <div
-      className="fixed z-[1060] border border-gray-200 bg-white shadow-lg rounded-lg py-1 text-sm w-64"
+      className="fixed z-[1060] border border-[var(--ts-color-border)] bg-[var(--ts-color-surface)] shadow-lg rounded-lg py-1 text-sm w-64 text-[var(--ts-color-text)]"
       style={{ left: x, top: y }}
       role="menu"
       onClick={onClose}
@@ -55,7 +48,7 @@ export const ContextMenu = ({ items, isOpen, onClose, x, y }: ContextMenuProps) 
               key={index}
               type="button"
               role="menuitem"
-              className={`dropdown-item${item.disabled ? ' disabled text-gray-400' : ''}`}
+              className={`dropdown-item${item.disabled ? ' disabled text-[var(--ts-color-text-muted)]' : ''}`}
               disabled={item.disabled}
               onClick={() => {
                 item.onClick?.();

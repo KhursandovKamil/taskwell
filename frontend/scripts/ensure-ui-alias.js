@@ -3,8 +3,9 @@
 // TypeScript resolves `@ui` through node_modules: packages/app/node_modules/@ui
 // is symlinked here to packages/design-system (the real package). Node/tsc do not validate
 // package-name equality, so this works although the package is named
-// @taskwell/ui. Parcel does not use this symlink: its own custom
-// resolver (.parcel-ui-resolver.js) maps `@ui` directly to the package source.
+// @taskwell/ui. rspack resolves `@ui` through this node_modules symlink
+// (like webpack) and through the explicit alias in packages/app/rspack.config.js,
+// so the former Parcel custom resolver (.parcel-ui-resolver.js) is no longer needed.
 'use strict';
 
 const fs = require('fs');

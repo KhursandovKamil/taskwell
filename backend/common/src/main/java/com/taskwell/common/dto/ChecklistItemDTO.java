@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 
 /**
  * Shared checklist item representation, nested inside TaskDTO.
- * Follows the XxxDTO naming convention.
  */
 public class ChecklistItemDTO {
 

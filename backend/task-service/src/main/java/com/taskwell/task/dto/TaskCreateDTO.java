@@ -8,7 +8,6 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Service-specific DTO for creating a task.
- * Follows the XxxDTO naming convention.
  */
 public class TaskCreateDTO {
 

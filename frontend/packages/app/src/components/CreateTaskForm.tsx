@@ -1,9 +1,6 @@
 import { useForm } from '@ui';
 import { Button, InputText, TextArea } from '@ui';
 
-/**
- * Shape of the create-task form values.
- */
 export type CreateTaskValues = {
   name: string;
   description: string;
@@ -11,29 +8,15 @@ export type CreateTaskValues = {
 };
 
 export type CreateTaskFormProps = {
-  /** Called with the form values when the user submits a valid form. */
   onSubmit: (values: CreateTaskValues) => void | Promise<void>;
-  /** Optional server-side error to display above the form. */
   submitError?: string | null;
 };
 
-/**
- * Field-level validator: a field is required when its trimmed value is empty.
- * Returns `undefined` when valid, an error message otherwise.
- */
 const required = (props: { value: unknown }) => {
   const text = props.value == null ? '' : String(props.value);
   return text.trim() === '' ? 'Name is required' : undefined;
 };
 
-/**
- * Molecule: create-task form.
- *
- * TanStack Form owns all form state (name, description, checklist items).
- * The required name field is validated on change and blur so the error shows
- * before the user submits; submitting an invalid form is blocked client-side
- * by `form.state.canSubmit` and by TanStack Form's own submit validation.
- */
 export const CreateTaskForm = ({ onSubmit, submitError }: CreateTaskFormProps) => {
   const form = useForm({
     defaultValues: { name: '', description: '', checklistItems: [''] },
@@ -51,7 +34,7 @@ export const CreateTaskForm = ({ onSubmit, submitError }: CreateTaskFormProps) =
       ) : null}
 
       <div className="space-y-2">
-        <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+        <label htmlFor="name" className="block text-sm font-medium text-[var(--ts-color-text)]">
           Name <span className="text-red-500" aria-hidden="true">*</span>
         </label>
         <form.Field name="name" validators={{ onChange: required, onBlur: required }}>
@@ -78,7 +61,7 @@ export const CreateTaskForm = ({ onSubmit, submitError }: CreateTaskFormProps) =
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="description" className="block text-sm font-medium text-gray-700">
+        <label htmlFor="description" className="block text-sm font-medium text-[var(--ts-color-text)]">
           Description
         </label>
         <form.Field name="description">
@@ -95,13 +78,13 @@ export const CreateTaskForm = ({ onSubmit, submitError }: CreateTaskFormProps) =
             />
           )}
         </form.Field>
-        <p className="text-xs text-gray-500">Optional.</p>
+        <p className="text-xs text-[var(--ts-color-text-muted)]">Optional.</p>
       </div>
 
       <div className="space-y-2">
         <div className="flex items-baseline gap-2">
-          <label className="text-sm font-medium text-gray-700">Checklist items</label>
-          <p className="text-xs text-gray-500">Add steps, then remove the ones you do not need.</p>
+          <label className="text-sm font-medium text-[var(--ts-color-text)]">Checklist items</label>
+          <p className="text-xs text-[var(--ts-color-text-muted)]">Add steps, then remove the ones you do not need.</p>
         </div>
         <form.Field name="checklistItems" mode="array">
           {(field) => (
@@ -149,7 +132,7 @@ export const CreateTaskForm = ({ onSubmit, submitError }: CreateTaskFormProps) =
         >
           {form.state.isSubmitting ? 'Creating…' : 'Create task'}
         </Button>
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-[var(--ts-color-text-muted)]">
           Required fields are marked with an asterisk.
         </p>
       </div>
