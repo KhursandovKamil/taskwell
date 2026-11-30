@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { PageLayout } from '@taskwell/ui';
 import { Header } from '@ui/Header';
 import { TaskPopup } from '@modules/tasks/details/_ui/TaskPopup';
-import { TasksTable } from '@modules/tasks/table/_ui/TasksTable';
+import { Router } from '@/app/Router';
 
 export const App = () => {
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
@@ -18,9 +18,7 @@ export const App = () => {
     >
       <TaskPopup open={createTaskOpen} onClose={() => setCreateTaskOpen(false)} mode="create" />
 
-      <section aria-label="Tasks" data-testid="tasks-table-outlet">
-        <TasksTable />
-      </section>
+      <Router />
     </PageLayout>
   );
 };
