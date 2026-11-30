@@ -47,7 +47,11 @@ function formatDateTime(iso: string | null | undefined): string {
   });
 }
 
-const TaskCreate = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
+const TaskCreate = ({
+  open,
+  onClose,
+  onRefetch,
+}: { open: boolean; onClose: () => void; onRefetch?: () => void }) => {
   const dispatch = useDispatch();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -64,6 +68,7 @@ const TaskCreate = ({ open, onClose }: { open: boolean; onClose: () => void }) =
       const created: TaskDTO = response.data;
       onClose();
       dispatch(taskAdded(toTaskListDTO(created)));
+      onRefetch?.();
     } catch (error) {
       const message =
         error !== null &&
@@ -290,7 +295,7 @@ export const TaskPopup = ({
       animation={MODE_ANIMATION[mode]}
     >
       {mode === 'create' ? (
-        <TaskCreate open={open} onClose={onClose} />
+        <TaskCreate open={open} onClose={onClose} onRefetch={onRefetch} />
       ) : mode === 'edit' ? (
         <TaskEdit
           open={open}
