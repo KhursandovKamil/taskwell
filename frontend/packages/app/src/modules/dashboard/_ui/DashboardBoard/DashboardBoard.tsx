@@ -1,13 +1,21 @@
+import { DASHBOARD_COLUMNS } from '@modules/dashboard/_consts';
+import { Column } from '@modules/dashboard/_ui/Column';
+
 export const DashboardBoard = () => {
   return (
-    <section aria-label="Dashboard" data-testid="dashboard-board">
-      <h2 className="text-lg font-semibold text-[var(--ts-color-text)]">
+    <section
+      aria-label="Dashboard"
+      data-testid="dashboard-board"
+      className="flex flex-col h-full gap-4"
+    >
+      <h2 className="text-lg font-semibold text-[var(--ts-color-text)] flex-shrink-0">
         Dashboard
       </h2>
-      <p className="text-sm text-[var(--ts-color-text-muted)] mt-1">
-        Placeholder — kanban board (TODO · IN PROGRESS · DONE) implemented in the
-        next iteration.
-      </p>
+      <div className="flex-1 min-h-0 flex gap-4 min-w-0">
+        {DASHBOARD_COLUMNS.map((column) => (
+          <Column key={column.status} column={column} />
+        ))}
+      </div>
     </section>
   );
 };
