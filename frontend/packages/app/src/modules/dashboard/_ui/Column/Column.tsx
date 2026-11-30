@@ -1,11 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   loadColumnTasks,
   loadColumnTasksNext,
+  moveTask,
+  setDragTargetStatus,
 } from '@modules/dashboard/_slices';
 import type { RootState } from '@store/store';
 import { PAGE_SIZE, type DashboardColumn } from '@modules/dashboard/_consts';
+import { TaskCard } from '@modules/dashboard/_ui/TaskCard';
 
 export interface ColumnProps {
   column: DashboardColumn;
@@ -27,6 +30,25 @@ export const Column = ({ column }: ColumnProps) => {
       };
     },
   );
+
+  const { drag, move } = useSelector(
+    (state: RootState) => state['@dashboard/columns'],
+  );
+  const { draggingTaskId, dragSourceStatus, dragTargetStatus } = drag;
+
+  // A column is a valid drop target only while a task is being dragged from a
+  // different column (story #12) and no move is already in flight.
+  const isValidTarget =
+    draggingTaskId != null &&
+    dragSourceStatus != null &&
+    dragSourceStatus !== column.status;
+  const canDrop = isValidTarget && !move.moving;
+
+  const isDragOver = dragTargetStatus === column.status;
+
+  const columnError =
+    error ||
+    (move.targetStatus === column.status ? move.error : null);
 
   // Guard against StrictMode double-invoking the mount effect in dev,
   // which would cause a duplicate fetch (2 requests per column) on reload.
@@ -106,9 +128,91 @@ export const Column = ({ column }: ColumnProps) => {
     };
   }, [dispatch, column.status, page, loadingMore, hasMore]);
 
+  // Reset drag-over state when a drag ends (cancelled via Escape or dropped
+  // outside any column body). In those cases the column body's own drag-end
+  // handlers never fire, leaving the target highlighted.
+  useEffect(() => {
+    if (draggingTaskId === null) {
+      dispatch(setDragTargetStatus(null));
+    }
+  }, [dispatch, draggingTaskId]);
+
+  const handleDragEnter = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      if (!canDrop) {
+        return;
+      }
+      dispatch(setDragTargetStatus(column.status));
+    },
+    [dispatch, column.status, canDrop],
+  );
+
+  const handleDragOver = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      if (canDrop) {
+        e.dataTransfer.dropEffect = 'move';
+      }
+    },
+    [canDrop],
+  );
+
+  const handleDragLeave = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      // `DragEvent.relatedTarget` is browser-dependent and often null, so rely
+      // on `e.target` containment instead. Only clear the target when the drag
+      // has actually left the column body.
+      if (!canDrop) {
+        return;
+      }
+      const target = e.target as Node | null;
+      const stillInside =
+        columnBodyRef.current != null &&
+        columnBodyRef.current.contains(target);
+      if (!stillInside) {
+        dispatch(setDragTargetStatus(null));
+      }
+    },
+    [dispatch, canDrop],
+  );
+
+  const handleDragEnd = useCallback(() => {
+    dispatch(setDragTargetStatus(null));
+  }, [dispatch]);
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      dispatch(setDragTargetStatus(null));
+      if (!canDrop) {
+        return;
+      }
+      const taskId = Number(e.dataTransfer.getData('text/plain'));
+      if (!taskId || !dragSourceStatus) {
+        return;
+      }
+      dispatch(
+        moveTask({
+          taskId,
+          sourceStatus: dragSourceStatus,
+          targetStatus: column.status,
+        }),
+      );
+    },
+    [dispatch, column.status, canDrop, dragSourceStatus],
+  );
+
   return (
     <div
-      className="flex flex-col flex-1 min-w-[240px] border border-[var(--ts-color-border)] rounded-lg bg-[var(--ts-color-surface)] text-[var(--ts-color-text)]"
+      className={`
+        flex flex-col flex-1 min-w-[240px] rounded-lg
+        bg-[var(--ts-color-surface)] text-[var(--ts-color-text)]
+        ${isDragOver
+          ? 'border-2 border-[var(--ts-color-primary)] shadow-[0_0_0_2px_var(--ts-color-primary)]'
+          : 'border border-[var(--ts-color-border)]'
+        }
+      `}
       data-testid={`dashboard-column-${column.status}`}
     >
       <header
@@ -120,24 +224,33 @@ export const Column = ({ column }: ColumnProps) => {
         ref={columnBodyRef}
         className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2"
         data-testid={`dashboard-column-body-${column.status}`}
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDragEnd={handleDragEnd}
+        onDrop={handleDrop}
+        aria-dropeffect={isDragOver ? 'move' : undefined}
       >
-        {error ? (
-          <div className="text-xs text-[var(--ts-color-error)]">{error}</div>
+        {columnError ? (
+          <div className="text-xs text-[var(--ts-color-error)]">
+            {columnError}
+          </div>
         ) : loading && items.length === 0 ? (
           <div className="text-xs text-[var(--ts-color-text-muted)]">
             Loading…
           </div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-1 items-center justify-center text-xs text-[var(--ts-color-text-muted)]">
+            No tasks
+          </div>
         ) : (
           <>
             {items.map((task) => (
-              <div
+              <TaskCard
                 key={task.id}
-                data-testid={`dashboard-task-${task.id}`}
-                className="text-sm truncate"
-                title={task.name}
-              >
-                {task.name}
-              </div>
+                task={task}
+                columnStatus={column.status}
+              />
             ))}
             {hasMore && (
               <div

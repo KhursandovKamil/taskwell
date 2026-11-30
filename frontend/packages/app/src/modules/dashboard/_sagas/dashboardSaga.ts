@@ -1,5 +1,5 @@
-import { all, call, put, takeEvery } from 'redux-saga/effects';
-import { fetchTasksByStatus } from '@modules/dashboard/_api';
+import { all, call, put, select, takeEvery } from 'redux-saga/effects';
+import { fetchTasksByStatus, updateTaskStatus } from '@modules/dashboard/_api';
 import {
   loadColumnTasks,
   loadColumnTasksFailure,
@@ -7,8 +7,13 @@ import {
   loadColumnTasksNext,
   loadColumnTasksNextFailure,
   loadColumnTasksNextSuccess,
+  moveTask,
+  moveTaskFailure,
+  moveTaskSuccess,
 } from '@modules/dashboard/_slices';
+import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/dashboard/_types';
+import { PAGE_SIZE } from '@modules/dashboard/_consts';
 
 interface TasksPage {
   content: TaskListDTO[];
@@ -59,9 +64,47 @@ function* handleLoadColumnTasksNext(
   }
 }
 
+function* handleMoveTask(
+  action: ReturnType<typeof moveTask>,
+): Generator<any, void, any> {
+  const { taskId, targetStatus } = action.payload;
+  try {
+    const dashboardState = yield select(
+      (state: RootState) => state['@dashboard/columns'],
+    );
+    // The optimistic move (moveTask reducer) already removed the task from the
+    // source column before the saga runs, so look it up in the target column
+    // where it was optimistically placed.
+    const task = dashboardState.columns[targetStatus]?.items.find(
+      (t: TaskListDTO) => t.id === taskId,
+    );
+    if (!task) {
+      throw new Error('Task not found in target column.');
+    }
+
+    // Persist the new status. checklistItems: null leaves existing items
+    // untouched on the server (see TaskService.replaceChecklistItems).
+    yield call(() =>
+      updateTaskStatus(taskId, targetStatus, {
+        name: task.name,
+        description: task.description,
+      }),
+    );
+
+    // Confirm the optimistic move and reconcile the target column.
+    yield put(moveTaskSuccess());
+    yield put(loadColumnTasks({ status: targetStatus, page: 1, size: PAGE_SIZE }));
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Failed to move task.';
+    yield put(moveTaskFailure({ error: message }));
+  }
+}
+
 export function* dashboardSaga(): Generator<any, void, any> {
   yield all([
     takeEvery(loadColumnTasks.type, handleLoadColumnTasks),
     takeEvery(loadColumnTasksNext.type, handleLoadColumnTasksNext),
+    takeEvery(moveTask.type, handleMoveTask),
   ]);
 }

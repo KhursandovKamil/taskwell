@@ -5,6 +5,12 @@ import dashboardReducer, {
   loadColumnTasksNext,
   loadColumnTasksNextFailure,
   loadColumnTasksNextSuccess,
+  dragStart,
+  dragEnd,
+  setDragTargetStatus,
+  moveTask,
+  moveTaskSuccess,
+  moveTaskFailure,
 } from './dashboardSlice';
 export type { DashboardState } from './dashboardSlice';
 export {
@@ -14,6 +20,12 @@ export {
   loadColumnTasksNext,
   loadColumnTasksNextFailure,
   loadColumnTasksNextSuccess,
+  dragStart,
+  dragEnd,
+  setDragTargetStatus,
+  moveTask,
+  moveTaskSuccess,
+  moveTaskFailure,
 };
 
 export const dashboardSlices = {

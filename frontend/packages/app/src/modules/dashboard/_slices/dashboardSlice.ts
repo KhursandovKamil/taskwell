@@ -13,8 +13,31 @@ export interface ColumnTasksState {
   hasMore: boolean;
 }
 
+/** Transient drag-over UI state shared across columns while a task is dragged. */
+export interface DragState {
+  draggingTaskId: number | null;
+  dragSourceStatus: DashboardColumn['status'] | null;
+  dragTargetStatus: DashboardColumn['status'] | null;
+}
+
+/** In-flight move operation used for optimistic updates and rollback. */
+export interface MoveState {
+  moving: boolean;
+  error: string | null;
+  /** Task as it existed in the source column before the optimistic move. */
+  rollbackTask: TaskListDTO | null;
+  /** Original index of the task within the source column. */
+  rollbackIndex: number | null;
+  /** Source column status, used to restore the task on rollback. */
+  rollbackSourceStatus: DashboardColumn['status'] | null;
+  /** Target column of the in-flight move (for error display). */
+  targetStatus: DashboardColumn['status'] | null;
+}
+
 export interface DashboardState {
   columns: Record<DashboardColumn['status'], ColumnTasksState>;
+  drag: DragState;
+  move: MoveState;
 }
 
 const initialColumnState: ColumnTasksState = {
@@ -27,12 +50,29 @@ const initialColumnState: ColumnTasksState = {
   hasMore: true,
 };
 
+const initialDragState: DragState = {
+  draggingTaskId: null,
+  dragSourceStatus: null,
+  dragTargetStatus: null,
+};
+
+const initialMoveState: MoveState = {
+  moving: false,
+  error: null,
+  rollbackTask: null,
+  rollbackIndex: null,
+  rollbackSourceStatus: null,
+  targetStatus: null,
+};
+
 export const initialDashboardState: DashboardState = {
   columns: {
     TODO: { ...initialColumnState },
     IN_PROGRESS: { ...initialColumnState },
     DONE: { ...initialColumnState },
   },
+  drag: { ...initialDragState },
+  move: { ...initialMoveState },
 };
 
 /**
@@ -147,6 +187,122 @@ export const dashboardSlice = createSlice({
       state.columns[status].loadingMore = false;
       state.columns[status].error = error;
     },
+    dragStart: (
+      state,
+      action: PayloadAction<{
+        taskId: number;
+        sourceStatus: DashboardColumn['status'];
+      }>,
+    ) => {
+      const { taskId, sourceStatus } = action.payload;
+      state.drag.draggingTaskId = taskId;
+      state.drag.dragSourceStatus = sourceStatus;
+      state.drag.dragTargetStatus = null;
+      state.move.error = null;
+    },
+    dragEnd: (state) => {
+      state.drag.draggingTaskId = null;
+      state.drag.dragSourceStatus = null;
+      state.drag.dragTargetStatus = null;
+    },
+    setDragTargetStatus: (
+      state,
+      action: PayloadAction<DashboardColumn['status'] | null>,
+    ) => {
+      state.drag.dragTargetStatus = action.payload;
+    },
+    moveTask: (
+      state,
+      action: PayloadAction<{
+        taskId: number;
+        sourceStatus: DashboardColumn['status'];
+        targetStatus: DashboardColumn['status'];
+      }>,
+    ) => {
+      const { taskId, sourceStatus, targetStatus } = action.payload;
+
+      // Same-column drops are not supported (story #12).
+      if (sourceStatus === targetStatus) {
+        return;
+      }
+
+      const sourceColumn = state.columns[sourceStatus];
+      const taskIndex = sourceColumn.items.findIndex((t) => t.id === taskId);
+      if (taskIndex === -1) {
+        return;
+      }
+
+      const task = sourceColumn.items[taskIndex];
+
+      // Optimistic move: remove from source, prepend to target with new status.
+      state.move.moving = true;
+      state.move.error = null;
+      state.move.targetStatus = targetStatus;
+      state.move.rollbackTask = { ...task };
+      state.move.rollbackIndex = taskIndex;
+      state.move.rollbackSourceStatus = sourceStatus;
+
+      sourceColumn.items.splice(taskIndex, 1);
+      state.columns[targetStatus].items.unshift({
+        ...task,
+        status: targetStatus,
+      });
+    },
+    moveTaskSuccess: (state) => {
+      state.move.moving = false;
+      state.move.error = null;
+      state.move.targetStatus = null;
+      state.move.rollbackTask = null;
+      state.move.rollbackIndex = null;
+      state.move.rollbackSourceStatus = null;
+    },
+    moveTaskFailure: (
+      state,
+      action: PayloadAction<{
+        error: string;
+      }>,
+    ) => {
+      const { error } = action.payload;
+      state.move.moving = false;
+      state.move.error = error;
+
+      const {
+        rollbackTask,
+        rollbackIndex,
+        rollbackSourceStatus,
+        targetStatus,
+      } = state.move;
+
+      // Remove the optimistically added task from the target column.
+      if (targetStatus != null && rollbackTask) {
+        state.columns[targetStatus].items = state.columns[
+          targetStatus
+        ].items.filter((t) => t.id !== rollbackTask?.id);
+      }
+
+      // Restore the task to the source column at its original position.
+      if (
+        rollbackSourceStatus != null &&
+        rollbackTask &&
+        rollbackIndex != null
+      ) {
+        const sourceColumn = state.columns[rollbackSourceStatus];
+        const alreadyPresent = sourceColumn.items.some(
+          (t) => t.id === rollbackTask?.id,
+        );
+        if (!alreadyPresent) {
+          sourceColumn.items.splice(rollbackIndex, 0, {
+            ...rollbackTask,
+            status: rollbackSourceStatus,
+          });
+        }
+      }
+
+      state.move.rollbackTask = null;
+      state.move.rollbackIndex = null;
+      state.move.rollbackSourceStatus = null;
+      state.move.targetStatus = null;
+    },
   },
 });
 
@@ -157,6 +313,12 @@ export const {
   loadColumnTasksNext,
   loadColumnTasksNextFailure,
   loadColumnTasksNextSuccess,
+  dragStart,
+  dragEnd,
+  setDragTargetStatus,
+  moveTask,
+  moveTaskSuccess,
+  moveTaskFailure,
 } = dashboardSlice.actions;
 
 export default dashboardSlice.reducer;

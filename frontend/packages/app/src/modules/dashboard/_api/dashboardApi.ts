@@ -24,3 +24,24 @@ export function fetchTasksByStatus(
 
   return apiClient.get<TasksPage>('/api/tasks', { params: searchParams });
 }
+
+/**
+ * Persist a task's new status.
+ *
+ * The backend `TaskUpdateDTO` requires `name` and `description`, so they are
+ * taken from the task being moved. `checklistItems` is sent as `null`, which
+ * the service treats as "leave existing items untouched", so a drag-and-drop
+ * status change never wipes a task's checklist items.
+ */
+export function updateTaskStatus(
+  id: number,
+  status: string,
+  task: Pick<TaskListDTO, 'name' | 'description'>,
+) {
+  return apiClient.put(`/api/tasks/${id}`, {
+    name: task.name,
+    description: task.description,
+    status,
+    checklistItems: null,
+  });
+}
