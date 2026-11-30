@@ -7,6 +7,7 @@ import {
   cancelTaskFailure,
 } from '@modules/tasks/board/_slices/dashboard';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
+import { TaskStatus } from '@modules/tasks/_types';
 import type { DashboardState } from '@modules/tasks/board/_slices/dashboard';
 
 function makeTask(overrides: Partial<TaskListDTO>): TaskListDTO {
@@ -121,7 +122,7 @@ describe('cancelTask', () => {
 
     const next = dashboardSlice.reducer(
       state,
-      cancelTask({ taskId: task.id, status: 'TODO', task }),
+      cancelTask({ taskId: task.id, status: TaskStatus.TODO, task }),
     );
 
     expect(next.columns.TODO.items.map((t) => t.id)).toEqual([1, 3]);
@@ -139,7 +140,7 @@ describe('cancelTask', () => {
 
     const next = dashboardSlice.reducer(
       state,
-      cancelTask({ taskId: 999, status: 'TODO', task: missing }),
+      cancelTask({ taskId: 999, status: TaskStatus.TODO, task: missing }),
     );
 
     expect(next.columns.TODO.items.map((t) => t.id)).toEqual([1, 2, 3]);
@@ -152,7 +153,7 @@ describe('cancelTaskSuccess', () => {
     const state = makeCancelState();
     const loaded = dashboardSlice.reducer(
       state,
-      cancelTask({ taskId: 2, status: 'TODO', task: state.columns.TODO.items[1] }),
+      cancelTask({ taskId: 2, status: TaskStatus.TODO, task: state.columns.TODO.items[1] }),
     );
 
     const next = dashboardSlice.reducer(loaded, cancelTaskSuccess());
@@ -172,7 +173,7 @@ describe('cancelTaskFailure', () => {
     const task = state.columns.TODO.items[1];
     const rolledBack = dashboardSlice.reducer(
       state,
-      cancelTask({ taskId: task.id, status: 'TODO', task }),
+      cancelTask({ taskId: task.id, status: TaskStatus.TODO, task }),
     );
 
     const next = dashboardSlice.reducer(

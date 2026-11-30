@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
-import { SidePopup, Button, type SidePopupProps } from '@taskwell/ui';
+import { Header, SidePopup, Button, type SidePopupProps } from '@taskwell/ui';
 import { apiClient } from '@api/client';
 import { taskAdded } from '@modules/tasks/_slices';
 import { fetchTaskById } from '@modules/tasks/_slices';
 import type { TaskDTO } from '@modules/tasks/_types';
 import { toTaskListDTO } from '@modules/tasks/_types';
-import { CreateTaskForm, type CreateTaskValues } from '@modules/tasks/create/_ui/CreateTaskForm';
+import { CreateTaskForm, type CreateTaskValues } from '@modules/tasks/create/CreateTaskForm';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 
 type TaskPopupMode = 'create' | 'view' | 'edit';
@@ -177,16 +177,16 @@ const TaskView = ({
 
           {task.description ? (
             <>
-              <h3 className="mt-6 mb-2 text-sm font-semibold text-[var(--ts-color-text-muted)] uppercase tracking-wider">
+              <Header size={3} className="mt-6 mb-2 text-sm font-semibold text-[var(--ts-color-text-muted)] uppercase tracking-wider">
                 Description
-              </h3>
+              </Header>
               <p className="text-sm text-[var(--ts-color-text)]">{task.description}</p>
             </>
           ) : null}
 
-          <h3 className="mt-6 mb-2 text-sm font-semibold text-[var(--ts-color-text-muted)] uppercase tracking-wider">
+          <Header size={3} className="mt-6 mb-2 text-sm font-semibold text-[var(--ts-color-text-muted)] uppercase tracking-wider">
             Checklist items
-          </h3>
+          </Header>
           {task.checklistItems.length === 0 ? (
             <p className="text-sm text-[var(--ts-color-text-muted)]">No checklist items.</p>
           ) : (

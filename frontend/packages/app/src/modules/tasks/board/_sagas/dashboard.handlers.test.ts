@@ -17,6 +17,7 @@ import {
   setEditTaskFailure,
 } from '@modules/tasks/board/_slices';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
+import { TaskStatus } from '@modules/tasks/_types';
 import type { RootState } from '@store/store';
 import { apiClient } from '@api/client';
 import { PAGE_SIZE } from '@modules/tasks/board/_consts';
@@ -83,7 +84,7 @@ function takeSelectEffect(gen: Generator, mockState: RootState) {
 
 describe('handleLoadColumnTasks', () => {
   it('dispatches loadColumnTasksSuccess on successful API response', () => {
-    const action = loadColumnTasks({ status: 'TODO', page: 1, size: 20 });
+    const action = loadColumnTasks({ status: TaskStatus.TODO, page: 1, size: 20 });
     const resolvedResponse = { data: { content: [task], totalElements: 1 } };
     getMock.mockResolvedValueOnce(resolvedResponse);
 
@@ -94,13 +95,13 @@ describe('handleLoadColumnTasks', () => {
 
     expect(successPut.type).toBe('PUT');
     expect(successPut.payload.action).toEqual(
-      loadColumnTasksSuccess({ status: 'TODO', items: [task], total: 1, page: 1 }),
+      loadColumnTasksSuccess({ status: TaskStatus.TODO, items: [task], total: 1, page: 1 }),
     );
     expect(gen.next().done).toBe(true);
   });
 
   it('dispatches loadColumnTasksFailure on API error', () => {
-    const action = loadColumnTasks({ status: 'TODO', page: 1, size: 20 });
+    const action = loadColumnTasks({ status: TaskStatus.TODO, page: 1, size: 20 });
     getMock.mockRejectedValueOnce(new Error('Network error'));
 
     const gen = handleLoadColumnTasks(action as any);
@@ -110,7 +111,7 @@ describe('handleLoadColumnTasks', () => {
     const failurePut = gen.throw(new Error('Network error')).value;
     expect(failurePut.type).toBe('PUT');
     expect(failurePut.payload.action).toEqual(
-      loadColumnTasksFailure({ status: 'TODO', error: 'Network error' }),
+      loadColumnTasksFailure({ status: TaskStatus.TODO, error: 'Network error' }),
     );
     expect(gen.next().done).toBe(true);
   });
@@ -118,7 +119,7 @@ describe('handleLoadColumnTasks', () => {
 
 describe('handleLoadColumnTasksNext', () => {
   it('dispatches loadColumnTasksNextSuccess on successful API response', () => {
-    const action = loadColumnTasksNext({ status: 'TODO', page: 2, size: 20 });
+    const action = loadColumnTasksNext({ status: TaskStatus.TODO, page: 2, size: 20 });
     const resolvedResponse = { data: { content: [task], totalElements: 3 } };
     getMock.mockResolvedValueOnce(resolvedResponse);
 
@@ -129,13 +130,13 @@ describe('handleLoadColumnTasksNext', () => {
 
     expect(successPut.type).toBe('PUT');
     expect(successPut.payload.action).toEqual(
-      loadColumnTasksNextSuccess({ status: 'TODO', items: [task], total: 3, page: 2 }),
+      loadColumnTasksNextSuccess({ status: TaskStatus.TODO, items: [task], total: 3, page: 2 }),
     );
     expect(gen.next().done).toBe(true);
   });
 
   it('dispatches loadColumnTasksNextFailure on API error', () => {
-    const action = loadColumnTasksNext({ status: 'TODO', page: 2, size: 20 });
+    const action = loadColumnTasksNext({ status: TaskStatus.TODO, page: 2, size: 20 });
     getMock.mockRejectedValueOnce(new Error('Network error'));
 
     const gen = handleLoadColumnTasksNext(action as any);
@@ -145,14 +146,18 @@ describe('handleLoadColumnTasksNext', () => {
     const failurePut = gen.throw(new Error('Network error')).value;
     expect(failurePut.type).toBe('PUT');
     expect(failurePut.payload.action).toEqual(
-      loadColumnTasksNextFailure({ status: 'TODO', error: 'Network error' }),
+      loadColumnTasksNextFailure({ status: TaskStatus.TODO, error: 'Network error' }),
     );
     expect(gen.next().done).toBe(true);
   });
 });
 
 describe('handleMoveTask', () => {
-  const moveAction = moveTask({ taskId: 7, sourceStatus: 'TODO', targetStatus: 'DONE' });
+  const moveAction = moveTask({
+    taskId: 7,
+    sourceStatus: TaskStatus.TODO,
+    targetStatus: TaskStatus.DONE,
+  });
 
   it('calls updateTaskStatus, then confirms move and refetches target column', () => {
     const mockState = makeMockState();
@@ -183,7 +188,7 @@ describe('handleMoveTask', () => {
     const refetchPut = gen.next().value;
     expect(refetchPut.type).toBe('PUT');
     expect(refetchPut.payload.action).toEqual(
-      loadColumnTasks({ status: 'DONE', page: 1, size: PAGE_SIZE }),
+      loadColumnTasks({ status: TaskStatus.DONE, page: 1, size: PAGE_SIZE }),
     );
 
     expect(gen.next().done).toBe(true);

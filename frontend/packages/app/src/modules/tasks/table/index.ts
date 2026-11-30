@@ -1,1 +1,1 @@
-export { TasksTable } from './_ui/TasksTable';
+export { TasksTable } from './TasksTable';

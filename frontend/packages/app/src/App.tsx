@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { PageLayout } from '@taskwell/ui';
-import { Header } from '@ui/Header';
-import { TaskPopup } from '@modules/tasks/details/_ui/TaskPopup';
+import { AppHeader } from '@ui/AppHeader';
+import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { loadColumnTasks } from '@modules/tasks/board/_slices';
 import { PAGE_SIZE } from '@modules/tasks/board/_consts';
 import { Router } from '@/app/Router';
+import { TaskStatus } from '@modules/tasks/_types';
 
 export const App = () => {
   const [createTaskOpen, setCreateTaskOpen] = useState(false);
@@ -14,7 +15,7 @@ export const App = () => {
   return (
     <PageLayout
       header={
-        <Header
+        <AppHeader
           isOpen={createTaskOpen}
           onToggle={() => setCreateTaskOpen((open) => !open)}
         />
@@ -25,7 +26,7 @@ export const App = () => {
         onClose={() => setCreateTaskOpen(false)}
         mode="create"
         onRefetch={() =>
-          dispatch(loadColumnTasks({ status: 'TODO', page: 1, size: PAGE_SIZE }))
+          dispatch(loadColumnTasks({ status: TaskStatus.TODO, page: 1, size: PAGE_SIZE }))
         }
       />
 

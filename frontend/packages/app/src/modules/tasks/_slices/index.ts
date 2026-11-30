@@ -7,7 +7,7 @@ import tasksReducer, {
   fetchTaskByIdSuccess,
   fetchTaskByIdFailure,
 } from './tasks';
-export type { TasksState, TasksQueryParams } from './tasks';
+export type { TasksState, TasksQueryParams } from '@modules/tasks/_types';
 export {
   taskAdded,
   fetchTasks,

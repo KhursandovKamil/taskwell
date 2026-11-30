@@ -27,5 +27,7 @@ export { SidePopup } from './components/SidePopup';
 export type { SidePopupProps } from './components/SidePopup';
 export { Badge } from './components/Badge';
 export type { BadgeProps } from './components/Badge';
+export { Header } from './components/Header';
+export type { HeaderProps } from './components/Header';
 
 export { useForm } from '@tanstack/react-form';

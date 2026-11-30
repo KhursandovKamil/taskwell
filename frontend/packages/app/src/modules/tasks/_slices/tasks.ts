@@ -1,26 +1,12 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
-import type { ChecklistItemDTO, TaskDTO, TaskListDTO } from '@modules/tasks/_types';
-
-export interface TasksQueryParams {
-  page: number;
-  size: number;
-  /** `field,dir` (e.g. `name,asc`) or `null` when the default sort applies. */
-  sort: string | null;
-  name: string | null;
-  status: string | null;
-  createdOn: string | null;
-}
-
-export interface TasksState {
-  items: TaskListDTO[];
-  total: number;
-  loading: boolean;
-  error: string | null;
-  selectedTask: TaskDTO | null;
-  taskLoading: boolean;
-  taskError: string | null;
-}
+import type {
+  ChecklistItemDTO,
+  TaskDTO,
+  TaskListDTO,
+  TasksQueryParams,
+  TasksState,
+} from '@modules/tasks/_types';
 
 export const initialTasksState: TasksState = {
   items: [],

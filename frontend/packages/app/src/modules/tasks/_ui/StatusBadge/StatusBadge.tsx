@@ -1,49 +1,5 @@
 import { Badge, Icon } from '@taskwell/ui';
-
-export function statusLabel(status: string): string {
-  switch (status) {
-    case 'TODO':
-      return 'To do';
-    case 'IN_PROGRESS':
-      return 'In progress';
-    case 'DONE':
-      return 'Done';
-    case 'CANCELLED':
-      return 'Cancelled';
-    default:
-      return status;
-  }
-}
-
-export function statusVariant(status: string): 'primary' | 'success' | 'secondary' {
-  switch (status) {
-    case 'TODO':
-      return 'primary';
-    case 'IN_PROGRESS':
-      return 'secondary';
-    case 'DONE':
-      return 'success';
-    case 'CANCELLED':
-      return 'secondary';
-    default:
-      return 'secondary';
-  }
-}
-
-export function statusIcon(status: string): string {
-  switch (status) {
-    case 'TODO':
-      return 'circle';
-    case 'IN_PROGRESS':
-      return 'hourglass-split';
-    case 'DONE':
-      return 'check-circle';
-    case 'CANCELLED':
-      return 'x-circle';
-    default:
-      return 'circle';
-  }
-}
+import { statusLabel, statusVariant, statusIcon } from './_utils/statusHelpers';
 
 export interface StatusBadgeProps {
   status: string;

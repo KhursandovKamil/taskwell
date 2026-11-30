@@ -1,12 +1,12 @@
 import { Icon, Button } from '@taskwell/ui';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
-export interface HeaderProps {
+export interface AppHeaderProps {
   isOpen: boolean;
   onToggle: () => void;
 }
 
-export const Header = ({ isOpen, onToggle }: HeaderProps) => {
+export const AppHeader = ({ isOpen, onToggle }: AppHeaderProps) => {
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1 sm:gap-2">
@@ -32,4 +32,4 @@ export const Header = ({ isOpen, onToggle }: HeaderProps) => {
   );
 };
 
-Header.displayName = 'Header';
+AppHeader.displayName = 'AppHeader';

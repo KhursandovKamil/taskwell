@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { apiClient } from '@api/client';
-import { Button, ContextMenu, DatePicker, Dropdown, Icon, InputText, Modal, Table } from '@taskwell/ui';
+import { Button, ContextMenu, DatePicker, Dropdown, Header, Icon, InputText, Modal, Table } from '@taskwell/ui';
 import { fetchTasks } from '@modules/tasks/_slices';
 import type { RootState } from '@store/store';
+import {
+  TaskStatus,
+  ALL_STATUS_FILTER,
+} from '@modules/tasks/_types';
 import type { TaskDTO, TaskListDTO } from '@modules/tasks/_types';
 import type { TasksQueryParams } from '@modules/tasks/_slices';
-import { TaskPopup } from '@modules/tasks/details/_ui/TaskPopup';
+import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 
 type SortField = 'name' | 'createdOn' | 'updatedOn' | 'status';
@@ -14,7 +18,7 @@ type SortDir = 'asc' | 'desc';
 
 interface TableFilters {
   name: string;
-  status: 'ALL' | 'TODO' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
+  status: TaskStatus | typeof ALL_STATUS_FILTER;
   createdOn: string;
 }
 
@@ -23,14 +27,18 @@ const PAGE_SIZES: readonly number[] = [10, 20, 50, 100];
 const STORAGE_KEY = 'taskwell:table-filters';
 const VALID_SORT_FIELDS: readonly SortField[] = ['name', 'createdOn', 'updatedOn', 'status'];
 const VALID_STATUSES: readonly TableFilters['status'][] = [
-  'ALL',
-  'TODO',
-  'IN_PROGRESS',
-  'DONE',
-  'CANCELLED',
+  ALL_STATUS_FILTER,
+  TaskStatus.TODO,
+  TaskStatus.IN_PROGRESS,
+  TaskStatus.DONE,
+  TaskStatus.CANCELLED,
 ];
 
-const initialFilters: TableFilters = { name: '', status: 'ALL', createdOn: '' };
+const initialFilters: TableFilters = {
+  name: '',
+  status: ALL_STATUS_FILTER,
+  createdOn: '',
+};
 
 function readUrlParams(): {
   page: number;
@@ -74,7 +82,7 @@ function readFilters(): TableFilters {
         name: typeof parsed.name === 'string' ? parsed.name : '',
         status: VALID_STATUSES.includes(parsed.status as TableFilters['status'])
           ? (parsed.status as TableFilters['status'])
-          : 'ALL',
+          : ALL_STATUS_FILTER,
         createdOn: typeof parsed.createdOn === 'string' ? parsed.createdOn : '',
       };
     }
@@ -96,7 +104,7 @@ function buildQueryParams(
     size,
     sort: sortField ? `${sortField},${sortDir}` : null,
     name: filters.name || null,
-    status: filters.status === 'ALL' ? null : filters.status,
+    status: filters.status === ALL_STATUS_FILTER ? null : filters.status,
     createdOn: filters.createdOn || null,
   };
 }
@@ -223,11 +231,11 @@ export const TasksTable = () => {
   const handleToggleStatus = useCallback(
     (task: TaskListDTO) => {
       const nextStatus =
-        task.status === 'TODO'
-          ? 'IN_PROGRESS'
-          : task.status === 'IN_PROGRESS'
-            ? 'DONE'
-            : 'TODO';
+        task.status === TaskStatus.TODO
+          ? TaskStatus.IN_PROGRESS
+          : task.status === TaskStatus.IN_PROGRESS
+            ? TaskStatus.DONE
+            : TaskStatus.TODO;
       apiClient
         .put(`/api/tasks/${task.id}`, {
           name: task.name,
@@ -289,7 +297,7 @@ export const TasksTable = () => {
       .put(`/api/tasks/${task.id}`, {
         name: task.name,
         description: task.description,
-        status: 'DONE',
+        status: TaskStatus.DONE,
       })
       .then(() => {
         handleCloseContextMenu();
@@ -308,7 +316,7 @@ export const TasksTable = () => {
       .put(`/api/tasks/${task.id}`, {
         name: task.name,
         description: task.description,
-        status: 'TODO',
+        status: TaskStatus.TODO,
       })
       .then(() => {
         handleCloseContextMenu();
@@ -422,7 +430,7 @@ export const TasksTable = () => {
   return (
     <section aria-label="Tasks" className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-[var(--ts-color-text)]">Tasks</h2>
+        <Header size={2} className="text-lg font-semibold text-[var(--ts-color-text)]">Tasks</Header>
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
@@ -467,20 +475,20 @@ export const TasksTable = () => {
               <StatusBadge status={filters.status} />
             </Dropdown.Toggle>
             <Dropdown.Menu>
-              <Dropdown.Item onClick={() => handleFilterChange('status', 'ALL')}>
-                <StatusBadge status="ALL" />
+              <Dropdown.Item onClick={() => handleFilterChange('status', ALL_STATUS_FILTER)}>
+                <StatusBadge status={ALL_STATUS_FILTER} />
               </Dropdown.Item>
-              <Dropdown.Item onClick={() => handleFilterChange('status', 'TODO')}>
-                <StatusBadge status="TODO" />
+              <Dropdown.Item onClick={() => handleFilterChange('status', TaskStatus.TODO)}>
+                <StatusBadge status={TaskStatus.TODO} />
               </Dropdown.Item>
-              <Dropdown.Item onClick={() => handleFilterChange('status', 'IN_PROGRESS')}>
-                <StatusBadge status="IN_PROGRESS" />
+              <Dropdown.Item onClick={() => handleFilterChange('status', TaskStatus.IN_PROGRESS)}>
+                <StatusBadge status={TaskStatus.IN_PROGRESS} />
               </Dropdown.Item>
-              <Dropdown.Item onClick={() => handleFilterChange('status', 'DONE')}>
-                <StatusBadge status="DONE" />
+              <Dropdown.Item onClick={() => handleFilterChange('status', TaskStatus.DONE)}>
+                <StatusBadge status={TaskStatus.DONE} />
               </Dropdown.Item>
-              <Dropdown.Item onClick={() => handleFilterChange('status', 'CANCELLED')}>
-                <StatusBadge status="CANCELLED" />
+              <Dropdown.Item onClick={() => handleFilterChange('status', TaskStatus.CANCELLED)}>
+                <StatusBadge status={TaskStatus.CANCELLED} />
               </Dropdown.Item>
             </Dropdown.Menu>
           </Dropdown>
@@ -518,20 +526,20 @@ export const TasksTable = () => {
                 <StatusBadge status={draftFilters.status} />
               </Dropdown.Toggle>
               <Dropdown.Menu>
-                <Dropdown.Item onClick={() => handleDraftChange('status', 'ALL')}>
-                  <StatusBadge status="ALL" />
+                <Dropdown.Item onClick={() => handleDraftChange('status', ALL_STATUS_FILTER)}>
+                  <StatusBadge status={ALL_STATUS_FILTER} />
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleDraftChange('status', 'TODO')}>
-                  <StatusBadge status="TODO" />
+                <Dropdown.Item onClick={() => handleDraftChange('status', TaskStatus.TODO)}>
+                  <StatusBadge status={TaskStatus.TODO} />
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleDraftChange('status', 'IN_PROGRESS')}>
-                  <StatusBadge status="IN_PROGRESS" />
+                <Dropdown.Item onClick={() => handleDraftChange('status', TaskStatus.IN_PROGRESS)}>
+                  <StatusBadge status={TaskStatus.IN_PROGRESS} />
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleDraftChange('status', 'DONE')}>
-                  <StatusBadge status="DONE" />
+                <Dropdown.Item onClick={() => handleDraftChange('status', TaskStatus.DONE)}>
+                  <StatusBadge status={TaskStatus.DONE} />
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleDraftChange('status', 'CANCELLED')}>
-                  <StatusBadge status="CANCELLED" />
+                <Dropdown.Item onClick={() => handleDraftChange('status', TaskStatus.CANCELLED)}>
+                  <StatusBadge status={TaskStatus.CANCELLED} />
                 </Dropdown.Item>
               </Dropdown.Menu>
             </Dropdown>
@@ -676,7 +684,7 @@ export const TasksTable = () => {
                         <Dropdown.Item
                           onClick={() => handleToggleStatus(task)}
                         >
-                          {task.status === 'TODO' ? (
+                          {task.status === TaskStatus.TODO ? (
                             <>
                               <Icon name="check-lg" size={13} className="mr-1" aria-hidden="true" />
                               Mark done
@@ -794,10 +802,10 @@ export const TasksTable = () => {
           y={contextMenuY}
           items={[
             {
-              text: contextMenuTask.status === 'DONE' ? 'Reopen' : 'Mark done',
-              icon: contextMenuTask.status === 'DONE' ? 'arrow-repeat' : 'check-lg',
+              text: contextMenuTask.status === TaskStatus.DONE ? 'Reopen' : 'Mark done',
+              icon: contextMenuTask.status === TaskStatus.DONE ? 'arrow-repeat' : 'check-lg',
               onClick:
-                contextMenuTask.status === 'DONE' ? handleReopen : handleMarkCompleted,
+                contextMenuTask.status === TaskStatus.DONE ? handleReopen : handleMarkCompleted,
             },
             { text: 'View', icon: 'search', onClick: handleViewFromMenu },
             { text: 'Edit', icon: 'pencil', onClick: handleEditFromMenu },

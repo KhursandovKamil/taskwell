@@ -2,6 +2,7 @@ import type { PayloadAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
 import type { DashboardColumn } from '@modules/tasks/board/_consts';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
+import { TaskStatus } from '@modules/tasks/_types';
 import type { TaskDTO } from '@modules/tasks/_types';
 
 export interface ColumnTasksState {
@@ -115,9 +116,10 @@ const initialTaskDetailState: TaskDetailState = {
 
 export const initialDashboardState: DashboardState = {
   columns: {
-    TODO: { ...initialColumnState },
-    IN_PROGRESS: { ...initialColumnState },
-    DONE: { ...initialColumnState },
+    [TaskStatus.TODO]: { ...initialColumnState },
+    [TaskStatus.IN_PROGRESS]: { ...initialColumnState },
+    [TaskStatus.DONE]: { ...initialColumnState },
+    [TaskStatus.CANCELLED]: { ...initialColumnState },
   },
   drag: { ...initialDragState },
   move: { ...initialMoveState },

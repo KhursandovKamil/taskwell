@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Modal } from '@taskwell/ui';
+import { Button, Header, Modal } from '@taskwell/ui';
 import {
   dragStart,
   dragEnd,
@@ -8,16 +8,16 @@ import {
   openTaskView,
   openTaskEdit,
 } from '@modules/tasks/board/_slices';
-import { Button } from '@taskwell/ui';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
+import { TaskStatus } from '@modules/tasks/_types';
 import type { TaskDTO } from '@modules/tasks/_types';
 
 export interface TaskCardProps {
   task: TaskListDTO;
   /** Status of the column the card currently lives in. */
-  columnStatus: 'TODO' | 'IN_PROGRESS' | 'DONE';
+  columnStatus: TaskStatus;
   /** Opened when the user clicks "View" in the card's hover popover. */
   onViewTask?(taskId: number): void;
   /** Opened when the user clicks "Edit" in the card's hover popover. */
@@ -120,7 +120,7 @@ export const TaskCard = ({
 
       // Position on the right side of the card, vertically centred.
       // For the DONE column, position on the left to avoid going off-screen.
-      const isDone = columnStatus === 'DONE';
+      const isDone = columnStatus === TaskStatus.DONE;
       let left: number;
       let top: number;
 
@@ -260,9 +260,9 @@ export const TaskCard = ({
         {taskData ? (
           <>
             <div className="flex items-start gap-2">
-              <h3 className="flex-1 min-w-0 text-sm font-semibold text-[var(--ts-color-text)] break-words leading-snug">
+              <Header size={3} className="flex-1 min-w-0 text-sm font-semibold text-[var(--ts-color-text)] break-words leading-snug">
                 {taskData.name}
-              </h3>
+              </Header>
               <StatusBadge status={taskData.status} />
               <button
                 type="button"
@@ -280,9 +280,9 @@ export const TaskCard = ({
               </p>
             ) : null}
             <div className="mt-2">
-              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--ts-color-text-muted)]">
+              <Header size={4} className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--ts-color-text-muted)]">
                 Checklist items
-              </h4>
+              </Header>
               {taskData.checklistItems.length > 0 ? (
                 <ul className="list-disc list-inside space-y-1 break-words">
                   {taskData.checklistItems.map((item) => (

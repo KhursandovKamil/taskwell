@@ -6,6 +6,7 @@ import {
   loadColumnTasks,
 } from '@modules/tasks/board/_slices';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
+import { TaskStatus } from '@modules/tasks/_types';
 import { apiClient } from '@api/client';
 
 jest.mock('@api/client', () => ({
@@ -23,7 +24,7 @@ const task: TaskListDTO = {
   updatedOn: '2024-01-01T00:00:00Z',
 };
 
-const action = cancelTask({ taskId: task.id, status: 'TODO', task });
+const action = cancelTask({ taskId: task.id, status: TaskStatus.TODO, task });
 
 beforeEach(() => {
   putMock.mockReset();
@@ -58,7 +59,7 @@ describe('handleCancelTask', () => {
     const refetchPut = gen.next().value;
     expect(refetchPut.type).toBe('PUT');
     expect(refetchPut.payload.action).toEqual(
-      loadColumnTasks({ status: 'TODO', page: 1, size: 20 }),
+      loadColumnTasks({ status: TaskStatus.TODO, page: 1, size: 20 }),
     );
 
     expect(gen.next().done).toBe(true);

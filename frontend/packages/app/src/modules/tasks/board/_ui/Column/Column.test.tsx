@@ -1,7 +1,8 @@
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, cleanup } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { Column } from './Column';
+import { TaskStatus } from '@modules/tasks/_types';
 
 jest.mock('@modules/tasks/board/_ui/TaskCard', () => ({
   TaskCard: jest.fn(({ task }: { task: any }) => (
@@ -56,7 +57,7 @@ describe('Column', () => {
     const store = makeStore();
     const { getByText } = render(
       <Provider store={store}>
-        <Column column={{ status: 'TODO', label: 'To do' }} />
+        <Column column={{ status: TaskStatus.TODO, label: 'To do' }} />
       </Provider>
     );
     expect(getByText('To do')).not.toBeNull();
@@ -66,7 +67,7 @@ describe('Column', () => {
     const store = makeStore();
     const { getByTestId, getByText } = render(
       <Provider store={store}>
-        <Column column={{ status: 'TODO', label: 'To do' }} />
+        <Column column={{ status: TaskStatus.TODO, label: 'To do' }} />
       </Provider>
     );
     expect(getByTestId('mock-task-card-1')).not.toBeNull();
@@ -77,7 +78,7 @@ describe('Column', () => {
     const store = makeStore({ items: [], loading: true });
     const { getByText } = render(
       <Provider store={store}>
-        <Column column={{ status: 'TODO', label: 'To do' }} />
+        <Column column={{ status: TaskStatus.TODO, label: 'To do' }} />
       </Provider>
     );
     expect(getByText('Loading…')).not.toBeNull();
@@ -87,7 +88,7 @@ describe('Column', () => {
     const store = makeStore({ items: [], loading: false });
     const { getByText } = render(
       <Provider store={store}>
-        <Column column={{ status: 'TODO', label: 'To do' }} />
+        <Column column={{ status: TaskStatus.TODO, label: 'To do' }} />
       </Provider>
     );
     expect(getByText('No tasks')).not.toBeNull();

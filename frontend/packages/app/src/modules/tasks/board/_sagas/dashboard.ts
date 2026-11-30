@@ -22,6 +22,7 @@ import {
 } from '@modules/tasks/board/_slices';
 import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
+import { TaskStatus } from '@modules/tasks/_types';
 import { PAGE_SIZE } from '@modules/tasks/board/_consts';
 
 interface TasksPage {
@@ -118,7 +119,7 @@ export function* handleCancelTask(
     // Persist the cancellation. checklistItems: null leaves existing items
     // untouched on the server (see TaskService.replaceChecklistItems).
     yield call(() =>
-      updateTaskStatus(taskId, 'CANCELLED', {
+      updateTaskStatus(taskId, TaskStatus.CANCELLED, {
         name: task.name,
         description: task.description,
       }),

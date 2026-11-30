@@ -1,4 +1,4 @@
-export { DashboardBoard } from './_ui/DashboardBoard';
+export { DashboardBoard } from './DashboardBoard';
 export { dashboardSlices } from './_slices';
 export type { DashboardState } from './_slices';
 export {

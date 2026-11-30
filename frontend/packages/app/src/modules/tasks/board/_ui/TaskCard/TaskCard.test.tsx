@@ -3,6 +3,7 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { TaskCard } from './TaskCard';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
+import { TaskStatus } from '@modules/tasks/_types';
 
 jest.mock('@modules/tasks/_ui/StatusBadge', () => ({
   StatusBadge: jest.fn(({ status }: { status: string }) => <span data-testid="mock-status-badge">{status}</span>),
@@ -10,6 +11,7 @@ jest.mock('@modules/tasks/_ui/StatusBadge', () => ({
 
 jest.mock('@taskwell/ui', () => ({
   Modal: jest.fn(({ children }: { children: any }) => <div data-testid="mock-modal">{children}</div>),
+  Header: jest.fn(({ children }: any) => <div data-testid="mock-header">{children}</div>),
   Button: jest.fn(({ children, onClick, ...props }: any) => (
     <button data-testid="mock-button" onClick={onClick} {...props}>{children}</button>
   )),
@@ -51,7 +53,7 @@ describe('TaskCard', () => {
     const task = makeTask();
     const { getByText } = render(
       <Provider store={store}>
-        <TaskCard task={task} columnStatus="TODO" />
+        <TaskCard task={task} columnStatus={TaskStatus.TODO} />
       </Provider>
     );
     expect(getByText('Test Task')).not.toBeNull();
@@ -62,7 +64,7 @@ describe('TaskCard', () => {
     const task = makeTask();
     const { getByTestId } = render(
       <Provider store={store}>
-        <TaskCard task={task} columnStatus="TODO" />
+        <TaskCard task={task} columnStatus={TaskStatus.TODO} />
       </Provider>
     );
     expect(getByTestId(`task-card-cancel-${task.id}`)).not.toBeNull();
@@ -73,7 +75,7 @@ describe('TaskCard', () => {
     const task = makeTask();
     const { getByTestId } = render(
       <Provider store={store}>
-        <TaskCard task={task} columnStatus="TODO" />
+        <TaskCard task={task} columnStatus={TaskStatus.TODO} />
       </Provider>
     );
     const card = getByTestId(`task-card-${task.id}`);
@@ -88,7 +90,7 @@ describe('TaskCard', () => {
     const onViewTask = jest.fn();
     const { getByTestId } = render(
       <Provider store={store}>
-        <TaskCard task={task} columnStatus="TODO" onViewTask={onViewTask} />
+        <TaskCard task={task} columnStatus={TaskStatus.TODO} onViewTask={onViewTask} />
       </Provider>
     );
     const card = getByTestId(`task-card-${task.id}`);
@@ -106,7 +108,7 @@ describe('TaskCard', () => {
     const onEditTask = jest.fn();
     const { getByTestId } = render(
       <Provider store={store}>
-        <TaskCard task={task} columnStatus="TODO" onEditTask={onEditTask} />
+        <TaskCard task={task} columnStatus={TaskStatus.TODO} onEditTask={onEditTask} />
       </Provider>
     );
     const card = getByTestId(`task-card-${task.id}`);

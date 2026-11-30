@@ -12,12 +12,13 @@ jest.mock('@taskwell/ui', () => ({
   SidePopup: jest.fn(({ children, open, title, ...props }: any) => (
     open ? <div data-testid="mock-side-popup" {...props}>{title}{children}</div> : null
   )),
+  Header: jest.fn(({ children }: any) => <div data-testid="mock-header">{children}</div>),
   Button: jest.fn(({ children, onClick, ...props }: any) => (
     <button data-testid="mock-button" onClick={onClick} {...props}>{children}</button>
   )),
 }));
 
-jest.mock('@modules/tasks/create/_ui/CreateTaskForm', () => ({
+jest.mock('@modules/tasks/create/CreateTaskForm', () => ({
   CreateTaskForm: jest.fn(() => <div data-testid="mock-create-form" />),
 }));
 

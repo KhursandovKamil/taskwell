@@ -9,7 +9,7 @@ jest.mock('@api/client', () => ({
   apiClient: { get: jest.fn(), put: jest.fn(), delete: jest.fn() },
 }));
 
-jest.mock('@modules/tasks/details/_ui/TaskPopup', () => ({
+jest.mock('@modules/tasks/details/TaskPopup', () => ({
   TaskPopup: jest.fn(() => null),
 }));
 
@@ -23,6 +23,7 @@ jest.mock('@taskwell/ui', () => ({
   Button: jest.fn(({ children, onClick, ...props }: any) => (
     <button data-testid="mock-button" onClick={onClick} {...props}>{children}</button>
   )),
+  Header: jest.fn(({ children }: any) => <div data-testid="mock-header">{children}</div>),
   ContextMenu: jest.fn(() => null),
   DatePicker: jest.fn(({ ...props }: any) => <input data-testid="mock-datepicker" {...props} />),
   Dropdown: Object.assign(

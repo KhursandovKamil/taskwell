@@ -1,10 +1,12 @@
+import { TaskStatus } from '@modules/tasks/_types';
+
 export interface DashboardColumn {
-  readonly status: 'TODO' | 'IN_PROGRESS' | 'DONE';
+  readonly status: TaskStatus;
   readonly label: string;
 }
 
 export const DASHBOARD_COLUMNS: readonly DashboardColumn[] = [
-  { status: 'TODO', label: 'To do' },
-  { status: 'IN_PROGRESS', label: 'In progress' },
-  { status: 'DONE', label: 'Done' },
+  { status: TaskStatus.TODO, label: 'To do' },
+  { status: TaskStatus.IN_PROGRESS, label: 'In progress' },
+  { status: TaskStatus.DONE, label: 'Done' },
 ];
