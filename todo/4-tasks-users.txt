@@ -28,3 +28,15 @@ Permissions:
 - User can manage only own assigned or created tasks.
 - User can delete only own created tasks.
 - Only accounts can manage users
+
+
+Modify notifications event conditions:
+
+- to the account/user if the task created for him by another user.
+- to the account/user if the task re-assigned to him.
+- for account on task completed by another user.
+- stacked notifications that auto hides after 5sec or closed manually
+- user may mark the notifation as read
+- user may see list of notifications (pagination) and mark them as read individually or in bulk
+
+- Users will able to manage notifications: Desktop, Push, Email. For now only Desktop notification s are supported, Push and Email are out of scope

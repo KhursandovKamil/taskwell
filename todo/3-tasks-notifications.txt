@@ -1,0 +1,53 @@
+Project: ~/projects/taskwell
+
+SPA.
+
+Notifications feature.
+
+- Notifications will displayed in bottom right corner on event occured:
+- For now only Desktop notifications will be supported - Push/Email is out of scope
+- Notifications will be displayed on tasks created, updated, deleted.
+- Notification card will include task title and task id
+- Notifications will have different color (by theme of course) depending on the events:
+    - New tasks will have green notifications
+    - orange ones for updated tasks
+    - red ones for deleted.
+    - Also support blue ones for future info notifications (for example for upcoming tasks download as CSV feature)
+- Notification card styles should follow the selected theme
+- notifications card will have size 400 x 80 pixels (with rounded corners)
+- show max 5 stacked notifications ordered by inserted on desc
+- auto close notification in 2 sec
+- new notification is added on the top of the stack if less than 5 displayed
+- user can close the notification manually via X button in the card itself, in top right corner
+- show/close notification should be animated
+- if user hovered some of the notification then auto close for all notification cards should be suspended and resumed on mouse leave
+
+New page /notifications:
+- Also we'll have new page "/notifications" with notifications list.
+- pagination support (20 by default as for tasks) - actually we should have global constants for the pagination: to maintain default page size, page size options (10, 20, 50, 100, 200). Under app/consts that will be reused by tasks and notifications modules (or future modules)
+- order by inserted_on desc
+- The list will show reused notification cards components
+- user may toggle read/unread state per notification or in bulk
+- need to distinguish read/unread states by styles
+- user may delete the notifications.
+- above the list user may have actions to filter Read/Unread notifications
+- also user may Read/Unread/Delete notifications in bulk via multiselection
+- Once notifications displayed (sent) they should never appear again.
+
+Out of scope: later it will able to send Push notifications and Email
+
+Frontend:
+- Should be implemented via webhooks.
+
+Backend:
+- task-service will send messages to notifications topic in Kafka
+- Consumers for Kafka notification messages:
+
+  - webhook-service
+  - push-notification-service (out of scope)
+  - email-service (out of scope)
+
+  WARNING: I'm not sure about these 3 above separate services, probably we can use single consumer to send notifications to webhook, push and email itself consumed from Kafka
+
+- In future different services may also send notifications to Kafka - DRY, for example user-service on user created/updated/deleted. user-service is out of scope
+- Kafka
