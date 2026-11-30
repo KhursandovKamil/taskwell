@@ -35,6 +35,32 @@ export const initialDashboardState: DashboardState = {
   },
 };
 
+/**
+ * Sorts tasks by `updatedOn` descending (most recent first).
+ *
+ * Tasks with a missing, `null`, or invalid `updatedOn` are treated as the
+ * oldest and sink to the bottom. The sort is stable: tasks with equal
+ * timestamps keep their relative order. Returns a new array; the input is
+ * never mutated.
+ */
+export function sortTasksByUpdatedOnDesc(items: TaskListDTO[]): TaskListDTO[] {
+  return [...items].sort((a, b) => {
+    const aTime = a.updatedOn ? new Date(a.updatedOn).getTime() : NaN;
+    const bTime = b.updatedOn ? new Date(b.updatedOn).getTime() : NaN;
+
+    if (Number.isNaN(aTime) && Number.isNaN(bTime)) {
+      return 0;
+    }
+    if (Number.isNaN(aTime)) {
+      return 1; // a has no usable timestamp -> treat as oldest
+    }
+    if (Number.isNaN(bTime)) {
+      return -1; // b has no usable timestamp -> treat as oldest
+    }
+    return bTime - aTime; // descending: most recent first
+  });
+}
+
 export const dashboardSlice = createSlice({
   name: '@dashboard/columns',
   initialState: initialDashboardState,
@@ -64,7 +90,7 @@ export const dashboardSlice = createSlice({
       const column = state.columns[status];
       column.loading = false;
       column.loadingMore = false;
-      column.items = items;
+      column.items = sortTasksByUpdatedOnDesc(items);
       column.total = total;
       column.page = page;
       column.hasMore = column.items.length < column.total;
@@ -105,7 +131,7 @@ export const dashboardSlice = createSlice({
       const column = state.columns[status];
       column.loadingMore = false;
       column.loading = false;
-      column.items = [...column.items, ...items];
+      column.items = sortTasksByUpdatedOnDesc([...column.items, ...items]);
       column.total = total;
       column.page = page;
       column.hasMore = column.items.length < column.total;
