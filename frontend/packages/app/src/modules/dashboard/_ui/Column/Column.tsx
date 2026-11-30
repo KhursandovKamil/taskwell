@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   loadColumnTasks,
@@ -6,6 +6,7 @@ import {
   moveTask,
   setDragTargetStatus,
 } from '@modules/dashboard/_slices';
+import { TaskPopup } from '@modules/tasks/details';
 import type { RootState } from '@store/store';
 import { PAGE_SIZE, type DashboardColumn } from '@modules/dashboard/_consts';
 import { TaskCard } from '@modules/dashboard/_ui/TaskCard';
@@ -35,6 +36,50 @@ export const Column = ({ column }: ColumnProps) => {
     (state: RootState) => state['@dashboard/columns'],
   );
   const { draggingTaskId, dragSourceStatus, dragTargetStatus } = drag;
+
+  const viewTask = useSelector(
+    (state: RootState) => state['@dashboard/columns'].viewTask,
+  );
+  const editTask = useSelector(
+    (state: RootState) => state['@dashboard/columns'].editTask,
+  );
+
+  // Local open state for the view/edit side popups. Kept local (rather than
+  // derived from `viewTask.taskId`) so that hovering a card never opens the
+  // side popup — only clicking View/Edit in the hover popover does.
+  const [viewOpen, setViewOpen] = useState(false);
+  const [viewPopupTaskId, setViewPopupTaskId] = useState<number | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editPopupTaskId, setEditPopupTaskId] = useState<number | null>(null);
+
+  const handleViewTask = useCallback((taskId: number) => {
+    setViewPopupTaskId(taskId);
+    setViewOpen(true);
+  }, []);
+
+  const handleEditTask = useCallback((taskId: number) => {
+    setEditPopupTaskId(taskId);
+    setEditOpen(true);
+  }, []);
+
+  // Popups render the task held in the dashboard detail state, but only
+  // while it matches the task they were opened for: hovering another card
+  // must not clobber an open popup's data.
+  const viewPopupMatch =
+    viewPopupTaskId !== null && viewTask.taskId === viewPopupTaskId;
+  const editPopupMatch =
+    editPopupTaskId !== null && editTask.taskId === editPopupTaskId;
+
+  const viewPopupTask = viewPopupMatch ? viewTask.task ?? null : null;
+  const viewPopupLoading = viewPopupMatch ? viewTask.loading : false;
+  const viewPopupError = viewPopupMatch ? viewTask.error : null;
+  const editPopupTask = editPopupMatch ? editTask.task ?? null : null;
+
+  const handleRefetchColumn = useCallback(() => {
+    dispatch(
+      loadColumnTasks({ status: column.status, page: 1, size: PAGE_SIZE }),
+    );
+  }, [dispatch, column.status]);
 
   // A column is a valid drop target only while a task is being dragged from a
   // different column (story #12) and no move is already in flight.
@@ -205,6 +250,7 @@ export const Column = ({ column }: ColumnProps) => {
   );
 
   return (
+    <>
     <div
       className={`
         flex flex-col flex-1 min-w-[240px] rounded-lg
@@ -251,6 +297,8 @@ export const Column = ({ column }: ColumnProps) => {
                 key={task.id}
                 task={task}
                 columnStatus={column.status}
+                onViewTask={handleViewTask}
+                onEditTask={handleEditTask}
               />
             ))}
             {hasMore && (
@@ -269,6 +317,25 @@ export const Column = ({ column }: ColumnProps) => {
         )}
       </div>
     </div>
+
+    <TaskPopup
+      open={viewOpen}
+      onClose={() => setViewOpen(false)}
+      mode="view"
+      taskId={viewPopupTaskId}
+      task={viewPopupMatch ? viewPopupTask : null}
+      loading={viewPopupMatch ? viewPopupLoading : false}
+      error={viewPopupMatch ? viewPopupError : null}
+      onRefetch={handleRefetchColumn}
+    />
+    <TaskPopup
+      open={editOpen}
+      onClose={() => setEditOpen(false)}
+      mode="edit"
+      task={editPopupMatch ? editPopupTask : null}
+      onRefetch={handleRefetchColumn}
+    />
+  </>
   );
 };
 

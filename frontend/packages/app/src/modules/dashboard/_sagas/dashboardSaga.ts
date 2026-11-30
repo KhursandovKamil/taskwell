@@ -1,5 +1,5 @@
 import { all, call, put, select, takeEvery } from 'redux-saga/effects';
-import { fetchTasksByStatus, updateTaskStatus } from '@modules/dashboard/_api';
+import { fetchTasksByStatus, updateTaskStatus, fetchTaskById } from '@modules/dashboard/_api';
 import {
   loadColumnTasks,
   loadColumnTasksFailure,
@@ -13,6 +13,12 @@ import {
   cancelTask,
   cancelTaskFailure,
   cancelTaskSuccess,
+  openTaskView,
+  openTaskEdit,
+  setViewTask,
+  setEditTask,
+  setViewTaskFailure,
+  setEditTaskFailure,
 } from '@modules/dashboard/_slices';
 import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/dashboard/_types';
@@ -128,11 +134,41 @@ export function* handleCancelTask(
   }
 }
 
+function* handleOpenTaskView(
+  action: ReturnType<typeof openTaskView>,
+): Generator<any, void, any> {
+  const id = action.payload;
+  try {
+    const response = yield call(() => fetchTaskById(id));
+    yield put(setViewTask(response.data));
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Failed to load task details.';
+    yield put(setViewTaskFailure({ taskId: id, error: message }));
+  }
+}
+
+function* handleOpenTaskEdit(
+  action: ReturnType<typeof openTaskEdit>,
+): Generator<any, void, any> {
+  const id = action.payload;
+  try {
+    const response = yield call(() => fetchTaskById(id));
+    yield put(setEditTask(response.data));
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Failed to load task details.';
+    yield put(setEditTaskFailure({ taskId: id, error: message }));
+  }
+}
+
 export function* dashboardSaga(): Generator<any, void, any> {
   yield all([
     takeEvery(loadColumnTasks.type, handleLoadColumnTasks),
     takeEvery(loadColumnTasksNext.type, handleLoadColumnTasksNext),
     takeEvery(moveTask.type, handleMoveTask),
     takeEvery(cancelTask.type, handleCancelTask),
+    takeEvery(openTaskView.type, handleOpenTaskView),
+    takeEvery(openTaskEdit.type, handleOpenTaskEdit),
   ]);
 }

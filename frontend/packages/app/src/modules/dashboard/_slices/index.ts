@@ -14,8 +14,16 @@ import dashboardReducer, {
   cancelTask,
   cancelTaskSuccess,
   cancelTaskFailure,
+  openTaskView,
+  openTaskEdit,
+  setViewTask,
+  setEditTask,
+  closeTaskView,
+  closeTaskEdit,
+  setViewTaskFailure,
+  setEditTaskFailure,
 } from './dashboardSlice';
-export type { DashboardState, CancelState } from './dashboardSlice';
+export type { DashboardState, CancelState, TaskDetailState } from './dashboardSlice';
 export {
   loadColumnTasks,
   loadColumnTasksFailure,
@@ -32,6 +40,14 @@ export {
   cancelTask,
   cancelTaskSuccess,
   cancelTaskFailure,
+  openTaskView,
+  openTaskEdit,
+  setViewTask,
+  setEditTask,
+  closeTaskView,
+  closeTaskEdit,
+  setViewTaskFailure,
+  setEditTaskFailure,
 };
 
 export const dashboardSlices = {

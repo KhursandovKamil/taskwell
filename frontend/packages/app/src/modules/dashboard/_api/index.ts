@@ -1,1 +1,1 @@
-export { fetchTasksByStatus, updateTaskStatus } from './dashboardApi';
+export { fetchTasksByStatus, updateTaskStatus, fetchTaskById } from './dashboardApi';

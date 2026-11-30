@@ -1,4 +1,5 @@
 import { apiClient } from '@api/client';
+import type { TaskDTO } from '@modules/tasks/_types';
 import type { TaskListDTO } from '@modules/dashboard/_types';
 
 interface TasksPage {
@@ -44,4 +45,13 @@ export function updateTaskStatus(
     status,
     checklistItems: null,
   });
+}
+
+/**
+ * Fetch a single task's full details (including checklist items) by id.
+ * Checklist items are not part of `TaskListDTO`, so this endpoint is used
+ * on demand when the task card hover popover or details popup needs them.
+ */
+export function fetchTaskById(id: number) {
+  return apiClient.get<TaskDTO>(`/api/tasks/${id}`);
 }

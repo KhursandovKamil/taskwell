@@ -2,6 +2,7 @@ import type { PayloadAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
 import type { DashboardColumn } from '@modules/dashboard/_consts';
 import type { TaskListDTO } from '@modules/dashboard/_types';
+import type { TaskDTO } from '@modules/tasks/_types';
 
 export interface ColumnTasksState {
   items: TaskListDTO[];
@@ -49,11 +50,25 @@ export interface CancelState {
   targetStatus: DashboardColumn['status'] | null;
 }
 
+/**
+ * Transient task detail state for the view/edit popovers opened from the
+ * dashboard. Holds the full `TaskDTO` (with checklist items) fetched on
+ * demand via `GET /api/tasks/{id}`.
+ */
+export interface TaskDetailState {
+  taskId: number | null;
+  task: TaskDTO | null;
+  loading: boolean;
+  error: string | null;
+}
+
 export interface DashboardState {
   columns: Record<DashboardColumn['status'], ColumnTasksState>;
   drag: DragState;
   move: MoveState;
   cancel: CancelState;
+  viewTask: TaskDetailState;
+  editTask: TaskDetailState;
 }
 
 const initialColumnState: ColumnTasksState = {
@@ -91,6 +106,13 @@ const initialCancelState: CancelState = {
   targetStatus: null,
 };
 
+const initialTaskDetailState: TaskDetailState = {
+  taskId: null,
+  task: null,
+  loading: false,
+  error: null,
+};
+
 export const initialDashboardState: DashboardState = {
   columns: {
     TODO: { ...initialColumnState },
@@ -100,6 +122,8 @@ export const initialDashboardState: DashboardState = {
   drag: { ...initialDragState },
   move: { ...initialMoveState },
   cancel: { ...initialCancelState },
+  viewTask: { ...initialTaskDetailState },
+  editTask: { ...initialTaskDetailState },
 };
 
 /**
@@ -406,6 +430,46 @@ export const dashboardSlice = createSlice({
       state.cancel.rollbackIndex = null;
       state.cancel.rollbackSourceStatus = null;
     },
+    openTaskView: (state, action: PayloadAction<number>) => {
+      state.viewTask = { taskId: action.payload, task: null, loading: true, error: null };
+    },
+    openTaskEdit: (state, action: PayloadAction<number>) => {
+      state.editTask = { taskId: action.payload, task: null, loading: true, error: null };
+    },
+    setViewTask: (state, action: PayloadAction<TaskDTO>) => {
+      state.viewTask.task = action.payload;
+      state.viewTask.loading = false;
+      state.viewTask.error = null;
+    },
+    setEditTask: (state, action: PayloadAction<TaskDTO>) => {
+      state.editTask.task = action.payload;
+      state.editTask.loading = false;
+      state.editTask.error = null;
+    },
+    closeTaskView: (state) => {
+      state.viewTask = { ...initialTaskDetailState };
+    },
+    closeTaskEdit: (state) => {
+      state.editTask = { ...initialTaskDetailState };
+    },
+    setViewTaskFailure: (
+      state,
+      action: PayloadAction<{ taskId: number; error: string }>,
+    ) => {
+      if (state.viewTask.taskId === action.payload.taskId) {
+        state.viewTask.loading = false;
+        state.viewTask.error = action.payload.error;
+      }
+    },
+    setEditTaskFailure: (
+      state,
+      action: PayloadAction<{ taskId: number; error: string }>,
+    ) => {
+      if (state.editTask.taskId === action.payload.taskId) {
+        state.editTask.loading = false;
+        state.editTask.error = action.payload.error;
+      }
+    },
   },
 });
 
@@ -425,6 +489,14 @@ export const {
   cancelTask,
   cancelTaskSuccess,
   cancelTaskFailure,
+  openTaskView,
+  openTaskEdit,
+  setViewTask,
+  setEditTask,
+  closeTaskView,
+  closeTaskEdit,
+  setViewTaskFailure,
+  setEditTaskFailure,
 } = dashboardSlice.actions;
 
 export default dashboardSlice.reducer;
