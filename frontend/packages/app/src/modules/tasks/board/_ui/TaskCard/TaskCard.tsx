@@ -7,11 +7,11 @@ import {
   cancelTask,
   openTaskView,
   openTaskEdit,
-} from '@modules/dashboard/_slices';
+} from '@modules/tasks/board/_slices';
 import { Button } from '@taskwell/ui';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 import type { RootState } from '@store/store';
-import type { TaskListDTO } from '@modules/dashboard/_types';
+import type { TaskListDTO } from '@modules/tasks/board/_types';
 import type { TaskDTO } from '@modules/tasks/_types';
 
 export interface TaskCardProps {

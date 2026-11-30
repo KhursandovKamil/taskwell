@@ -19,19 +19,13 @@ interface TasksPage {
  * Frontend page is 1-based; backend `Pageable` is 0-based, so `page - 1`
  * is sent to `GET /api/tasks`.
  */
-function* handleFetchTasks(action: ReturnType<typeof fetchTasks>): Generator<any, void, any> {
+export function* handleFetchTasks(action: ReturnType<typeof fetchTasks>): Generator<any, void, any> {
   try {
     const { page, size, sort, name, status, createdOn } = action.payload;
     const sortParam = sort
       ? [sort]
-      : // Default sort: uncompleted tasks first (TODO sorts before DONE),
-        // then by name.
-        ['status,asc', 'name,asc'];
+      : ['status,asc', 'name,asc'];
 
-    // `sort` is sent as repeated query params (`sort=status,asc&sort=name,asc`)
-    // because Spring's `Pageable` resolver reads the `sort` parameter.
-    // axios's default array serialization appends `[]` (`sort[]=...`), which
-    // Spring would ignore, so the params are serialized manually here.
     const searchParams = new URLSearchParams();
     searchParams.set('page', String(page - 1));
     searchParams.set('size', String(size));
@@ -58,7 +52,7 @@ function* handleFetchTasks(action: ReturnType<typeof fetchTasks>): Generator<any
   }
 }
 
-function* handleFetchTaskById(action: ReturnType<typeof fetchTaskById>): Generator<any, void, any> {
+export function* handleFetchTaskById(action: ReturnType<typeof fetchTaskById>): Generator<any, void, any> {
   const { id } = action.payload;
   try {
     const response = yield call(() => apiClient.get<TaskDTO>(`/api/tasks/${id}`));

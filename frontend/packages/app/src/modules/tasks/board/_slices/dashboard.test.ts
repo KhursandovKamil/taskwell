@@ -1,4 +1,3 @@
-import { describe, it, expect } from 'vitest';
 import {
   sortTasksByUpdatedOnDesc,
   dashboardSlice,
@@ -6,9 +5,9 @@ import {
   cancelTask,
   cancelTaskSuccess,
   cancelTaskFailure,
-} from '@modules/dashboard/_slices/dashboardSlice';
-import type { TaskListDTO } from '@modules/dashboard/_types';
-import type { DashboardState } from '@modules/dashboard/_slices/dashboardSlice';
+} from '@modules/tasks/board/_slices/dashboard';
+import type { TaskListDTO } from '@modules/tasks/board/_types';
+import type { DashboardState } from '@modules/tasks/board/_slices/dashboard';
 
 function makeTask(overrides: Partial<TaskListDTO>): TaskListDTO {
   return {

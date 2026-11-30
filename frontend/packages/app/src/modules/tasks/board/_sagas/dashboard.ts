@@ -1,5 +1,5 @@
 import { all, call, put, select, takeEvery } from 'redux-saga/effects';
-import { fetchTasksByStatus, updateTaskStatus, fetchTaskById } from '@modules/dashboard/_api';
+import { fetchTasksByStatus, updateTaskStatus, fetchTaskById } from '@modules/tasks/board/_api';
 import {
   loadColumnTasks,
   loadColumnTasksFailure,
@@ -19,10 +19,10 @@ import {
   setEditTask,
   setViewTaskFailure,
   setEditTaskFailure,
-} from '@modules/dashboard/_slices';
+} from '@modules/tasks/board/_slices';
 import type { RootState } from '@store/store';
-import type { TaskListDTO } from '@modules/dashboard/_types';
-import { PAGE_SIZE } from '@modules/dashboard/_consts';
+import type { TaskListDTO } from '@modules/tasks/board/_types';
+import { PAGE_SIZE } from '@modules/tasks/board/_consts';
 
 interface TasksPage {
   content: TaskListDTO[];

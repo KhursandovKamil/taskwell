@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { DashboardBoard } from '@modules/dashboard';
+import { DashboardBoard } from '@modules/tasks/board';
 import { TasksTable } from '@modules/tasks/table/_ui/TasksTable';
 
 export const Router = () => (

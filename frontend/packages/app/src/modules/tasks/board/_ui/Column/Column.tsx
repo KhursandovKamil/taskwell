@@ -6,11 +6,11 @@ import {
   moveTask,
   setDragTargetStatus,
   dragEnd,
-} from '@modules/dashboard/_slices';
+} from '@modules/tasks/board/_slices';
 import { TaskPopup } from '@modules/tasks/details';
 import type { RootState } from '@store/store';
-import { PAGE_SIZE, type DashboardColumn } from '@modules/dashboard/_consts';
-import { TaskCard } from '@modules/dashboard/_ui/TaskCard';
+import { PAGE_SIZE, type DashboardColumn } from '@modules/tasks/board/_consts';
+import { TaskCard } from '@modules/tasks/board/_ui/TaskCard';
 
 export interface ColumnProps {
   column: DashboardColumn;

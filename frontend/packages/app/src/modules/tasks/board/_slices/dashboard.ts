@@ -1,7 +1,7 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
-import type { DashboardColumn } from '@modules/dashboard/_consts';
-import type { TaskListDTO } from '@modules/dashboard/_types';
+import type { DashboardColumn } from '@modules/tasks/board/_consts';
+import type { TaskListDTO } from '@modules/tasks/board/_types';
 import type { TaskDTO } from '@modules/tasks/_types';
 
 export interface ColumnTasksState {

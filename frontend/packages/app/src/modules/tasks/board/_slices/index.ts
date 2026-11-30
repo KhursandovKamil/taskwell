@@ -22,8 +22,8 @@ import dashboardReducer, {
   closeTaskEdit,
   setViewTaskFailure,
   setEditTaskFailure,
-} from './dashboardSlice';
-export type { DashboardState, CancelState, TaskDetailState } from './dashboardSlice';
+} from './dashboard';
+export type { DashboardState, CancelState, TaskDetailState } from './dashboard';
 export {
   loadColumnTasks,
   loadColumnTasksFailure,

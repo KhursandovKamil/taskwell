@@ -128,11 +128,6 @@ export const TasksTable = () => {
     (state: RootState) => state['@tasks/tasks'],
   );
 
-  // Read the initial table state from the URL and localStorage during render
-  // (lazy useState initializers). This avoids a mount effect that sets state
-  // and triggers a second render — which was the root cause of the triple
-  // request on page load. A single fetch effect below fires exactly once on
-  // mount and once per user-driven change.
   const url = useMemo(readUrlParams, []);
   const [page, setPage] = useState(url.page);
   const [size, setSize] = useState(url.size);
@@ -156,16 +151,11 @@ export const TasksTable = () => {
     }
   }, [filters]);
 
-  // Guard against StrictMode double-invoking the mount effect in dev,
-  // which would cause a duplicate fetch (2 requests) on page reload.
   const prevDepsRef = useRef<ReturnType<typeof buildQueryParams> | null>(null);
 
-  // Single source of truth for fetching: fires once on mount and once per
-  // page/size/sort/debounced-filter change. Exactly one request per trigger.
   useEffect(() => {
     const params = buildQueryParams(page, size, sortField, sortDir, debouncedFilters);
 
-    // Skip StrictMode duplicate mount invocation (identical params → duplicate request).
     if (
       prevDepsRef.current &&
       prevDepsRef.current.page === params.page &&
@@ -195,8 +185,6 @@ export const TasksTable = () => {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // If the current page became empty (e.g. after deleting the last task on a
-  // page), paginate back one page.
   useEffect(() => {
     if (!loading && page > 1 && items.length === 0 && total > 0) {
       setPage((prev) => prev - 1);
@@ -368,14 +356,11 @@ export const TasksTable = () => {
     handleDelete(task);
   }, [contextMenuTask, handleCloseContextMenu, handleDelete]);
 
-  // Close the context menu when clicking anywhere outside it.
   useEffect(() => {
     const onMouseDown = (event: MouseEvent) => {
       if (contextMenuOpen && !event.target) return;
       const target = event.target as Node | null;
       if (target && document.body.contains(target)) {
-        // The ContextMenu component closes itself on click; this listener
-        // handles clicks outside the menu (e.g. on the table or header).
         const menu = document.querySelector('[role="menu"]');
         if (menu && !menu.contains(target)) {
           setContextMenuOpen(false);
@@ -453,8 +438,6 @@ export const TasksTable = () => {
         </div>
       </div>
 
-      {/* Inline quick filters above the table (name + status only). Full
-          filter modal (incl. created-on date) stays behind "Advanced filter". */}
       <div className="flex flex-col sm:flex-row items-center gap-3 border-b border-[var(--ts-color-border)] pb-2">
         <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
           <label className="text-xs font-medium text-[var(--ts-color-text-muted)] hidden sm:block">
@@ -590,10 +573,6 @@ export const TasksTable = () => {
           className="rounded border border-[var(--ts-color-danger)]/50 bg-[var(--ts-color-danger)]/20 p-3 text-sm text-[var(--ts-color-danger)]"
         >
           {error}
-          {/* The Retry button must be danger-colored in every theme. react-bootstrap renders
-              `btn btn-outline` and bootstrap-theme-overrides.css forces its color/border with
-              `!important`, so plain tailwind utilities cannot win the cascade. Inline !important
-              on theme variables is the reliable way to theme it. */}
           <Button
             variant="outline"
             size="sm"

@@ -1,6 +1,6 @@
 import { apiClient } from '@api/client';
 import type { TaskDTO } from '@modules/tasks/_types';
-import type { TaskListDTO } from '@modules/dashboard/_types';
+import type { TaskListDTO } from '@modules/tasks/board/_types';
 
 interface TasksPage {
   content: TaskListDTO[];

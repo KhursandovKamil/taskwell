@@ -6,8 +6,8 @@ import tasksReducer, {
   fetchTaskById,
   fetchTaskByIdSuccess,
   fetchTaskByIdFailure,
-} from './tasksSlice';
-export type { TasksState, TasksQueryParams } from './tasksSlice';
+} from './tasks';
+export type { TasksState, TasksQueryParams } from './tasks';
 export {
   taskAdded,
   fetchTasks,

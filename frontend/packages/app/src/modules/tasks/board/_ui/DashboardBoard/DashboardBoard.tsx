@@ -1,5 +1,5 @@
-import { DASHBOARD_COLUMNS } from '@modules/dashboard/_consts';
-import { Column } from '@modules/dashboard/_ui/Column';
+import { DASHBOARD_COLUMNS } from '@modules/tasks/board/_consts';
+import { Column } from '@modules/tasks/board/_ui/Column';
 
 export const DashboardBoard = () => {
   return (

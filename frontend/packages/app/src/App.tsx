@@ -3,8 +3,8 @@ import { useDispatch } from 'react-redux';
 import { PageLayout } from '@taskwell/ui';
 import { Header } from '@ui/Header';
 import { TaskPopup } from '@modules/tasks/details/_ui/TaskPopup';
-import { loadColumnTasks } from '@modules/dashboard/_slices';
-import { PAGE_SIZE } from '@modules/dashboard/_consts';
+import { loadColumnTasks } from '@modules/tasks/board/_slices';
+import { PAGE_SIZE } from '@modules/tasks/board/_consts';
 import { Router } from '@/app/Router';
 
 export const App = () => {

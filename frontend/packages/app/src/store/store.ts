@@ -1,6 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
-import { dashboardSlices } from '@modules/dashboard/_slices';
+import { dashboardSlices } from '@modules/tasks/board/_slices';
 import { tasksSlices } from '@modules/tasks/_slices';
 import { themesSlices } from '@modules/themes/_slices';
 import { rootSaga } from '@sagas/rootSaga';

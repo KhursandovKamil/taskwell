@@ -1,19 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { handleCancelTask } from '@modules/dashboard/_sagas/dashboardSaga';
+import { handleCancelTask } from '@modules/tasks/board/_sagas/dashboard';
 import {
   cancelTask,
   cancelTaskSuccess,
   cancelTaskFailure,
   loadColumnTasks,
-} from '@modules/dashboard/_slices';
-import type { TaskListDTO } from '@modules/dashboard/_types';
+} from '@modules/tasks/board/_slices';
+import type { TaskListDTO } from '@modules/tasks/board/_types';
 import { apiClient } from '@api/client';
 
-vi.mock('@api/client', () => ({
-  apiClient: { put: vi.fn() },
+jest.mock('@api/client', () => ({
+  apiClient: { put: jest.fn() },
 }));
 
-const putMock = apiClient.put as ReturnType<typeof vi.fn>;
+const putMock = apiClient.put as jest.Mock;
 
 const task: TaskListDTO = {
   id: 7,
