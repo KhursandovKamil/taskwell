@@ -5,6 +5,7 @@ import {
   loadColumnTasksNext,
   moveTask,
   setDragTargetStatus,
+  dragEnd,
 } from '@modules/dashboard/_slices';
 import { TaskPopup } from '@modules/tasks/details';
 import type { RootState } from '@store/store';
@@ -245,6 +246,9 @@ export const Column = ({ column }: ColumnProps) => {
           targetStatus: column.status,
         }),
       );
+      // Clear the dragging state immediately so the dropped card does not
+      // keep the disabled / smaller visual in the target column.
+      dispatch(dragEnd());
     },
     [dispatch, column.status, canDrop, dragSourceStatus],
   );

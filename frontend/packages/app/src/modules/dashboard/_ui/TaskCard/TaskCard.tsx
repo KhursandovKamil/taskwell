@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Modal } from '@taskwell/ui';
 import {
   dragStart,
   dragEnd,
@@ -31,7 +32,7 @@ export const TaskCard = ({
 }: TaskCardProps) => {
   const dispatch = useDispatch();
   const cardRef = useRef<HTMLDivElement>(null);
-  // Hover popover state: whether it is open and where to anchor it (fixed
+  // Popover state: whether it is open and where to anchor it (fixed
   // positioned so it is never clipped by the column's scroll container).
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [anchor, setAnchor] = useState<React.CSSProperties | undefined>(undefined);
@@ -63,6 +64,9 @@ export const TaskCard = ({
   const isLoading = viewTask.taskId === task.id && viewTask.loading;
   const viewError = viewTask.taskId === task.id ? viewTask.error : null;
 
+  // Delete confirmation state (local to this card).
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
   const handleDragStart = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
       e.dataTransfer.setData('text/plain', String(task.id));
@@ -76,47 +80,63 @@ export const TaskCard = ({
     dispatch(dragEnd());
   }, [dispatch]);
 
-  const handleCancelClick = useCallback(() => {
-    const confirmed = window.confirm(
-      `Cancel task “${task.name}"? This removes it from the board.`,
-    );
-    if (!confirmed) {
-      return;
-    }
-    dispatch(cancelTask({ taskId: task.id, status: columnStatus, task }));
-  }, [dispatch, task.id, task.name, columnStatus, task]);
+  /** Toggle the hover popover on click and compute its anchor position. */
+  const handleCardClick = useCallback(
+    (e: React.MouseEvent) => {
+      const rect = cardRef.current?.getBoundingClientRect();
+      if (!rect) return;
 
-  const handleMouseEnter = useCallback(() => {
-    const rect = cardRef.current?.getBoundingClientRect();
-    if (rect) {
       const viewportWidth =
         typeof window !== 'undefined' ? window.innerWidth : 0;
       const viewportHeight =
         typeof window !== 'undefined' ? window.innerHeight : 0;
       const popoverWidth = 260;
       const estimatedPopoverHeight = 320;
-      const left = Math.min(
-        Math.max(rect.left, 8),
-        Math.max(0, viewportWidth - popoverWidth - 8),
-      );
-      const top = rect.bottom + 10;
-      if (top + estimatedPopoverHeight <= viewportHeight) {
-        setAnchor({ left, top });
-      } else {
-        setAnchor({ left, bottom: viewportHeight - rect.top + 10 });
-      }
-    }
-    setPopoverOpen(true);
-    // Fetch the full task (with checklist items) on demand, once per task.
-    if (!taskData && !isLoading) {
-      dispatch(openTaskView(task.id));
-    }
-  }, [dispatch, task.id, taskData, isLoading]);
 
-  const handleMouseLeave = useCallback(() => {
-    setPopoverOpen(false);
-    setAnchor(undefined);
-  }, []);
+      // Position on the right side of the card, vertically centred.
+      // For the DONE column, position on the left to avoid going off-screen.
+      const isDone = columnStatus === 'DONE';
+      let left: number;
+      let top: number;
+
+      if (isDone) {
+        left = Math.max(8, rect.left - popoverWidth - 8);
+      } else {
+        left = Math.min(
+          Math.max(rect.right + 8, 8),
+          Math.max(0, viewportWidth - popoverWidth - 8),
+        );
+      }
+      top = Math.min(
+        Math.max(rect.top + (rect.height - estimatedPopoverHeight) / 2, 8),
+        Math.max(0, viewportHeight - estimatedPopoverHeight - 8),
+      );
+
+      const isOpening = !popoverOpen;
+      setAnchor({ left, top });
+      setPopoverOpen((prev) => !prev);
+      // Load the task details on demand when the popover opens, so clicking
+      // the card triggers the backend request instead of showing a permanent
+      // "Loading task details…" state with no request sent.
+      if (isOpening && !taskData && !isLoading) {
+        dispatch(openTaskView(task.id));
+      }
+    },
+    [dispatch, columnStatus, popoverOpen, task.id, taskData, isLoading],
+  );
+
+  const handleDeleteClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      setDeleteConfirmOpen(true);
+    },
+    [],
+  );
+
+  const handleConfirmDelete = useCallback(() => {
+    setDeleteConfirmOpen(false);
+    dispatch(cancelTask({ taskId: task.id, status: columnStatus, task }));
+  }, [dispatch, task.id, columnStatus, task]);
 
   const handleView = useCallback(() => {
     setPopoverOpen(false);
@@ -139,8 +159,7 @@ export const TaskCard = ({
       draggable={true}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      onClick={handleCardClick}
       aria-grabbed={isDragging}
       aria-label={`Drag ${task.name} between columns`}
       className={`
@@ -160,12 +179,9 @@ export const TaskCard = ({
       <span className="truncate">{task.name}</span>
       <button
         type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          handleCancelClick();
-        }}
+        onClick={handleDeleteClick}
         disabled={isCancelling}
-        aria-label={`Cancel ${task.name}`}
+        aria-label={`Delete ${task.name}`}
         data-testid={`task-card-cancel-${task.id}`}
         className={`
           flex-shrink-0
@@ -184,80 +200,112 @@ export const TaskCard = ({
       </button>
 
       {/* Hover popover with full task details. Anchored fixed next to the
-          card so it is never clipped by the column's overflow container. */}
-      {popoverOpen && (
-        <div
-          data-testid={`task-popover-${task.id}`}
-          className={`
-            fixed z-50
-            flex flex-col gap-1
-            rounded-md
-            border border-[var(--ts-color-border)]
-            bg-[var(--ts-color-surface)]
-            text-[var(--ts-color-text)]
-            shadow-lg
-            p-3
-            text-sm
-            w-[260px]
-          `}
-          style={anchor}
-        >
-          {taskData ? (
-            <>
-              <div className="flex justify-between items-start gap-2">
-                <h3 className="text-sm font-semibold text-[var(--ts-color-text)] break-words leading-snug">
-                  {taskData.name}
-                </h3>
-                <StatusBadge status={taskData.status} />
-              </div>
-              {taskData.description ? (
-                <p className="mt-1 text-sm text-[var(--ts-color-text-muted)] leading-relaxed break-words">
-                  {taskData.description}
+          card so it is never clipped by the column's overflow container.
+          Shown on click only; positioned on the right (middle of card),
+          or on the left for the DONE column. */}
+      <div
+        data-testid={`task-popover-${task.id}`}
+        className={`
+          fixed z-50 flex flex-col gap-1
+          rounded-md
+          border border-[var(--ts-color-border)]
+          bg-[var(--ts-color-surface)]
+          text-[var(--ts-color-text)]
+          shadow-lg
+          p-3
+          text-sm
+          w-[260px]
+          transition-all duration-200 ease-out
+          ${popoverOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}
+        `}
+        style={anchor}
+      >
+        {taskData ? (
+          <>
+            <div className="flex justify-between items-start gap-2">
+              <h3 className="text-sm font-semibold text-[var(--ts-color-text)] break-words leading-snug">
+                {taskData.name}
+              </h3>
+              <StatusBadge status={taskData.status} />
+            </div>
+            {taskData.description ? (
+              <p className="mt-1 text-sm text-[var(--ts-color-text-muted)] leading-relaxed break-words">
+                {taskData.description}
+              </p>
+            ) : null}
+            <div className="mt-2">
+              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--ts-color-text-muted)]">
+                Checklist items
+              </h4>
+              {taskData.checklistItems.length > 0 ? (
+                <ul className="list-disc list-inside space-y-1 break-words">
+                  {taskData.checklistItems.map((item) => (
+                    <li key={item.id} className="text-sm text-[var(--ts-color-text)]">
+                      {item.isCompleted ? '(✓) ' : ''}{item.title}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-[var(--ts-color-text-muted)]">
+                  No checklist items.
                 </p>
-              ) : null}
-              <div className="mt-2">
-                <h4 className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--ts-color-text-muted)]">
-                  Checklist items
-                </h4>
-                {taskData.checklistItems.length > 0 ? (
-                  <ul className="list-disc list-inside space-y-1 break-words">
-                    {taskData.checklistItems.map((item) => (
-                      <li key={item.id} className="text-sm text-[var(--ts-color-text)]">
-                        {item.isCompleted ? '(✓) ' : ''}{item.title}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-xs text-[var(--ts-color-text-muted)]">
-                    No checklist items.
-                  </p>
-                )}
-              </div>
-              <div className="mt-3 flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleView}
-                  data-testid={`task-card-view-${task.id}`}
-                >
-                  View
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleEdit}
-                  data-testid={`task-card-edit-${task.id}`}
-                >
-                  Edit
-                </Button>
-              </div>
-            </>
-          ) : (
-            <p className="text-xs text-[var(--ts-color-text-muted)]">
-              {viewError ? viewError : 'Loading task details…'}
-            </p>
-          )}
-        </div>
+              )}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleView();
+                }}
+                data-testid={`task-card-view-${task.id}`}
+              >
+                View
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleEdit();
+                }}
+                data-testid={`task-card-edit-${task.id}`}
+              >
+                Edit
+              </Button>
+            </div>
+          </>
+        ) : (
+          <p className="text-xs text-[var(--ts-color-text-muted)]">
+            {viewError ? viewError : 'Loading task details…'}
+          </p>
+        )}
+      </div>
+
+      {deleteConfirmOpen && (
+        <Modal show={deleteConfirmOpen} onHide={() => setDeleteConfirmOpen(false)}>
+          <Modal.Header closeButton>
+            <Modal.Title>Delete task</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            Are you sure you want to delete this task?
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleConfirmDelete}
+            >
+              Delete
+            </Button>
+          </Modal.Footer>
+        </Modal>
       )}
     </div>
   );
