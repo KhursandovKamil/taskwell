@@ -6,8 +6,11 @@ import type { TaskListDTO } from '@modules/dashboard/_types';
 export interface ColumnTasksState {
   items: TaskListDTO[];
   total: number;
-  loading: boolean;
+  page: number; // last loaded page (1-based); 0 means not loaded yet
+  loading: boolean; // initial page load
+  loadingMore: boolean; // next-page load
   error: string | null;
+  hasMore: boolean;
 }
 
 export interface DashboardState {
@@ -17,8 +20,11 @@ export interface DashboardState {
 const initialColumnState: ColumnTasksState = {
   items: [],
   total: 0,
+  page: 0,
   loading: false,
+  loadingMore: false,
   error: null,
+  hasMore: true,
 };
 
 export const initialDashboardState: DashboardState = {
@@ -51,12 +57,17 @@ export const dashboardSlice = createSlice({
         status: DashboardColumn['status'];
         items: TaskListDTO[];
         total: number;
+        page: number;
       }>,
     ) => {
-      const { status, items, total } = action.payload;
-      state.columns[status].loading = false;
-      state.columns[status].items = items;
-      state.columns[status].total = total;
+      const { status, items, total, page } = action.payload;
+      const column = state.columns[status];
+      column.loading = false;
+      column.loadingMore = false;
+      column.items = items;
+      column.total = total;
+      column.page = page;
+      column.hasMore = column.items.length < column.total;
     },
     loadColumnTasksFailure: (
       state,
@@ -69,13 +80,57 @@ export const dashboardSlice = createSlice({
       state.columns[status].loading = false;
       state.columns[status].error = error;
     },
+    loadColumnTasksNext: (
+      state,
+      action: PayloadAction<{
+        status: DashboardColumn['status'];
+        page: number;
+        size: number;
+      }>,
+    ) => {
+      const { status } = action.payload;
+      state.columns[status].loadingMore = true;
+      state.columns[status].error = null;
+    },
+    loadColumnTasksNextSuccess: (
+      state,
+      action: PayloadAction<{
+        status: DashboardColumn['status'];
+        items: TaskListDTO[];
+        total: number;
+        page: number;
+      }>,
+    ) => {
+      const { status, items, total, page } = action.payload;
+      const column = state.columns[status];
+      column.loadingMore = false;
+      column.loading = false;
+      column.items = [...column.items, ...items];
+      column.total = total;
+      column.page = page;
+      column.hasMore = column.items.length < column.total;
+    },
+    loadColumnTasksNextFailure: (
+      state,
+      action: PayloadAction<{
+        status: DashboardColumn['status'];
+        error: string;
+      }>,
+    ) => {
+      const { status, error } = action.payload;
+      state.columns[status].loadingMore = false;
+      state.columns[status].error = error;
+    },
   },
 });
 
 export const {
   loadColumnTasks,
-  loadColumnTasksSuccess,
   loadColumnTasksFailure,
+  loadColumnTasksSuccess,
+  loadColumnTasksNext,
+  loadColumnTasksNextFailure,
+  loadColumnTasksNextSuccess,
 } = dashboardSlice.actions;
 
 export default dashboardSlice.reducer;
