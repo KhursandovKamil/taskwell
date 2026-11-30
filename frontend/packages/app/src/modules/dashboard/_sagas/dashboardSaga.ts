@@ -10,6 +10,9 @@ import {
   moveTask,
   moveTaskFailure,
   moveTaskSuccess,
+  cancelTask,
+  cancelTaskFailure,
+  cancelTaskSuccess,
 } from '@modules/dashboard/_slices';
 import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/dashboard/_types';
@@ -101,10 +104,35 @@ function* handleMoveTask(
   }
 }
 
+export function* handleCancelTask(
+  action: ReturnType<typeof cancelTask>,
+): Generator<any, void, any> {
+  const { taskId, status, task } = action.payload;
+  try {
+    // Persist the cancellation. checklistItems: null leaves existing items
+    // untouched on the server (see TaskService.replaceChecklistItems).
+    yield call(() =>
+      updateTaskStatus(taskId, 'CANCELLED', {
+        name: task.name,
+        description: task.description,
+      }),
+    );
+
+    // Confirm the optimistic removal and reconcile the source column.
+    yield put(cancelTaskSuccess());
+    yield put(loadColumnTasks({ status, page: 1, size: PAGE_SIZE }));
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Failed to cancel task.';
+    yield put(cancelTaskFailure({ error: message }));
+  }
+}
+
 export function* dashboardSaga(): Generator<any, void, any> {
   yield all([
     takeEvery(loadColumnTasks.type, handleLoadColumnTasks),
     takeEvery(loadColumnTasksNext.type, handleLoadColumnTasksNext),
     takeEvery(moveTask.type, handleMoveTask),
+    takeEvery(cancelTask.type, handleCancelTask),
   ]);
 }

@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { sortTasksByUpdatedOnDesc } from '@modules/dashboard/_slices/dashboardSlice';
+import {
+  sortTasksByUpdatedOnDesc,
+  dashboardSlice,
+  initialDashboardState,
+  cancelTask,
+  cancelTaskSuccess,
+  cancelTaskFailure,
+} from '@modules/dashboard/_slices/dashboardSlice';
 import type { TaskListDTO } from '@modules/dashboard/_types';
+import type { DashboardState } from '@modules/dashboard/_slices/dashboardSlice';
 
 function makeTask(overrides: Partial<TaskListDTO>): TaskListDTO {
   return {
@@ -86,5 +94,101 @@ describe('sortTasksByUpdatedOnDesc', () => {
   it('handles a single element', () => {
     const items = [makeTask({ id: 1, updatedOn: '2024-01-01T12:00:00Z' })];
     expect(sortTasksByUpdatedOnDesc(items)).toEqual(items);
+  });
+});
+
+function makeCancelState(): DashboardState {
+  const state: DashboardState = {
+    ...initialDashboardState,
+    columns: {
+      ...initialDashboardState.columns,
+      TODO: {
+        ...initialDashboardState.columns.TODO,
+        items: [
+          makeTask({ id: 1, name: 'Alpha', status: 'TODO' }),
+          makeTask({ id: 2, name: 'Beta', status: 'TODO' }),
+          makeTask({ id: 3, name: 'Gamma', status: 'TODO' }),
+        ],
+      },
+    },
+  };
+  return state;
+}
+
+describe('cancelTask', () => {
+  it('optimistically removes the task from its column and sets cancel loading', () => {
+    const state = makeCancelState();
+    const task = state.columns.TODO.items[1];
+
+    const next = dashboardSlice.reducer(
+      state,
+      cancelTask({ taskId: task.id, status: 'TODO', task }),
+    );
+
+    expect(next.columns.TODO.items.map((t) => t.id)).toEqual([1, 3]);
+    expect(next.cancel.cancelLoading).toBe(true);
+    expect(next.cancel.error).toBeNull();
+    expect(next.cancel.targetStatus).toBe('TODO');
+    expect(next.cancel.rollbackTask).toEqual(task);
+    expect(next.cancel.rollbackIndex).toBe(1);
+    expect(next.cancel.rollbackSourceStatus).toBe('TODO');
+  });
+
+  it('does nothing when the task is not in the column', () => {
+    const state = makeCancelState();
+    const missing = makeTask({ id: 999, status: 'TODO' });
+
+    const next = dashboardSlice.reducer(
+      state,
+      cancelTask({ taskId: 999, status: 'TODO', task: missing }),
+    );
+
+    expect(next.columns.TODO.items.map((t) => t.id)).toEqual([1, 2, 3]);
+    expect(next.cancel.cancelLoading).toBe(false);
+  });
+});
+
+describe('cancelTaskSuccess', () => {
+  it('clears the cancel loading flag and rollback data', () => {
+    const state = makeCancelState();
+    const loaded = dashboardSlice.reducer(
+      state,
+      cancelTask({ taskId: 2, status: 'TODO', task: state.columns.TODO.items[1] }),
+    );
+
+    const next = dashboardSlice.reducer(loaded, cancelTaskSuccess());
+
+    expect(next.cancel.cancelLoading).toBe(false);
+    expect(next.cancel.error).toBeNull();
+    expect(next.cancel.rollbackTask).toBeNull();
+    expect(next.cancel.rollbackIndex).toBeNull();
+    expect(next.cancel.rollbackSourceStatus).toBeNull();
+    expect(next.cancel.targetStatus).toBeNull();
+  });
+});
+
+describe('cancelTaskFailure', () => {
+  it('rolls back the cancelled task to its original column index and sets the error', () => {
+    const state = makeCancelState();
+    const task = state.columns.TODO.items[1];
+    const rolledBack = dashboardSlice.reducer(
+      state,
+      cancelTask({ taskId: task.id, status: 'TODO', task }),
+    );
+
+    const next = dashboardSlice.reducer(
+      rolledBack,
+      cancelTaskFailure({ error: 'Server exploded' }),
+    );
+
+    expect(next.columns.TODO.items.map((t) => t.id)).toEqual([1, 2, 3]);
+    expect(next.columns.TODO.items[1]).toEqual({ ...task, status: 'TODO' });
+    expect(next.cancel.cancelLoading).toBe(false);
+    expect(next.cancel.error).toBe('Server exploded');
+    // Kept so the column can display the error until the next cancel attempt.
+    expect(next.cancel.targetStatus).toBe('TODO');
+    expect(next.cancel.rollbackTask).toBeNull();
+    expect(next.cancel.rollbackIndex).toBeNull();
+    expect(next.cancel.rollbackSourceStatus).toBeNull();
   });
 });

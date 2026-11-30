@@ -31,7 +31,7 @@ export const Column = ({ column }: ColumnProps) => {
     },
   );
 
-  const { drag, move } = useSelector(
+  const { drag, move, cancel } = useSelector(
     (state: RootState) => state['@dashboard/columns'],
   );
   const { draggingTaskId, dragSourceStatus, dragTargetStatus } = drag;
@@ -48,7 +48,8 @@ export const Column = ({ column }: ColumnProps) => {
 
   const columnError =
     error ||
-    (move.targetStatus === column.status ? move.error : null);
+    (move.targetStatus === column.status ? move.error : null) ||
+    (cancel.targetStatus === column.status ? cancel.error : null);
 
   // Guard against StrictMode double-invoking the mount effect in dev,
   // which would cause a duplicate fetch (2 requests per column) on reload.

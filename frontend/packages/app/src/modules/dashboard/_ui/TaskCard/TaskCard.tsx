@@ -1,6 +1,10 @@
 import { useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { dragStart, dragEnd } from '@modules/dashboard/_slices';
+import {
+  dragStart,
+  dragEnd,
+  cancelTask,
+} from '@modules/dashboard/_slices';
 import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/dashboard/_types';
 
@@ -18,6 +22,15 @@ export const TaskCard = ({ task, columnStatus }: TaskCardProps) => {
     (state: RootState) =>
       state['@dashboard/columns'].drag.draggingTaskId === task.id,
   );
+  const cancelLoading = useSelector(
+    (state: RootState) =>
+      state['@dashboard/columns'].cancel.cancelLoading,
+  );
+  const cancelTaskId = useSelector(
+    (state: RootState) =>
+      state['@dashboard/columns'].cancel.cancelTaskId,
+  );
+  const isCancelling = cancelLoading && cancelTaskId === task.id;
 
   const handleDragStart = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
@@ -31,6 +44,16 @@ export const TaskCard = ({ task, columnStatus }: TaskCardProps) => {
   const handleDragEnd = useCallback(() => {
     dispatch(dragEnd());
   }, [dispatch]);
+
+  const handleCancelClick = useCallback(() => {
+    const confirmed = window.confirm(
+      `Cancel task “${task.name}"? This removes it from the board.`,
+    );
+    if (!confirmed) {
+      return;
+    }
+    dispatch(cancelTask({ taskId: task.id, status: columnStatus, task }));
+  }, [dispatch, task.id, task.name, columnStatus, task]);
 
   return (
     <div
@@ -55,6 +78,30 @@ export const TaskCard = ({ task, columnStatus }: TaskCardProps) => {
       `}
     >
       <span className="truncate">{task.name}</span>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          handleCancelClick();
+        }}
+        disabled={isCancelling}
+        aria-label={`Cancel ${task.name}`}
+        data-testid={`task-card-cancel-${task.id}`}
+        className={`
+          flex-shrink-0
+          p-1
+          leading-none
+          text-xs
+          text-[var(--ts-color-danger)]
+          hover:bg-[var(--ts-color-danger)]/10
+          rounded
+          transition-colors
+          disabled:opacity-50 disabled:cursor-not-allowed
+          ${isCancelling ? 'animate-pulse' : ''}
+        `}
+      >
+        {isCancelling ? '…' : '×'}
+      </button>
     </div>
   );
 };

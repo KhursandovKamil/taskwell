@@ -34,10 +34,26 @@ export interface MoveState {
   targetStatus: DashboardColumn['status'] | null;
 }
 
+/** In-flight cancel operation used for optimistic removal and rollback. */
+export interface CancelState {
+  cancelLoading: boolean;
+  cancelTaskId: number | null;
+  error: string | null;
+  /** Task as it existed before optimistic removal, for rollback. */
+  rollbackTask: TaskListDTO | null;
+  /** Original index of the task within the source column. */
+  rollbackIndex: number | null;
+  /** Source column status, used to restore the task on rollback. */
+  rollbackSourceStatus: DashboardColumn['status'] | null;
+  /** Column the cancellation was requested for (for error display). */
+  targetStatus: DashboardColumn['status'] | null;
+}
+
 export interface DashboardState {
   columns: Record<DashboardColumn['status'], ColumnTasksState>;
   drag: DragState;
   move: MoveState;
+  cancel: CancelState;
 }
 
 const initialColumnState: ColumnTasksState = {
@@ -65,6 +81,16 @@ const initialMoveState: MoveState = {
   targetStatus: null,
 };
 
+const initialCancelState: CancelState = {
+  cancelLoading: false,
+  cancelTaskId: null,
+  error: null,
+  rollbackTask: null,
+  rollbackIndex: null,
+  rollbackSourceStatus: null,
+  targetStatus: null,
+};
+
 export const initialDashboardState: DashboardState = {
   columns: {
     TODO: { ...initialColumnState },
@@ -73,6 +99,7 @@ export const initialDashboardState: DashboardState = {
   },
   drag: { ...initialDragState },
   move: { ...initialMoveState },
+  cancel: { ...initialCancelState },
 };
 
 /**
@@ -303,6 +330,82 @@ export const dashboardSlice = createSlice({
       state.move.rollbackSourceStatus = null;
       state.move.targetStatus = null;
     },
+    cancelTask: (
+      state,
+      action: PayloadAction<{
+        taskId: number;
+        status: DashboardColumn['status'];
+        task: TaskListDTO;
+      }>,
+    ) => {
+      const { taskId, status, task } = action.payload;
+      const column = state.columns[status];
+      const taskIndex = column.items.findIndex((t) => t.id === taskId);
+      if (taskIndex === -1) {
+        return;
+      }
+
+      // Optimistic remove: the task disappears from the board immediately,
+      // then the PUT confirms the cancellation in the background.
+      state.cancel.cancelLoading = true;
+      state.cancel.cancelTaskId = taskId;
+      state.cancel.error = null;
+      state.cancel.targetStatus = status;
+      state.cancel.rollbackTask = { ...task };
+      state.cancel.rollbackIndex = taskIndex;
+      state.cancel.rollbackSourceStatus = status;
+
+      column.items.splice(taskIndex, 1);
+    },
+    cancelTaskSuccess: (state) => {
+      state.cancel.cancelLoading = false;
+      state.cancel.cancelTaskId = null;
+      state.cancel.error = null;
+      state.cancel.rollbackTask = null;
+      state.cancel.rollbackIndex = null;
+      state.cancel.rollbackSourceStatus = null;
+      state.cancel.targetStatus = null;
+    },
+    cancelTaskFailure: (
+      state,
+      action: PayloadAction<{
+        error: string;
+      }>,
+    ) => {
+      const { error } = action.payload;
+      state.cancel.cancelLoading = false;
+      state.cancel.cancelTaskId = null;
+      state.cancel.error = error;
+
+      const {
+        rollbackTask,
+        rollbackIndex,
+        rollbackSourceStatus,
+      } = state.cancel;
+
+      // Rollback: restore the cancelled task to its column at its original
+      // index so the board reflects the true server state.
+      if (
+        rollbackSourceStatus != null &&
+        rollbackTask &&
+        rollbackIndex != null
+      ) {
+        const sourceColumn = state.columns[rollbackSourceStatus];
+        const alreadyPresent = sourceColumn.items.some(
+          (t) => t.id === rollbackTask.id,
+        );
+        if (!alreadyPresent) {
+          sourceColumn.items.splice(rollbackIndex, 0, {
+            ...rollbackTask,
+            status: rollbackSourceStatus,
+          });
+        }
+      }
+
+      state.cancel.rollbackTask = null;
+      state.cancel.rollbackIndex = null;
+      state.cancel.rollbackSourceStatus = null;
+    },
   },
 });
 
@@ -319,6 +422,9 @@ export const {
   moveTask,
   moveTaskSuccess,
   moveTaskFailure,
+  cancelTask,
+  cancelTaskSuccess,
+  cancelTaskFailure,
 } = dashboardSlice.actions;
 
 export default dashboardSlice.reducer;

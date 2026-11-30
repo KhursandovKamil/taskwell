@@ -11,8 +11,11 @@ import dashboardReducer, {
   moveTask,
   moveTaskSuccess,
   moveTaskFailure,
+  cancelTask,
+  cancelTaskSuccess,
+  cancelTaskFailure,
 } from './dashboardSlice';
-export type { DashboardState } from './dashboardSlice';
+export type { DashboardState, CancelState } from './dashboardSlice';
 export {
   loadColumnTasks,
   loadColumnTasksFailure,
@@ -26,6 +29,9 @@ export {
   moveTask,
   moveTaskSuccess,
   moveTaskFailure,
+  cancelTask,
+  cancelTaskSuccess,
+  cancelTaskFailure,
 };
 
 export const dashboardSlices = {
