@@ -3,7 +3,7 @@ import { setTheme } from '@modules/themes/_slices';
 import { THEMES } from '@modules/themes/_consts';
 import { findTheme } from '@modules/themes/_consts';
 
-function* handleSetTheme(action: ReturnType<typeof setTheme>): Generator<any, void, any> {
+export function* handleSetTheme(action: ReturnType<typeof setTheme>): Generator<any, void, any> {
   const theme = findTheme(action.payload);
   if (!theme) return;
 

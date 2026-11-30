@@ -29,7 +29,7 @@ interface TasksPage {
   totalElements: number;
 }
 
-function* handleLoadColumnTasks(
+export function* handleLoadColumnTasks(
   action: ReturnType<typeof loadColumnTasks>,
 ): Generator<any, void, any> {
   const { status, page, size } = action.payload;
@@ -51,7 +51,7 @@ function* handleLoadColumnTasks(
   }
 }
 
-function* handleLoadColumnTasksNext(
+export function* handleLoadColumnTasksNext(
   action: ReturnType<typeof loadColumnTasksNext>,
 ): Generator<any, void, any> {
   const { status, page, size } = action.payload;
@@ -73,7 +73,7 @@ function* handleLoadColumnTasksNext(
   }
 }
 
-function* handleMoveTask(
+export function* handleMoveTask(
   action: ReturnType<typeof moveTask>,
 ): Generator<any, void, any> {
   const { taskId, targetStatus } = action.payload;
@@ -134,7 +134,7 @@ export function* handleCancelTask(
   }
 }
 
-function* handleOpenTaskView(
+export function* handleOpenTaskView(
   action: ReturnType<typeof openTaskView>,
 ): Generator<any, void, any> {
   const id = action.payload;
@@ -148,7 +148,7 @@ function* handleOpenTaskView(
   }
 }
 
-function* handleOpenTaskEdit(
+export function* handleOpenTaskEdit(
   action: ReturnType<typeof openTaskEdit>,
 ): Generator<any, void, any> {
   const id = action.payload;

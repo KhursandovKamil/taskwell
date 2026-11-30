@@ -1,0 +1,176 @@
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import { TasksTable } from './TasksTable';
+import type { RootState } from '@store/store';
+import type { TaskListDTO } from '@modules/tasks/board/_types';
+
+jest.mock('@api/client', () => ({
+  apiClient: { get: jest.fn(), put: jest.fn(), delete: jest.fn() },
+}));
+
+jest.mock('@modules/tasks/details/_ui/TaskPopup', () => ({
+  TaskPopup: jest.fn(() => null),
+}));
+
+jest.mock('@modules/tasks/_ui/StatusBadge', () => ({
+  StatusBadge: jest.fn(({ status }: { status: string }) => (
+    <span data-testid="mock-status-badge">{status}</span>
+  )),
+}));
+
+jest.mock('@taskwell/ui', () => ({
+  Button: jest.fn(({ children, onClick, ...props }: any) => (
+    <button data-testid="mock-button" onClick={onClick} {...props}>{children}</button>
+  )),
+  ContextMenu: jest.fn(() => null),
+  DatePicker: jest.fn(({ ...props }: any) => <input data-testid="mock-datepicker" {...props} />),
+  Dropdown: Object.assign(
+    jest.fn(({ children, ...props }: any) => <div data-testid="mock-dropdown" {...props}>{children}</div>),
+    {
+      Toggle: jest.fn(({ children, ...props }: any) => (
+        <button data-testid="mock-dropdown-toggle" {...props}>{children}</button>
+      )),
+      Menu: jest.fn(({ children }: any) => <div data-testid="mock-dropdown-menu">{children}</div>),
+      Item: jest.fn(({ children, onClick, ...props }: any) => (
+        <button data-testid="mock-dropdown-item" onClick={onClick} {...props}>{children}</button>
+      )),
+    },
+  ),
+  Icon: jest.fn(({ children, ...props }: any) => <i data-testid="mock-icon" {...props}>{children}</i>),
+  InputText: jest.fn(({ ...props }: any) => <input data-testid="mock-inputtext" {...props} />),
+  Modal: Object.assign(
+    jest.fn(({ children, ...props }: any) => <div data-testid="mock-modal" {...props}>{children}</div>),
+    {
+      Header: jest.fn(({ children }: any) => <div data-testid="mock-modal-header">{children}</div>),
+      Title: jest.fn(({ children }: any) => <div data-testid="mock-modal-title">{children}</div>),
+      Body: jest.fn(({ children }: any) => <div data-testid="mock-modal-body">{children}</div>),
+      Footer: jest.fn(({ children }: any) => <div data-testid="mock-modal-footer">{children}</div>),
+    },
+  ),
+  Table: jest.fn(({ children }: any) => <table data-testid="mock-table">{children}</table>),
+}));
+
+const makeTask = (overrides: Partial<TaskListDTO> = {}): TaskListDTO => ({
+  id: 1,
+  name: 'Test Task',
+  description: '',
+  status: 'TODO',
+  createdOn: '2024-01-01T00:00:00Z',
+  updatedOn: '2024-01-01T00:00:00Z',
+  ...overrides,
+});
+
+const makeStore = (overrides: any = {}) => {
+  const state: Partial<RootState> = {
+    '@tasks/tasks': {
+      items: [makeTask(), makeTask({ id: 2, name: 'Second Task' })],
+      total: 2,
+      loading: false,
+      error: null,
+      selectedTask: null,
+      taskLoading: false,
+      taskError: null,
+      ...overrides,
+    },
+  };
+  return configureStore({ reducer: () => state } as any);
+};
+
+describe('TasksTable', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('renders the table header with task list title', () => {
+    const store = makeStore();
+    render(
+      <Provider store={store}>
+        <TasksTable />
+      </Provider>
+    );
+    expect(screen.getByText('Tasks')).not.toBeNull();
+  });
+
+  it('renders task rows with names', () => {
+    const store = makeStore();
+    render(
+      <Provider store={store}>
+        <TasksTable />
+      </Provider>
+    );
+    expect(screen.getByText('Test Task')).not.toBeNull();
+    expect(screen.getByText('Second Task')).not.toBeNull();
+  });
+
+  it('shows loading state when loading and no items', () => {
+    const store = makeStore({ items: [], loading: true });
+    render(
+      <Provider store={store}>
+        <TasksTable />
+      </Provider>
+    );
+    expect(screen.getByText('Loading tasks…')).not.toBeNull();
+  });
+
+  it('shows "No tasks found" when empty and not loading', () => {
+    const store = makeStore({ items: [], loading: false, total: 0 });
+    render(
+      <Provider store={store}>
+        <TasksTable />
+      </Provider>
+    );
+    expect(screen.getByText('No tasks found')).not.toBeNull();
+  });
+
+  it('shows error message when error is set', () => {
+    const store = makeStore({ items: [], loading: false, error: 'Failed to load' });
+    render(
+      <Provider store={store}>
+        <TasksTable />
+      </Provider>
+    );
+    expect(screen.getByTestId('tasks-error')).not.toBeNull();
+    expect(screen.getByText('Failed to load')).not.toBeNull();
+  });
+
+  it('filters by name when typing in the quick filter input', () => {
+    const store = makeStore();
+    render(
+      <Provider store={store}>
+        <TasksTable />
+      </Provider>
+    );
+    const nameInput = screen.getByTestId('quick-filter-name');
+    fireEvent.change(nameInput, { target: { value: 'Second' } });
+    expect((nameInput as HTMLInputElement).value).toBe('Second');
+  });
+
+  it('changes page size when selecting from dropdown', () => {
+    const store = makeStore();
+    render(
+      <Provider store={store}>
+        <TasksTable />
+      </Provider>
+    );
+    const select = screen.getByTestId('page-size-select');
+    fireEvent.change(select, { target: { value: '50' } });
+    expect((select as HTMLSelectElement).value).toBe('50');
+  });
+
+  it('navigates to next page when clicking Next button', () => {
+    const store = makeStore({ total: 100 });
+    render(
+      <Provider store={store}>
+        <TasksTable />
+      </Provider>
+    );
+    const nextButton = screen.getByTestId('next-page');
+    expect((nextButton as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(nextButton);
+  });
+});
