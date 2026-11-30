@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Modal } from '@taskwell/ui';
 import {
@@ -32,10 +32,35 @@ export const TaskCard = ({
 }: TaskCardProps) => {
   const dispatch = useDispatch();
   const cardRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   // Popover state: whether it is open and where to anchor it (fixed
   // positioned so it is never clipped by the column's scroll container).
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [anchor, setAnchor] = useState<React.CSSProperties | undefined>(undefined);
+
+  // Close the popover when clicking outside of it. Clicks inside the popover
+  // must not toggle the card, so the popover div stops propagation — see its
+  // onClick handler.
+  useEffect(() => {
+    if (!popoverOpen) {
+      return;
+    }
+    const onMouseDown = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (
+        target &&
+        popoverRef.current != null &&
+        !popoverRef.current.contains(target)
+      ) {
+        setPopoverOpen(false);
+        setAnchor(undefined);
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown);
+    };
+  }, [popoverOpen]);
 
   // Derived from Redux so the dragged visual feedback can never desync from
   // the global `draggingTaskId` tracked by the drag slice.
@@ -138,6 +163,11 @@ export const TaskCard = ({
     dispatch(cancelTask({ taskId: task.id, status: columnStatus, task }));
   }, [dispatch, task.id, columnStatus, task]);
 
+  const handleClosePopover = useCallback(() => {
+    setPopoverOpen(false);
+    setAnchor(undefined);
+  }, []);
+
   const handleView = useCallback(() => {
     setPopoverOpen(false);
     setAnchor(undefined);
@@ -204,7 +234,14 @@ export const TaskCard = ({
           Shown on click only; positioned on the right (middle of card),
           or on the left for the DONE column. */}
       <div
+        ref={popoverRef}
         data-testid={`task-popover-${task.id}`}
+        onClick={(e) => {
+          // Keep clicks inside the popover (title, description, checklist)
+          // from bubbling up to the card's toggle handler, which would
+          // otherwise close the popover.
+          e.stopPropagation();
+        }}
         className={`
           fixed z-50 flex flex-col gap-1
           rounded-md
@@ -222,11 +259,20 @@ export const TaskCard = ({
       >
         {taskData ? (
           <>
-            <div className="flex justify-between items-start gap-2">
-              <h3 className="text-sm font-semibold text-[var(--ts-color-text)] break-words leading-snug">
+            <div className="flex items-start gap-2">
+              <h3 className="flex-1 min-w-0 text-sm font-semibold text-[var(--ts-color-text)] break-words leading-snug">
                 {taskData.name}
               </h3>
               <StatusBadge status={taskData.status} />
+              <button
+                type="button"
+                onClick={handleClosePopover}
+                aria-label="Close task details"
+                data-testid={`task-card-close-${task.id}`}
+                className="flex-shrink-0 p-1 leading-none text-[var(--ts-color-text-muted)] hover:text-[var(--ts-color-danger)] rounded hover:bg-[var(--ts-color-danger)]/10 transition-colors"
+              >
+                ×
+              </button>
             </div>
             {taskData.description ? (
               <p className="mt-1 text-sm text-[var(--ts-color-text-muted)] leading-relaxed break-words">
