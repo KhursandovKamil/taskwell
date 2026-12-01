@@ -94,6 +94,7 @@
                 <module>common</module>
                 <module>apigateway</module>
                 <module>task-service</module>
+                <module>notification-service</module>
             </modules>
             <build>
                 <defaultGoal>clean install</defaultGoal>
@@ -113,6 +114,16 @@
             <modules>
                 <module>common</module>
                 <module>task-service</module>
+            </modules>
+            <build>
+                <defaultGoal>clean spring-boot:run</defaultGoal>
+            </build>
+        </profile>
+        <profile>
+            <id>notification-service</id>
+            <modules>
+                <module>common</module>
+                <module>notification-service</module>
             </modules>
             <build>
                 <defaultGoal>clean spring-boot:run</defaultGoal>

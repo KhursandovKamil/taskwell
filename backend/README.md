@@ -9,6 +9,7 @@ Multi-module Spring Boot backend built with Maven.
 | `common` | Shared `BaseEntity` + `GlobalExceptionHandler` | — |
 | `task-service` | Task CRUD service, Spring Boot + JPA + PostgreSQL | `8081` |
 | `apigateway` | Spring Cloud Gateway, routes `/api/tasks` → task-service | `8080` |
+| `notification-service` | Notification service: REST API, Kafka consumer, owns `notifications_db` | `8082` |
 
 ## Build & run profiles (`mvn -P`)
 
@@ -21,6 +22,7 @@ Each service profile builds its required modules and starts the app on its port:
 | `-P all` | all modules | — (build only) | — |
 | `-P task-service` | `common` + `task-service` | `task-service` | `8081` |
 | `-P apigateway` | `apigateway` | `apigateway` | `8080` |
+| `-P notification-service` | `common` + `notification-service` | `notification-service` | `8082` |
 
 ### Examples
 

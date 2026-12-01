@@ -1,0 +1,35 @@
+package com.taskwell.notification.consumer;
+
+import static org.mockito.Mockito.verify;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.taskwell.notification.dto.NotificationEvent;
+import com.taskwell.notification.service.NotificationService;
+
+@ExtendWith(MockitoExtension.class)
+class NotificationKafkaConsumerTest {
+
+    @Mock
+    private NotificationService notificationService;
+
+    private NotificationKafkaConsumer consumer;
+
+    @BeforeEach
+    void setUp() {
+        consumer = new NotificationKafkaConsumer(notificationService);
+    }
+
+    @Test
+    void consumeShouldDelegateToNotificationService() {
+        NotificationEvent event = new NotificationEvent("task", 10L, "Task created", "created", "/tasks/10");
+
+        consumer.consume(event);
+
+        verify(notificationService).createFromEvent(event);
+    }
+}

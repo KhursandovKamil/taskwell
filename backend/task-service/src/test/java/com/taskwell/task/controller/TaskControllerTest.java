@@ -13,9 +13,14 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -24,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.taskwell.task.TaskServiceApplication;
 import com.taskwell.task.entity.ChecklistItem;
 import com.taskwell.task.entity.Task;
+import com.taskwell.task.kafka.TaskEventProducer;
 import com.taskwell.task.repository.ChecklistItemRepository;
 import com.taskwell.task.repository.TaskRepository;
 import com.taskwell.task.test.MigrationUtil;
@@ -36,6 +42,7 @@ import com.taskwell.taskservice.audit.AuditLogRepository;
 @SpringBootTest(classes = TaskServiceApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
+@Import(TaskControllerTest.TestConfig.class)
 @Transactional
 class TaskControllerTest {
 
@@ -373,5 +380,14 @@ class TaskControllerTest {
 
         mockMvc.perform(delete("/api/tasks/{id}", taskId))
                 .andExpect(status().isNotFound());
+    }
+
+    @TestConfiguration
+    static class TestConfig {
+        @Bean
+        @Primary
+        public TaskEventProducer taskEventProducer() {
+            return Mockito.mock(TaskEventProducer.class);
+        }
     }
 }

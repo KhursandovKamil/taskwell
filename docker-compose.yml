@@ -1,10 +1,13 @@
 # Taskwell — full stack (frontend + backend) in one Compose file.
 #
 # Services:
-#   postgres-task-service  PostgreSQL 16 for task-service (port 5432)
-#   task-service           Java/Spring Boot task service (port 8081)
-#   apigateway             Spring Cloud Gateway routing /api/tasks** (port 8080)
-#   frontend               React SPA served by nginx (port 3000)
+#   postgres-task-service      PostgreSQL 16 for task-service (port 5432)
+#   task-service               Java/Spring Boot task service (port 8081)
+#   apigateway                 Spring Cloud Gateway routing /api/tasks** (port 8080)
+#   kafka                      Kafka broker (port 9092)
+#   postgres-notification-service  PostgreSQL 16 for notification-service (port 5433)
+#   notification-service       Java/Spring Boot notification service (port 8082)
+#   frontend                   React SPA served by nginx (port 3000)
 #
 # Usage:
 #   docker compose up --build
@@ -64,6 +67,68 @@ services:
     networks:
       - taskwell
 
+  kafka:
+    image: bitnami/kafka:3.9
+    container_name: kafka
+    environment:
+      - KAFKA_CFG_NODE_ID=0
+      - KAFKA_CFG_PROCESS_ROLES=controller,broker
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
+      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      - KAFKA_CFG_CONTROLLER_QUORUM_VOTERS=0@kafka:9093
+      - KAFKA_CFG_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_CFG_INTER_BROKER_LISTENER_NAME=PLAINTEXT
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka_data:/bitnami/kafka
+    networks:
+      - taskwell
+    healthcheck:
+      test: ["CMD", "kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  postgres-notification-service:
+    image: postgres:16-alpine
+    container_name: postgres-notification-service
+    environment:
+      POSTGRES_DB: notifications_db
+      POSTGRES_USER: taskwell
+      POSTGRES_PASSWORD: taskwell
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_notification_service_data:/var/lib/postgresql/data
+    networks:
+      - taskwell
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskwell -d notifications_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  notification-service:
+    build:
+      context: backend
+      dockerfile: notification-service/Dockerfile
+    container_name: notification-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-notification-service:5432/notifications_db
+      SPRING_DATASOURCE_USERNAME: taskwell
+      SPRING_DATASOURCE_PASSWORD: taskwell
+      SPRING_KAFKA_CONSUMER_BOOTSTRAP-SERVERS: kafka:9092
+    depends_on:
+      postgres-notification-service:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - taskwell
+
   frontend:
     build:
       context: frontend
@@ -84,3 +149,5 @@ networks:
 
 volumes:
   postgres_task_service_data:
+  postgres_notification_service_data:
+  kafka_data:
