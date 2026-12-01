@@ -12,7 +12,14 @@ const MAX_RECONNECT_MS = 30000;
 const MAX_RECONNECT_ATTEMPTS = 10;
 
 function getNotificationsWSUrl(): string {
-  return typeof __WS_BASE_URL !== 'undefined' ? __WS_BASE_URL : 'ws://localhost:8080';
+  if (typeof __WS_BASE_URL !== 'undefined') {
+    return __WS_BASE_URL;
+  }
+  if (typeof window !== 'undefined' && window.location) {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${protocol}//${window.location.host}`;
+  }
+  return 'ws://localhost:8080';
 }
 
 function createNotificationsWSChannel(url: string) {
@@ -31,10 +38,10 @@ function createNotificationsWSChannel(url: string) {
       }
     };
     socket.onerror = () => {
-      emit({ error: new Error('WebSocket error') });
+      emit({ error: new Error(`WebSocket error connecting to ${url}`) });
     };
-    socket.onclose = () => {
-      emit({ type: WS_CLOSE });
+    socket.onclose = (event: CloseEvent) => {
+      emit({ type: WS_CLOSE, code: event.code, reason: event.reason });
     };
     return () => {
       socket.close();
@@ -81,9 +88,10 @@ export function* watchNotificationsWS(): Generator<any, void, any> {
           break;
         }
         if (message && typeof message === 'object' && message.type === WS_CLOSE) {
+          const { code, reason } = message;
           failCount += 1;
           if (failCount >= MAX_RECONNECT_ATTEMPTS) {
-            yield put(wsError('WebSocket connection failed: stopping reconnection.'));
+            yield put(wsError(`WebSocket connection failed (code ${code}): ${reason} Stopping reconnection.`));
             return;
           }
           shouldReconnect = true;

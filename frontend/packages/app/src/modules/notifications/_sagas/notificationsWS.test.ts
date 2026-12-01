@@ -31,8 +31,8 @@ class MockWebSocket {
     this.onerror?.(new Event('error') as unknown as Event);
   }
 
-  closeSocket() {
-    this.onclose?.(new CloseEvent('close') as unknown as CloseEvent);
+  closeSocket(code = 0, reason = '') {
+    this.onclose?.(new CloseEvent('close', { code, reason }) as unknown as CloseEvent);
   }
 }
 
@@ -44,6 +44,12 @@ beforeEach(() => {
   socket = null;
   dispatched.length = 0;
   mockedDelay.mockClear();
+  delete (globalThis as any).__WS_BASE_URL;
+  Object.defineProperty(window, 'location', {
+    writable: true,
+    configurable: true,
+    value: { protocol: 'http:', host: 'localhost:8080' },
+  });
   (globalThis as any).WebSocket = function (url: string) {
     socket = new MockWebSocket(url);
     return socket;
@@ -209,6 +215,68 @@ describe('notifications WebSocket saga', () => {
     );
 
     expect(socket).toBe(lastSocket);
+    task.cancel();
+    task = null;
+  });
+
+  it('connects to wss when served over https', async () => {
+    Object.defineProperty(window, 'location', {
+      writable: true,
+      configurable: true,
+      value: { protocol: 'https:', host: 'example.com' },
+    });
+
+    task = runSaga({ dispatch, getState: () => ({}) }, watchNotificationsWS);
+    await Promise.resolve();
+    expect(socket).not.toBeNull();
+    expect(socket!.url).toBe('wss://example.com/api/notifications/ws');
+    socket!.closeSocket();
+    await Promise.resolve();
+  });
+
+  it('uses __WS_BASE_URL global override instead of window.location', async () => {
+    (globalThis as any).__WS_BASE_URL = 'ws://custom-host:9090';
+
+    task = runSaga({ dispatch, getState: () => ({}) }, watchNotificationsWS);
+    await Promise.resolve();
+    expect(socket).not.toBeNull();
+    expect(socket!.url).toBe('ws://custom-host:9090/api/notifications/ws');
+    socket!.closeSocket();
+    await Promise.resolve();
+  });
+
+  it('surfaces close code and reason in the final wsError after max attempts', async () => {
+    task = runSaga({ dispatch, getState: () => ({}) }, watchNotificationsWS);
+    await Promise.resolve();
+
+    for (let i = 1; i <= 10; i++) {
+      const previous = socket;
+      socket!.closeSocket(1006, 'abnormal closure');
+      if (i < 10) {
+        await waitFor(() => expect(socket).not.toBe(previous));
+      }
+    }
+
+    const lastSocket = socket;
+    await waitFor(() =>
+      expect(dispatched).toContainEqual(
+        wsError(
+          'WebSocket connection failed (code 1006): abnormal closure Stopping reconnection.',
+        ),
+      ),
+    );
+
+    expect(socket).toBe(lastSocket);
+    expect(dispatched).toContainEqual(
+      expect.objectContaining({
+        payload: expect.stringContaining('1006'),
+      }),
+    );
+    expect(dispatched).toContainEqual(
+      expect.objectContaining({
+        payload: expect.stringContaining('abnormal closure'),
+      }),
+    );
     task.cancel();
     task = null;
   });

@@ -4,6 +4,15 @@ const { DefinePlugin } = require('@rspack/core');
 
 const APP_ROOT = __dirname; // packages/app
 
+const define = {
+  'import.meta.env.BASE_API_URL': JSON.stringify(
+    process.env.BASE_API_URL ?? 'http://localhost:8080',
+  ),
+};
+if (process.env.WS_BASE_URL) {
+  define['__WS_BASE_URL'] = JSON.stringify(process.env.WS_BASE_URL);
+}
+
 module.exports = {
   context: APP_ROOT,
   entry: './src/index.tsx',
@@ -94,16 +103,7 @@ module.exports = {
       filename: 'index.html',
       inject: 'body',
     }),
-    // Expose import.meta.env.BASE_API_URL so src/api/client.ts (which reads it
-    // with a fallback of http://localhost:8080) resolves at build time.
-    new DefinePlugin({
-      'import.meta.env.BASE_API_URL': JSON.stringify(
-        process.env.BASE_API_URL ?? 'http://localhost:8080',
-      ),
-      '__WS_BASE_URL': JSON.stringify(
-        process.env.WS_BASE_URL ?? 'ws://localhost:8080',
-      ),
-    }),
+    new DefinePlugin(define),
   ],
   devServer: {
     host: '0.0.0.0',
