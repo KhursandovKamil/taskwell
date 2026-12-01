@@ -100,6 +100,9 @@ module.exports = {
       'import.meta.env.BASE_API_URL': JSON.stringify(
         process.env.BASE_API_URL ?? 'http://localhost:8080',
       ),
+      '__WS_BASE_URL': JSON.stringify(
+        process.env.WS_BASE_URL ?? 'ws://localhost:8080',
+      ),
     }),
   ],
   devServer: {

@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 import { dashboardSlices } from '@modules/tasks/board/_slices';
+import { notificationsSlices } from '@modules/notifications/_slices';
 import { tasksSlices } from '@modules/tasks/_slices';
 import { themesSlices } from '@modules/themes/_slices';
 import { rootSaga } from '@sagas/rootSaga';
@@ -12,6 +13,7 @@ export const store = configureStore({
     ...dashboardSlices,
     ...tasksSlices,
     ...themesSlices,
+    ...notificationsSlices,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({ thunk: false, serializableCheck: false }).concat(sagaMiddleware),
