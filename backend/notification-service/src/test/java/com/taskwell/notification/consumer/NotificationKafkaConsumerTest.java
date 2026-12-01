@@ -1,5 +1,7 @@
 package com.taskwell.notification.consumer;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -10,6 +12,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.taskwell.notification.dto.NotificationEvent;
 import com.taskwell.notification.service.NotificationService;
+import com.taskwell.task.kafka.TaskNotificationEvent;
 
 @ExtendWith(MockitoExtension.class)
 class NotificationKafkaConsumerTest {
@@ -25,11 +28,18 @@ class NotificationKafkaConsumerTest {
     }
 
     @Test
-    void consumeShouldDelegateToNotificationService() {
-        NotificationEvent event = new NotificationEvent("task", 10L, "Task created", "created", "/tasks/10");
+    void consumeShouldMapTaskEventAndDelegateToNotificationService() {
+        TaskNotificationEvent event = new TaskNotificationEvent("task", 10L, "Task created", "created", "/tasks/10");
 
         consumer.consume(event);
 
-        verify(notificationService).createFromEvent(event);
+        verify(notificationService).createFromEvent(new NotificationEvent("task", 10L, "Task created", "created", "/tasks/10"));
+    }
+
+    @Test
+    void consumeShouldSkipNullEventWithoutCallingService() {
+        consumer.consume(null);
+
+        verify(notificationService, never()).createFromEvent(any());
     }
 }

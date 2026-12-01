@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import com.taskwell.notification.dto.NotificationEvent;
 import com.taskwell.notification.service.NotificationService;
+import com.taskwell.task.kafka.TaskNotificationEvent;
 
 @Component
 public class NotificationKafkaConsumer {
@@ -22,8 +23,14 @@ public class NotificationKafkaConsumer {
     }
 
     @KafkaListener(topics = TOPIC)
-    public void consume(NotificationEvent event) {
+    public void consume(TaskNotificationEvent event) {
+        if (event == null) {
+            log.warn("Received null notification event from topic {}; skipping", TOPIC);
+            return;
+        }
         log.info("Consumed notification event from topic {}: {}", TOPIC, event);
-        notificationService.createFromEvent(event);
+        NotificationEvent notificationEvent = new NotificationEvent(
+                event.entityType(), event.entityId(), event.title(), event.message(), event.url());
+        notificationService.createFromEvent(notificationEvent);
     }
 }
