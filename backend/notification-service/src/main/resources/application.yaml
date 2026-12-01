@@ -14,8 +14,8 @@ spring:
       bootstrap-servers: localhost:9092
       group-id: notification-service
       auto-offset-reset: earliest
-      key-deserializer: org.springframework.kafka.common.serialization.ErrorHandlingDeserializer
-      value-deserializer: org.springframework.kafka.common.serialization.ErrorHandlingDeserializer
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
         spring:
           deserializer:
