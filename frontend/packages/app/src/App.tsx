@@ -3,6 +3,7 @@ import { useDispatch } from 'react-redux';
 import { PageLayout } from '@taskwell/ui';
 import { AppHeader } from '@ui/AppHeader';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
+import { ToastStack } from '@modules/notifications/_ui';
 import { loadColumnTasks } from '@modules/tasks/board/_slices';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 import { Router } from '@/app/Router';
@@ -29,6 +30,8 @@ export const App = () => {
           dispatch(loadColumnTasks({ status: TaskStatus.TODO, page: 1, size: DEFAULT_PAGE_SIZE }))
         }
       />
+
+      <ToastStack />
 
       <Router />
     </PageLayout>
