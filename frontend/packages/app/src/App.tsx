@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { Routes, Route } from 'react-router-dom';
 import { PageLayout } from '@taskwell/ui';
 import { AppHeader } from '@ui/AppHeader';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { ToastStack } from '@modules/notifications/_ui';
+import { DashboardBoard } from '@modules/tasks/board';
+import { TasksTable } from '@modules/tasks/table/TasksTable';
+import { NotificationsListPage } from '@modules/notifications/_ui';
 import { loadColumnTasks } from '@modules/tasks/board/_slices';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 import { Router } from '@/app/Router';
@@ -14,27 +18,33 @@ export const App = () => {
   const dispatch = useDispatch();
 
   return (
-    <PageLayout
-      header={
-        <AppHeader
-          isOpen={createTaskOpen}
-          onToggle={() => setCreateTaskOpen((open) => !open)}
-        />
-      }
-    >
-      <TaskPopup
-        open={createTaskOpen}
-        onClose={() => setCreateTaskOpen(false)}
-        mode="create"
-        onRefetch={() =>
-          dispatch(loadColumnTasks({ status: TaskStatus.TODO, page: 1, size: DEFAULT_PAGE_SIZE }))
+    <Router>
+      <PageLayout
+        header={
+          <AppHeader
+            isOpen={createTaskOpen}
+            onToggle={() => setCreateTaskOpen((open) => !open)}
+          />
         }
-      />
+      >
+        <TaskPopup
+          open={createTaskOpen}
+          onClose={() => setCreateTaskOpen(false)}
+          mode="create"
+          onRefetch={() =>
+            dispatch(loadColumnTasks({ status: TaskStatus.TODO, page: 1, size: DEFAULT_PAGE_SIZE }))
+          }
+        />
 
-      <ToastStack />
+        <ToastStack />
 
-      <Router />
-    </PageLayout>
+        <Routes>
+          <Route path="/" element={<DashboardBoard />} />
+          <Route path="/tasks" element={<TasksTable />} />
+          <Route path="/notifications" element={<NotificationsListPage />} />
+        </Routes>
+      </PageLayout>
+    </Router>
   );
 };
 

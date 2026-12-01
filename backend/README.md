@@ -46,12 +46,12 @@ mvn -P task-service package -DskipTests
 
 ### 1. Start PostgreSQL
 
-task-service connects to `jdbc:postgresql://localhost:5432/taskwell` as `taskwell`/`taskwell`.
+task-service connects to `jdbc:postgresql://localhost:5432`.
 
 If you have Postgres installed locally:
 
 ```bash
-createdb taskwell
+createdb tasks_db
 psql -U postgres -c "CREATE USER taskwell WITH PASSWORD 'taskwell';"
 psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE taskwell TO taskwell;"
 ```
@@ -60,11 +60,10 @@ Or run just the database with Docker:
 
 ```bash
 docker run --name taskwell \
-  -e POSTGRES_DB=taskwell \
   -e POSTGRES_USER=taskwell \
   -e POSTGRES_PASSWORD=taskwell \
   -p 5432:5432 \
-  -v postgres_task_service_data:/var/lib/postgresql/data \
+  -v postgres_taskwell_service_data:/var/lib/postgresql/data \
   -d postgres:16-alpine
 ```
 
@@ -80,9 +79,25 @@ mvn -P task-service
 mvn -P apigateway
 ```
 
+### 4. Run notification-service (port 8082)
+
+Requires a `notifications_db` Postgres database and Kafka at `localhost:9092`.
+
+```bash
+# Start Postgres for notifications (port 5432)
+createdb notifications_db
+psql -U postgres -c "CREATE USER taskwell WITH PASSWORD 'taskwell';"
+psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE notifications_db TO taskwell;"
+
+mvn -P notification-service
+```
+
+For API details see `notification-service/README.md`.
+
 ### Verify
 
 ```bash
-curl http://localhost:8081/tasks          # task-service directly
 curl http://localhost:8080/api/tasks        # via the gateway
+curl http://localhost:8081/tasks          # task-service directly
+curl http://localhost:8082/notifications    # notification-service
 ```

@@ -13,7 +13,7 @@
 
     <artifactId>task-service</artifactId>
     <name>task-service</name>
-    <description>Task service - minimal Spring Boot application listening on port 8081</description>
+    <description />
 
     <properties>
         <spring-boot.run.skip>false</spring-boot.run.skip>
@@ -52,10 +52,6 @@
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
         </dependency>
 
         <dependency>

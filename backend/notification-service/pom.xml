@@ -13,7 +13,7 @@
 
     <artifactId>notification-service</artifactId>
     <name>notification-service</name>
-    <description>Notification service - owns notifications_db, exposes REST API, consumes Kafka notifications topic</description>
+    <description />
 
     <properties>
         <spring-boot.run.skip>false</spring-boot.run.skip>
@@ -44,10 +44,6 @@
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
         </dependency>
         <dependency>
             <groupId>org.mapstruct</groupId>

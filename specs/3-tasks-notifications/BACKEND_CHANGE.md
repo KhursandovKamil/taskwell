@@ -19,7 +19,7 @@ Kafka broker (port 9092)
 
 notification-service (port 8082)
   ├─ consumes Kafka `notifications` topic
-  ├─ persists notifications to `notifications_db` (PostgreSQL 5433)
+  ├─ persists notifications to `notifications_db` (PostgreSQL 5432)
   ├─ exposes REST API at `/api/notifications`
   └─ pushes new notifications via WebSocket (through apigateway, port 8080)
 
@@ -129,7 +129,7 @@ These constants are shared between tasks and notifications modules — define on
 | task-service | 8081 | Task CRUD; publishes Kafka events |
 | notification-service | 8082 | Notification REST API, Kafka consumer, DB |
 | PostgreSQL (taskwell) | 5432 | task-service database |
-| PostgreSQL (notifications_db) | 5433 | notification-service database |
+| PostgreSQL (notifications_db) | 5432 | notification-service database |
 | Kafka | 9092 | Event bus between task-service and notification-service |
 
 ---

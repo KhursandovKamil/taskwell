@@ -1,11 +1,15 @@
 import { eventChannel, END } from 'redux-saga';
-import { call, put, take } from 'redux-saga/effects';
+import { call, delay, put, take } from 'redux-saga/effects';
 import { addNotification, wsError } from '@modules/notifications/_slices';
 import type { NotificationDTO } from '@modules/notifications/_types';
 
 declare const __WS_BASE_URL: string | undefined;
 
 const WS_PATH = '/api/notifications/ws';
+const WS_CLOSE = 'WS_CLOSE';
+const RECONNECT_BASE_MS = 1000;
+const MAX_RECONNECT_MS = 30000;
+const MAX_RECONNECT_ATTEMPTS = 10;
 
 function getNotificationsWSUrl(): string {
   return typeof __WS_BASE_URL !== 'undefined' ? __WS_BASE_URL : 'ws://localhost:8080';
@@ -30,7 +34,7 @@ function createNotificationsWSChannel(url: string) {
       emit({ error: new Error('WebSocket error') });
     };
     socket.onclose = () => {
-      emit(END);
+      emit({ type: WS_CLOSE });
     };
     return () => {
       socket.close();
@@ -40,20 +44,67 @@ function createNotificationsWSChannel(url: string) {
 
 export function* watchNotificationsWS(): Generator<any, void, any> {
   const url = getNotificationsWSUrl() + WS_PATH;
-  const channel = yield call(createNotificationsWSChannel, url);
-  try {
-    while (true) {
-      const message = yield take(channel);
-      if (message === END) {
+
+  if (typeof WebSocket === 'undefined') {
+    return;
+  }
+
+  let backoffMs = RECONNECT_BASE_MS;
+  let failCount = 0;
+  while (true) {
+    let channel;
+    try {
+      channel = yield call(createNotificationsWSChannel, url);
+    } catch {
+      yield put(wsError('WebSocket connection error.'));
+      failCount += 1;
+      if (failCount >= MAX_RECONNECT_ATTEMPTS) {
         return;
       }
-      if (message && typeof message === 'object' && 'error' in message) {
-        yield put(wsError('WebSocket connection error.'));
-        continue;
-      }
-      yield put(addNotification(message));
+      yield delay(backoffMs);
+      backoffMs = Math.min(backoffMs * 2, MAX_RECONNECT_MS);
+      continue;
     }
-  } finally {
-    yield call([channel, channel.close]);
+
+    let shouldReconnect = false;
+    try {
+      while (true) {
+        const message = yield take(channel);
+        if (message && typeof message === 'object' && 'error' in message) {
+          yield put(wsError('WebSocket connection error.'));
+          failCount += 1;
+          if (failCount >= MAX_RECONNECT_ATTEMPTS) {
+            yield put(wsError('WebSocket connection failed: stopping reconnection.'));
+            return;
+          }
+          shouldReconnect = true;
+          break;
+        }
+        if (message && typeof message === 'object' && message.type === WS_CLOSE) {
+          failCount += 1;
+          if (failCount >= MAX_RECONNECT_ATTEMPTS) {
+            yield put(wsError('WebSocket connection failed: stopping reconnection.'));
+            return;
+          }
+          shouldReconnect = true;
+          break;
+        }
+        failCount = 0;
+        yield put(addNotification(message));
+      }
+    } finally {
+      yield call([channel, channel.close]);
+    }
+
+    if (!shouldReconnect) {
+      failCount += 1;
+      if (failCount >= MAX_RECONNECT_ATTEMPTS) {
+        yield put(wsError('WebSocket connection failed: stopping reconnection.'));
+        return;
+      }
+    }
+
+    yield delay(backoffMs);
+    backoffMs = Math.min(backoffMs * 2, MAX_RECONNECT_MS);
   }
 }

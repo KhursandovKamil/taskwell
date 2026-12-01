@@ -2,19 +2,18 @@ spring:
   application:
     name: task-service
   datasource:
-    url: jdbc:postgresql://localhost:5432/taskwell
+    url: jdbc:postgresql://localhost:5432/tasks_db
     username: taskwell
     password: taskwell
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
-server:
-  port: 8081
-
-spring:
   kafka:
     producer:
       bootstrap-servers: localhost:9092
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serialization.JsonSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+
+server:
+  port: 8081

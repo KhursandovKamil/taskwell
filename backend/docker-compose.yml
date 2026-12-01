@@ -1,39 +1,44 @@
 services:
-  postgres-task-service:
+  postgres-taskwell-service:
     image: postgres:16-alpine
-    container_name: postgres-task-service
+    container_name: postgresql-taskwell-service
     environment:
-      POSTGRES_DB: taskwell
       POSTGRES_USER: taskwell
       POSTGRES_PASSWORD: taskwell
     ports:
       - "5432:5432"
     volumes:
-      - postgres_task_service_data:/var/lib/postgresql/data
+      - postgres_taskwell_service_data:/var/lib/postgresql/data
     networks:
       - taskwell
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U taskwell -d taskwell"]
+      test: ["CMD-SHELL", "pg_isready -U taskwell -d tasks_db"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  task-service:
-    build:
-      context: .
-      dockerfile: task-service/Dockerfile
-    container_name: task-service
-    ports:
-      - "8081:8081"
+  kafka:
+    image: apache/kafka:4.4.0
+    container_name: kafka
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-task-service:5432/taskwell
-      SPRING_DATASOURCE_USERNAME: taskwell
-      SPRING_DATASOURCE_PASSWORD: taskwell
-    depends_on:
-      postgres-task-service:
-        condition: service_healthy
+      - KAFKA_CFG_NODE_ID=0
+      - KAFKA_CFG_PROCESS_ROLES=controller,broker
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
+      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      - KAFKA_CFG_CONTROLLER_QUORUM_VOTERS=0@kafka:9093
+      - KAFKA_CFG_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_CFG_INTER_BROKER_LISTENER_NAME=PLAINTEXT
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka_data:/bitnami/kafka
     networks:
       - taskwell
+    healthcheck:
+      test: ["CMD", "kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   apigateway:
     build:
@@ -47,9 +52,47 @@ services:
     networks:
       - taskwell
 
+  task-service:
+    build:
+      context: .
+      dockerfile: task-service/Dockerfile
+    container_name: task-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-taskwell-service:5432/tasks_db
+      SPRING_DATASOURCE_USERNAME: taskwell
+      SPRING_DATASOURCE_PASSWORD: taskwell
+    depends_on:
+      postgres-taskwell-service:
+        condition: service_healthy
+    networks:
+      - taskwell
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    container_name: notification-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-taskwell-service:5432/notifications_db
+      SPRING_DATASOURCE_USERNAME: taskwell
+      SPRING_DATASOURCE_PASSWORD: taskwell
+      SPRING_KAFKA_CONSUMER_BOOTSTRAP-SERVERS: kafka:9092
+    depends_on:
+      postgres-taskwell-service:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - taskwell
+
 networks:
   taskwell:
     driver: bridge
 
 volumes:
-  postgres_task_service_data:
+  postgres_taskwell_service_data:
+  kafka_data:
