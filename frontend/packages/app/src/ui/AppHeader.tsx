@@ -1,5 +1,6 @@
 import { Icon, Button } from '@taskwell/ui';
 import { ThemeSwitcher } from './ThemeSwitcher';
+import { BellButton } from '@modules/notifications/_ui';
 
 export interface AppHeaderProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export const AppHeader = ({ isOpen, onToggle }: AppHeaderProps) => {
       </div>
       <div className="flex items-center gap-2">
         <ThemeSwitcher />
+        <BellButton />
         <Button variant="primary" onClick={onToggle} aria-expanded={isOpen}>
           + Create task
         </Button>
