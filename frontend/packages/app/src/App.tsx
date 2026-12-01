@@ -4,7 +4,7 @@ import { PageLayout } from '@taskwell/ui';
 import { AppHeader } from '@ui/AppHeader';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { loadColumnTasks } from '@modules/tasks/board/_slices';
-import { PAGE_SIZE } from '@modules/tasks/board/_consts';
+import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 import { Router } from '@/app/Router';
 import { TaskStatus } from '@modules/tasks/_types';
 
@@ -26,7 +26,7 @@ export const App = () => {
         onClose={() => setCreateTaskOpen(false)}
         mode="create"
         onRefetch={() =>
-          dispatch(loadColumnTasks({ status: TaskStatus.TODO, page: 1, size: PAGE_SIZE }))
+          dispatch(loadColumnTasks({ status: TaskStatus.TODO, page: 1, size: DEFAULT_PAGE_SIZE }))
         }
       />
 

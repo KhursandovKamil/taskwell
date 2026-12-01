@@ -12,6 +12,7 @@ import type { TaskDTO, TaskListDTO } from '@modules/tasks/_types';
 import type { TasksQueryParams } from '@modules/tasks/_slices';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@consts/pagination';
 
 type SortField = 'name' | 'createdOn' | 'updatedOn' | 'status';
 type SortDir = 'asc' | 'desc';
@@ -22,8 +23,6 @@ interface TableFilters {
   createdOn: string;
 }
 
-const DEFAULT_SIZE = 20;
-const PAGE_SIZES: readonly number[] = [10, 20, 50, 100];
 const STORAGE_KEY = 'taskwell:table-filters';
 const VALID_SORT_FIELDS: readonly SortField[] = ['name', 'createdOn', 'updatedOn', 'status'];
 const VALID_STATUSES: readonly TableFilters['status'][] = [
@@ -51,8 +50,8 @@ function readUrlParams(): {
   let page = Number(params.get('page') ?? '1');
   if (!Number.isFinite(page) || page < 1) page = 1;
 
-  let size = Number(params.get('size') ?? String(DEFAULT_SIZE));
-  if (!PAGE_SIZES.includes(size as typeof PAGE_SIZES[number])) size = DEFAULT_SIZE;
+  let size = Number(params.get('size') ?? String(DEFAULT_PAGE_SIZE));
+  if (!PAGE_SIZE_OPTIONS.includes(size)) size = DEFAULT_PAGE_SIZE;
 
   let sortField: SortField | null = null;
   let sortDir: SortDir = 'asc';
@@ -112,7 +111,7 @@ function buildQueryParams(
 function syncUrl(page: number, size: number, sortField: SortField | null, sortDir: SortDir) {
   const searchParams = new URLSearchParams();
   if (page !== 1) searchParams.set('page', String(page));
-  if (size !== DEFAULT_SIZE) searchParams.set('size', String(size));
+  if (size !== DEFAULT_PAGE_SIZE) searchParams.set('size', String(size));
   if (sortField) searchParams.set('sort', `${sortField},${sortDir}`);
   const query = searchParams.toString();
   window.history.replaceState(
@@ -401,7 +400,7 @@ export const TasksTable = () => {
   const handleSizeChange = useCallback(
     (event: React.ChangeEvent<HTMLSelectElement>) => {
       const nextSize = Number(event.target.value);
-      if (PAGE_SIZES.includes(nextSize as typeof PAGE_SIZES[number])) {
+      if (PAGE_SIZE_OPTIONS.includes(nextSize)) {
         setSize(nextSize);
         setPage(1);
       }
@@ -735,7 +734,7 @@ export const TasksTable = () => {
             onChange={handleSizeChange}
             className="form-select w-[90px]"
           >
-            {PAGE_SIZES.map((optionSize) => (
+            {PAGE_SIZE_OPTIONS.map((optionSize) => (
               <option key={optionSize} value={optionSize}>
                 {optionSize}
               </option>

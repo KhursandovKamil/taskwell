@@ -20,7 +20,7 @@ import type { TaskListDTO } from '@modules/tasks/board/_types';
 import { TaskStatus } from '@modules/tasks/_types';
 import type { RootState } from '@store/store';
 import { apiClient } from '@api/client';
-import { PAGE_SIZE } from '@modules/tasks/board/_consts';
+import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 
 jest.mock('@api/client', () => ({
   apiClient: { get: jest.fn(), put: jest.fn() },
@@ -188,7 +188,7 @@ describe('handleMoveTask', () => {
     const refetchPut = gen.next().value;
     expect(refetchPut.type).toBe('PUT');
     expect(refetchPut.payload.action).toEqual(
-      loadColumnTasks({ status: TaskStatus.DONE, page: 1, size: PAGE_SIZE }),
+      loadColumnTasks({ status: TaskStatus.DONE, page: 1, size: DEFAULT_PAGE_SIZE }),
     );
 
     expect(gen.next().done).toBe(true);

@@ -23,7 +23,7 @@ import {
 import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
 import { TaskStatus } from '@modules/tasks/_types';
-import { PAGE_SIZE } from '@modules/tasks/board/_consts';
+import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 
 interface TasksPage {
   content: TaskListDTO[];
@@ -103,7 +103,7 @@ export function* handleMoveTask(
 
     // Confirm the optimistic move and reconcile the target column.
     yield put(moveTaskSuccess());
-    yield put(loadColumnTasks({ status: targetStatus, page: 1, size: PAGE_SIZE }));
+    yield put(loadColumnTasks({ status: targetStatus, page: 1, size: DEFAULT_PAGE_SIZE }));
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to move task.';
@@ -127,7 +127,7 @@ export function* handleCancelTask(
 
     // Confirm the optimistic removal and reconcile the source column.
     yield put(cancelTaskSuccess());
-    yield put(loadColumnTasks({ status, page: 1, size: PAGE_SIZE }));
+    yield put(loadColumnTasks({ status, page: 1, size: DEFAULT_PAGE_SIZE }));
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to cancel task.';

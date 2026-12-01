@@ -9,7 +9,8 @@ import {
 } from '@modules/tasks/board/_slices';
 import { TaskPopup } from '@modules/tasks/details';
 import type { RootState } from '@store/store';
-import { PAGE_SIZE, type DashboardColumn } from '@modules/tasks/board/_consts';
+import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
+import type { DashboardColumn } from '@modules/tasks/board/_consts';
 import { TaskCard } from '@modules/tasks/board/_ui/TaskCard';
 
 export interface ColumnProps {
@@ -78,7 +79,7 @@ export const Column = ({ column }: ColumnProps) => {
 
   const handleRefetchColumn = useCallback(() => {
     dispatch(
-      loadColumnTasks({ status: column.status, page: 1, size: PAGE_SIZE }),
+      loadColumnTasks({ status: column.status, page: 1, size: DEFAULT_PAGE_SIZE }),
     );
   }, [dispatch, column.status]);
 
@@ -117,7 +118,7 @@ export const Column = ({ column }: ColumnProps) => {
   const observerRef = useRef<IntersectionObserver | null>(null);
 
   useEffect(() => {
-    const params = { status: column.status, page: 1, size: PAGE_SIZE };
+    const params = { status: column.status, page: 1, size: DEFAULT_PAGE_SIZE };
     if (
       prevParamsRef.current &&
       prevParamsRef.current.status === params.status &&
@@ -149,7 +150,7 @@ export const Column = ({ column }: ColumnProps) => {
         const nextParams = {
           status: column.status,
           page: page + 1,
-          size: PAGE_SIZE,
+          size: DEFAULT_PAGE_SIZE,
         };
 
         // Guard against StrictMode/re-entry dispatching the same page twice.
