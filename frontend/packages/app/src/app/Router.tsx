@@ -9,16 +9,23 @@ export interface RouterProps {
 
 const defaultRoutes = (
   <Routes>
-    <Route path="/" element={<DashboardBoard />} />
-    <Route path="/tasks" element={<TasksTable />} />
-    <Route path="/notifications" element={<NotificationsListPage />} />
+    <Route
+      path="/"
+      element={<DashboardBoard />}
+    />
+    <Route
+      path="/tasks"
+      element={<TasksTable />}
+    />
+    <Route
+      path="/notifications"
+      element={<NotificationsListPage />}
+    />
   </Routes>
 );
 
 export const Router = ({ children }: RouterProps) => (
-  <BrowserRouter>
-    {children || defaultRoutes}
-  </BrowserRouter>
+  <BrowserRouter>{children || defaultRoutes}</BrowserRouter>
 );
 
 Router.displayName = 'Router';

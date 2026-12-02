@@ -6,9 +6,9 @@ import type { CreateTaskValues } from './CreateTaskForm';
 
 const mockFieldRender = jest.fn(({ children, name, mode }: any) => {
   const mockField = {
-    state: { 
-      value: name === 'checklistItems' ? [''] : '', 
-      meta: { errors: [] } 
+    state: {
+      value: name === 'checklistItems' ? [''] : '',
+      meta: { errors: [] },
     },
     handleChange: jest.fn(),
     handleBlur: jest.fn(),
@@ -24,16 +24,39 @@ jest.mock('@taskwell/ui', () => ({
     Field: mockFieldRender,
     handleSubmit: jest.fn(() => {
       if (config?.onSubmit) {
-        config.onSubmit({ value: { name: '', description: '', checklistItems: [''], status: '' } });
+        config.onSubmit({
+          value: {
+            name: '',
+            description: '',
+            checklistItems: [''],
+            status: '',
+          },
+        });
       }
     }),
     state: { canSubmit: true, isSubmitting: false },
   })),
   Button: jest.fn(({ children, onClick, ...props }: any) => (
-    <button data-testid="mock-button" onClick={onClick} {...props}>{children}</button>
+    <button
+      data-testid="mock-button"
+      onClick={onClick}
+      {...props}
+    >
+      {children}
+    </button>
   )),
-  InputText: jest.fn(({ ...props }: any) => <input data-testid="mock-inputtext" {...props} />),
-  TextArea: jest.fn(({ ...props }: any) => <textarea data-testid="mock-textarea" {...props} />),
+  InputText: jest.fn(({ ...props }: any) => (
+    <input
+      data-testid="mock-inputtext"
+      {...props}
+    />
+  )),
+  TextArea: jest.fn(({ ...props }: any) => (
+    <textarea
+      data-testid="mock-textarea"
+      {...props}
+    />
+  )),
 }));
 
 jest.mock('@modules/tasks/_ui/StatusBadge', () => ({
@@ -66,7 +89,7 @@ describe('CreateTaskForm', () => {
     render(
       <Provider store={store}>
         <CreateTaskForm {...defaultProps} />
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByLabelText(/Name/)).not.toBeNull();
     expect(screen.getByPlaceholderText('Task name')).not.toBeNull();
@@ -77,7 +100,7 @@ describe('CreateTaskForm', () => {
     render(
       <Provider store={store}>
         <CreateTaskForm {...defaultProps} />
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByLabelText(/Description/)).not.toBeNull();
     expect(screen.getByPlaceholderText('Optional description')).not.toBeNull();
@@ -88,7 +111,7 @@ describe('CreateTaskForm', () => {
     render(
       <Provider store={store}>
         <CreateTaskForm {...defaultProps} />
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByText('*')).not.toBeNull();
   });
@@ -98,7 +121,7 @@ describe('CreateTaskForm', () => {
     render(
       <Provider store={store}>
         <CreateTaskForm {...defaultProps} />
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByText('Create task')).not.toBeNull();
   });
@@ -107,8 +130,11 @@ describe('CreateTaskForm', () => {
     const store = makeStore();
     render(
       <Provider store={store}>
-        <CreateTaskForm {...defaultProps} submitLabel="Save changes" />
-      </Provider>
+        <CreateTaskForm
+          {...defaultProps}
+          submitLabel="Save changes"
+        />
+      </Provider>,
     );
     expect(screen.getByText('Save changes')).not.toBeNull();
   });
@@ -117,8 +143,11 @@ describe('CreateTaskForm', () => {
     const store = makeStore();
     render(
       <Provider store={store}>
-        <CreateTaskForm {...defaultProps} submitError="Failed to create task." />
-      </Provider>
+        <CreateTaskForm
+          {...defaultProps}
+          submitError="Failed to create task."
+        />
+      </Provider>,
     );
     expect(screen.getByText('Failed to create task.')).not.toBeNull();
   });
@@ -127,8 +156,11 @@ describe('CreateTaskForm', () => {
     const store = makeStore();
     render(
       <Provider store={store}>
-        <CreateTaskForm {...defaultProps} status="TODO" />
-      </Provider>
+        <CreateTaskForm
+          {...defaultProps}
+          status="TODO"
+        />
+      </Provider>,
     );
     expect(screen.getByTestId('mock-status-badge')).not.toBeNull();
     expect(screen.getByText('Cannot be changed.')).not.toBeNull();
@@ -140,7 +172,7 @@ describe('CreateTaskForm', () => {
     render(
       <Provider store={store}>
         <CreateTaskForm onSubmit={onSubmit} />
-      </Provider>
+      </Provider>,
     );
     const nameInput = screen.getByPlaceholderText('Task name');
     fireEvent.change(nameInput, { target: { value: 'New Task' } });
@@ -153,8 +185,10 @@ describe('CreateTaskForm', () => {
     render(
       <Provider store={store}>
         <CreateTaskForm {...defaultProps} />
-      </Provider>
+      </Provider>,
     );
-    expect(screen.getByText('Required fields are marked with an asterisk.')).not.toBeNull();
+    expect(
+      screen.getByText('Required fields are marked with an asterisk.'),
+    ).not.toBeNull();
   });
 });

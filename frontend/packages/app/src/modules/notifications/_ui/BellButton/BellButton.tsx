@@ -27,7 +27,11 @@ export const BellButton = () => {
       className="relative rounded-md p-2 text-[var(--ts-color-text-muted)] hover:text-[var(--ts-color-text)] hover:bg-[var(--ts-color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--ts-color-border)]"
       onClick={handleClick}
     >
-      <Icon name="bell" size={20} title="Notifications" />
+      <Icon
+        name="bell"
+        size={20}
+        title="Notifications"
+      />
       {unreadCount >= 1 && (
         <span
           data-testid="unread-counter"

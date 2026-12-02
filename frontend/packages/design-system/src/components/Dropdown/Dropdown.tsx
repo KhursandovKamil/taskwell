@@ -5,7 +5,9 @@ import {
   DropdownItem as BootstrapDropdownItem,
 } from 'react-bootstrap';
 
-export type DropdownProps = React.ComponentPropsWithRef<typeof BootstrapDropdown>;
+export type DropdownProps = React.ComponentPropsWithRef<
+  typeof BootstrapDropdown
+>;
 
 const Dropdown = Object.assign(BootstrapDropdown, {
   Toggle: BootstrapDropdownToggle,

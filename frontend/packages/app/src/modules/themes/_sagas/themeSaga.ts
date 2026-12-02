@@ -18,9 +18,7 @@ export function* handleSetTheme(
 
   try {
     localStorage.setItem('taskwell-theme', theme.id);
-  } catch {
-    
-  }
+  } catch {}
 }
 
 export function* watchSetTheme(): Generator<any, void, any> {

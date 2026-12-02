@@ -1,15 +1,17 @@
 package com.taskwell.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.taskwell.notification.dto.NotificationDTO;
+import com.taskwell.notification.dto.NotificationEvent;
+import com.taskwell.notification.entity.Notification;
+import com.taskwell.notification.repository.NotificationRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,28 +23,22 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
-import com.taskwell.notification.dto.NotificationDTO;
-import com.taskwell.notification.dto.NotificationEvent;
-import com.taskwell.notification.entity.Notification;
-import com.taskwell.notification.repository.NotificationRepository;
-
 @ExtendWith(MockitoExtension.class)
 class NotificationServiceTest {
 
-    @Mock
-    private NotificationRepository repository;
+    @Mock private NotificationRepository repository;
 
-    @Mock
-    private NotificationEntityMapper mapper;
+    @Mock private NotificationEntityMapper mapper;
 
-    @InjectMocks
-    private NotificationService notificationService;
+    @InjectMocks private NotificationService notificationService;
 
     private Notification notification;
 
     @BeforeEach
     void setUp() {
-        notification = new Notification("task", 101L, "Task created", "Task 'x' was created", "/tasks/101");
+        notification =
+                new Notification(
+                        "task", 101L, "Task created", "Task 'x' was created", "/tasks/101");
         notification.setId(1L);
     }
 
@@ -129,8 +125,9 @@ class NotificationServiceTest {
 
     @Test
     void createFromEventShouldPersistUnreadNotification() {
-        NotificationEvent event = new NotificationEvent("task", 201L, "Task created",
-                "Task 'x' was created", "/tasks/201");
+        NotificationEvent event =
+                new NotificationEvent(
+                        "task", 201L, "Task created", "Task 'x' was created", "/tasks/201");
         when(mapper.toEntity(event)).thenReturn(notification);
         when(repository.save(notification)).thenReturn(notification);
         when(mapper.toDTO(notification)).thenReturn(expectedDto());
@@ -149,8 +146,10 @@ class NotificationServiceTest {
         NotificationEvent event = new NotificationEvent("task", 3L, "Task deleted", null, null);
         when(mapper.toEntity(event)).thenReturn(n);
         when(repository.save(n)).thenReturn(n);
-        when(mapper.toDTO(n)).thenReturn(new NotificationDTO(3L, "task", 3L, false,
-                null, null, "Task deleted", null, null));
+        when(mapper.toDTO(n))
+                .thenReturn(
+                        new NotificationDTO(
+                                3L, "task", 3L, false, null, null, "Task deleted", null, null));
 
         NotificationDTO result = notificationService.createFromEvent(event);
 
@@ -159,8 +158,15 @@ class NotificationServiceTest {
     }
 
     private NotificationDTO expectedDto() {
-        return new NotificationDTO(1L, "task", 101L, false,
-                LocalDateTime.now(), LocalDateTime.now(), "Task created",
-                "Task 'x' was created", "/tasks/101");
+        return new NotificationDTO(
+                1L,
+                "task",
+                101L,
+                false,
+                LocalDateTime.now(),
+                LocalDateTime.now(),
+                "Task created",
+                "Task 'x' was created",
+                "/tasks/101");
     }
 }

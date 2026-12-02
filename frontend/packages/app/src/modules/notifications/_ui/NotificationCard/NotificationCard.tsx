@@ -1,17 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from '@taskwell/ui';
 import { useTheme } from '@modules/themes/_hooks/useTheme';
-import type { NotificationDTO } from '@modules/notifications/_types';
+import type { NotificationCardProps, EventType } from '../../_types';
 import { AUTO_CLOSE_MS } from '@modules/notifications/_consts';
-
-export interface NotificationCardProps {
-  notification: NotificationDTO;
-  isSuspended?: boolean;
-  exiting?: boolean;
-  onClose?: (id: number) => void;
-}
-
-type EventType = 'created' | 'updated' | 'deleted' | 'info';
 
 const inferEventType = (title: string): EventType => {
   const lower = title.toLowerCase();
@@ -73,9 +64,7 @@ export const NotificationCard = ({
     if (isSuspended) {
       if (startedAtRef.current != null) {
         const startedAt = startedAtRef.current;
-        setRemainingMs((prev) =>
-          Math.max(0, prev - (Date.now() - startedAt)),
-        );
+        setRemainingMs((prev) => Math.max(0, prev - (Date.now() - startedAt)));
         startedAtRef.current = null;
       }
       return;
@@ -144,7 +133,11 @@ export const NotificationCard = ({
         onClick={handleClickClose}
         className="absolute top-2 right-2 p-1 leading-none text-[var(--ts-color-text-muted)] hover:text-[var(--ts-color-text)] rounded hover:bg-[var(--ts-color-surface)]/50 transition-colors"
       >
-        <Icon name="x" size={16} title="Dismiss" />
+        <Icon
+          name="x"
+          size={16}
+          title="Dismiss"
+        />
       </button>
     </div>
   );

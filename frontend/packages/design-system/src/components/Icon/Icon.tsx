@@ -5,7 +5,13 @@ export interface IconProps {
   title?: string;
 }
 
-export const Icon = ({ name, className, size = 16, title, ...rest }: IconProps) => (
+export const Icon = ({
+  name,
+  className,
+  size = 16,
+  title,
+  ...rest
+}: IconProps) => (
   <span
     className={`bi bi-${name} ${className ?? ''}`}
     style={{ fontSize: size, lineHeight: 1 }}

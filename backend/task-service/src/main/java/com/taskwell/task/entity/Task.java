@@ -1,15 +1,13 @@
 package com.taskwell.task.entity;
 
-import java.util.ArrayList;
-import java.util.List;
-
+import com.taskwell.common.BaseEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-
-import com.taskwell.common.BaseEntity;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Tasks own their checklist items: changes cascade and orphan items are removed.
@@ -30,8 +28,7 @@ public class Task extends BaseEntity {
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ChecklistItem> checklistItems = new ArrayList<>();
 
-    public Task() {
-    }
+    public Task() {}
 
     public String getName() {
         return name;

@@ -10,6 +10,4 @@ public record ChecklistItemDTO(
         String title,
         boolean completed,
         LocalDateTime createdOn,
-        LocalDateTime updatedOn
-) {
-}
+        LocalDateTime updatedOn) {}

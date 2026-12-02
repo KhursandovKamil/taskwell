@@ -2,16 +2,14 @@ const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { DefinePlugin } = require('@rspack/core');
 
-const APP_ROOT = __dirname; 
+const APP_ROOT = __dirname;
 
 const define = {
-  'import.meta.env.BASE_API_URL': JSON.stringify(
-    process.env.BASE_API_URL ?? 'http://localhost:8080',
+  'import.meta.env.BASE_API_URL': JSON.stringify(process.env.BASE_API_URL),
+  'import.meta.env.WEBSOCKET_BASE_URL': JSON.stringify(
+    process.env.WEBSOCKET_BASE_URL,
   ),
 };
-if (process.env.WS_BASE_URL) {
-  define['__WS_BASE_URL'] = JSON.stringify(process.env.WS_BASE_URL);
-}
 
 module.exports = {
   context: APP_ROOT,
@@ -64,12 +62,7 @@ module.exports = {
           },
         ],
       },
-      
-      
-      
-      
-      
-      
+
       {
         test: /\.module\.css$/,
         use: [
@@ -113,7 +106,10 @@ module.exports = {
     compress: true,
   },
   mode: process.env.NODE_ENV === 'production' ? 'production' : 'development',
-  devtool: process.env.NODE_ENV === 'production' ? false : 'eval-cheap-module-source-map',
+  devtool:
+    process.env.NODE_ENV === 'production'
+      ? false
+      : 'eval-cheap-module-source-map',
   optimization: {
     minimize: process.env.NODE_ENV === 'production',
     splitChunks: {

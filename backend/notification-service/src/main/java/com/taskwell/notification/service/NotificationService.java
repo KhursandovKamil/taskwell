@@ -1,8 +1,11 @@
 package com.taskwell.notification.service;
 
+import com.taskwell.notification.dto.NotificationDTO;
+import com.taskwell.notification.dto.NotificationEvent;
+import com.taskwell.notification.entity.Notification;
+import com.taskwell.notification.repository.NotificationRepository;
 import java.util.List;
 import java.util.Optional;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -10,11 +13,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.taskwell.notification.dto.NotificationDTO;
-import com.taskwell.notification.dto.NotificationEvent;
-import com.taskwell.notification.entity.Notification;
-import com.taskwell.notification.repository.NotificationRepository;
 
 @Service
 public class NotificationService {
@@ -32,8 +30,8 @@ public class NotificationService {
     @Transactional(readOnly = true)
     public Page<NotificationDTO> findNotifications(Boolean isRead, Pageable pageable) {
         if (isRead != null) {
-            List<NotificationDTO> content = mapper.toDTOs(
-                    repository.findByIsReadOrderByCreatedOnDesc(isRead, pageable));
+            List<NotificationDTO> content =
+                    mapper.toDTOs(repository.findByIsReadOrderByCreatedOnDesc(isRead, pageable));
             long total = repository.countByIsRead(isRead);
             return new PageImpl<>(content, pageable, total);
         }
@@ -42,10 +40,13 @@ public class NotificationService {
 
     @Transactional
     public Optional<NotificationDTO> markRead(Long id) {
-        return repository.findById(id).map(notification -> {
-            notification.setRead(true);
-            return mapper.toDTO(repository.save(notification));
-        });
+        return repository
+                .findById(id)
+                .map(
+                        notification -> {
+                            notification.setRead(true);
+                            return mapper.toDTO(repository.save(notification));
+                        });
     }
 
     @Transactional
@@ -79,5 +80,4 @@ public class NotificationService {
         }
         repository.saveAll(notifications);
     }
-
 }

@@ -8,50 +8,46 @@ import type { TaskDTO } from '@modules/tasks/_types';
 export interface ColumnTasksState {
   items: TaskListDTO[];
   total: number;
-  page: number; 
-  loading: boolean; 
-  loadingMore: boolean; 
+  page: number;
+  loading: boolean;
+  loadingMore: boolean;
   error: string | null;
   hasMore: boolean;
 }
 
- 
 export interface DragState {
   draggingTaskId: number | null;
   dragSourceStatus: DashboardColumn['status'] | null;
   dragTargetStatus: DashboardColumn['status'] | null;
 }
 
- 
 export interface MoveState {
   moving: boolean;
   error: string | null;
-   
+
   rollbackTask: TaskListDTO | null;
-   
+
   rollbackIndex: number | null;
-   
+
   rollbackSourceStatus: DashboardColumn['status'] | null;
-   
+
   targetStatus: DashboardColumn['status'] | null;
 }
 
- 
 export interface CancelState {
   cancelLoading: boolean;
   cancelTaskId: number | null;
   error: string | null;
-   
+
   rollbackTask: TaskListDTO | null;
-   
+
   rollbackIndex: number | null;
-   
+
   rollbackSourceStatus: DashboardColumn['status'] | null;
-   
+
   targetStatus: DashboardColumn['status'] | null;
 }
 
- 
 export interface TaskDetailState {
   taskId: number | null;
   task: TaskDTO | null;
@@ -124,7 +120,6 @@ export const initialDashboardState: DashboardState = {
   editTask: { ...initialTaskDetailState },
 };
 
- 
 export function sortTasksByUpdatedOnDesc(items: TaskListDTO[]): TaskListDTO[] {
   return [...items].sort((a, b) => {
     const aTime = a.updatedOn ? new Date(a.updatedOn).getTime() : NaN;
@@ -134,12 +129,12 @@ export function sortTasksByUpdatedOnDesc(items: TaskListDTO[]): TaskListDTO[] {
       return 0;
     }
     if (Number.isNaN(aTime)) {
-      return 1; 
+      return 1;
     }
     if (Number.isNaN(bTime)) {
-      return -1; 
+      return -1;
     }
-    return bTime - aTime; 
+    return bTime - aTime;
   });
 }
 
@@ -263,7 +258,6 @@ export const dashboardSlice = createSlice({
     ) => {
       const { taskId, sourceStatus, targetStatus } = action.payload;
 
-      
       if (sourceStatus === targetStatus) {
         return;
       }
@@ -276,7 +270,6 @@ export const dashboardSlice = createSlice({
 
       const task = sourceColumn.items[taskIndex];
 
-      
       state.move.moving = true;
       state.move.error = null;
       state.move.targetStatus = targetStatus;
@@ -315,14 +308,12 @@ export const dashboardSlice = createSlice({
         targetStatus,
       } = state.move;
 
-      
       if (targetStatus != null && rollbackTask) {
         state.columns[targetStatus].items = state.columns[
           targetStatus
         ].items.filter((t) => t.id !== rollbackTask?.id);
       }
 
-      
       if (
         rollbackSourceStatus != null &&
         rollbackTask &&
@@ -360,8 +351,6 @@ export const dashboardSlice = createSlice({
         return;
       }
 
-      
-      
       state.cancel.cancelLoading = true;
       state.cancel.cancelTaskId = taskId;
       state.cancel.error = null;
@@ -392,14 +381,9 @@ export const dashboardSlice = createSlice({
       state.cancel.cancelTaskId = null;
       state.cancel.error = error;
 
-      const {
-        rollbackTask,
-        rollbackIndex,
-        rollbackSourceStatus,
-      } = state.cancel;
+      const { rollbackTask, rollbackIndex, rollbackSourceStatus } =
+        state.cancel;
 
-      
-      
       if (
         rollbackSourceStatus != null &&
         rollbackTask &&
@@ -422,10 +406,20 @@ export const dashboardSlice = createSlice({
       state.cancel.rollbackSourceStatus = null;
     },
     openTaskView: (state, action: PayloadAction<number>) => {
-      state.viewTask = { taskId: action.payload, task: null, loading: true, error: null };
+      state.viewTask = {
+        taskId: action.payload,
+        task: null,
+        loading: true,
+        error: null,
+      };
     },
     openTaskEdit: (state, action: PayloadAction<number>) => {
-      state.editTask = { taskId: action.payload, task: null, loading: true, error: null };
+      state.editTask = {
+        taskId: action.payload,
+        task: null,
+        loading: true,
+        error: null,
+      };
     },
     setViewTask: (state, action: PayloadAction<TaskDTO>) => {
       state.viewTask.task = action.payload;
@@ -463,5 +457,3 @@ export const dashboardSlice = createSlice({
     },
   },
 });
-
-

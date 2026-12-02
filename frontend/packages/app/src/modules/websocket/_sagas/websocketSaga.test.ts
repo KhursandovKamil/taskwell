@@ -26,7 +26,9 @@ class MockWebSocket {
   close() {}
 
   receive(data: string) {
-    this.onmessage?.(new MessageEvent('message', { data }) as unknown as MessageEvent);
+    this.onmessage?.(
+      new MessageEvent('message', { data }) as unknown as MessageEvent,
+    );
   }
 
   fail() {
@@ -34,7 +36,9 @@ class MockWebSocket {
   }
 
   closeSocket(code = 0, reason = '') {
-    this.onclose?.(new CloseEvent('close', { code, reason }) as unknown as CloseEvent);
+    this.onclose?.(
+      new CloseEvent('close', { code, reason }) as unknown as CloseEvent,
+    );
   }
 }
 
@@ -123,7 +127,9 @@ describe('websocket saga', () => {
 
     socket!.fail();
     await waitFor(() =>
-      expect(dispatched).toContainEqual(websocketSlice.actions.wsError('WebSocket connection error.')),
+      expect(dispatched).toContainEqual(
+        websocketSlice.actions.wsError('WebSocket connection error.'),
+      ),
     );
 
     socket!.closeSocket();
@@ -136,7 +142,9 @@ describe('websocket saga', () => {
 
     socket!.receive('not-json');
     await waitFor(() =>
-      expect(dispatched).toContainEqual(websocketSlice.actions.wsError('WebSocket connection error.')),
+      expect(dispatched).toContainEqual(
+        websocketSlice.actions.wsError('WebSocket connection error.'),
+      ),
     );
 
     socket!.closeSocket();
@@ -185,7 +193,9 @@ describe('websocket saga', () => {
 
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
     await waitFor(() =>
-      expect(dispatched).toContainEqual(websocketSlice.actions.wsError('WebSocket connection error.')),
+      expect(dispatched).toContainEqual(
+        websocketSlice.actions.wsError('WebSocket connection error.'),
+      ),
     );
 
     (globalThis as any).WebSocket = Constructor;
@@ -223,7 +233,9 @@ describe('websocket saga', () => {
     socket!.fail();
     await waitFor(() =>
       expect(dispatched).toContainEqual(
-        websocketSlice.actions.wsError('WebSocket connection failed: stopping reconnection.'),
+        websocketSlice.actions.wsError(
+          'WebSocket connection failed: stopping reconnection.',
+        ),
       ),
     );
 

@@ -47,9 +47,18 @@ export const App = () => {
         <NotificationsWebSocketListener />
 
         <Routes>
-          <Route path="/" element={<DashboardBoard />} />
-          <Route path="/tasks" element={<TasksTable />} />
-          <Route path="/notifications" element={<NotificationsListPage />} />
+          <Route
+            path="/"
+            element={<DashboardBoard />}
+          />
+          <Route
+            path="/tasks"
+            element={<TasksTable />}
+          />
+          <Route
+            path="/notifications"
+            element={<NotificationsListPage />}
+          />
         </Routes>
       </PageLayout>
     </Router>

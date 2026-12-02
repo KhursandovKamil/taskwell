@@ -1,12 +1,23 @@
 import '@testing-library/jest-dom';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { NotificationCard } from './NotificationCard';
 import { useTheme } from '@modules/themes/_hooks/useTheme';
 import type { NotificationDTO } from '@modules/notifications/_types';
 
 jest.mock('@taskwell/ui', () => ({
   Icon: jest.fn(({ name, title }: any) => (
-    <i data-testid="mock-icon" data-name={name} title={title} />
+    <i
+      data-testid="mock-icon"
+      data-name={name}
+      title={title}
+    />
   )),
 }));
 
@@ -46,7 +57,12 @@ afterEach(() => {
 describe('NotificationCard', () => {
   it('renders title, entity id, X button, and compact 400x80 card', () => {
     const onClose = jest.fn();
-    render(<NotificationCard notification={dto()} onClose={onClose} />);
+    render(
+      <NotificationCard
+        notification={dto()}
+        onClose={onClose}
+      />,
+    );
 
     const card = screen.getByTestId('notification-card-1');
     expect(card).toHaveClass('w-[400px]');
@@ -130,7 +146,12 @@ describe('NotificationCard', () => {
 
     it('starts a per-card 2-second timer on mount', () => {
       const onClose = jest.fn();
-      render(<NotificationCard notification={dto()} onClose={onClose} />);
+      render(
+        <NotificationCard
+          notification={dto()}
+          onClose={onClose}
+        />,
+      );
 
       act(() => jest.advanceTimersByTime(1999));
       expect(onClose).not.toHaveBeenCalled();
@@ -145,8 +166,14 @@ describe('NotificationCard', () => {
       const onCloseB = jest.fn();
       render(
         <>
-          <NotificationCard notification={dto({ id: 1 })} onClose={onCloseA} />
-          <NotificationCard notification={dto({ id: 2 })} onClose={onCloseB} />
+          <NotificationCard
+            notification={dto({ id: 1 })}
+            onClose={onCloseA}
+          />
+          <NotificationCard
+            notification={dto({ id: 2 })}
+            onClose={onCloseB}
+          />
         </>,
       );
 
@@ -162,8 +189,14 @@ describe('NotificationCard', () => {
       const onCloseB = jest.fn();
       render(
         <>
-          <NotificationCard notification={dto({ id: 1 })} onClose={onCloseA} />
-          <NotificationCard notification={dto({ id: 2 })} onClose={onCloseB} />
+          <NotificationCard
+            notification={dto({ id: 1 })}
+            onClose={onCloseA}
+          />
+          <NotificationCard
+            notification={dto({ id: 2 })}
+            onClose={onCloseB}
+          />
         </>,
       );
 
@@ -190,7 +223,12 @@ describe('NotificationCard', () => {
       act(() => jest.advanceTimersByTime(2000));
       expect(onClose).not.toHaveBeenCalled();
 
-      rerender(<NotificationCard notification={dto()} onClose={onClose} />);
+      rerender(
+        <NotificationCard
+          notification={dto()}
+          onClose={onClose}
+        />,
+      );
       act(() => jest.advanceTimersByTime(2000));
       expect(onClose).toHaveBeenCalledTimes(1);
       expect(onClose).toHaveBeenCalledWith(1);
@@ -199,7 +237,10 @@ describe('NotificationCard', () => {
     it('preserves remaining time across suspend and resume', () => {
       const onClose = jest.fn();
       const { rerender } = render(
-        <NotificationCard notification={dto()} onClose={onClose} />,
+        <NotificationCard
+          notification={dto()}
+          onClose={onClose}
+        />,
       );
 
       act(() => jest.advanceTimersByTime(500));
@@ -213,7 +254,12 @@ describe('NotificationCard', () => {
       );
       act(() => jest.advanceTimersByTime(10000));
 
-      rerender(<NotificationCard notification={dto()} onClose={onClose} />);
+      rerender(
+        <NotificationCard
+          notification={dto()}
+          onClose={onClose}
+        />,
+      );
       act(() => jest.advanceTimersByTime(1499));
       expect(onClose).not.toHaveBeenCalled();
 

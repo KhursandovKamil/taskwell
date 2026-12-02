@@ -1,4 +1,10 @@
-import { Form as BootstrapForm, FormGroup, FormLabel, FormControl, FormText } from 'react-bootstrap';
+import {
+  Form as BootstrapForm,
+  FormGroup,
+  FormLabel,
+  FormControl,
+  FormText,
+} from 'react-bootstrap';
 
 export interface FormFieldProps {
   id: string;
@@ -8,16 +14,29 @@ export interface FormFieldProps {
   className?: string;
 }
 
-const FormField = ({ id, label, helperText, children, className }: FormFieldProps) => (
-  <FormGroup controlId={id} className={className}>
+const FormField = ({
+  id,
+  label,
+  helperText,
+  children,
+  className,
+}: FormFieldProps) => (
+  <FormGroup
+    controlId={id}
+    className={className}
+  >
     {label ? <FormLabel htmlFor={id}>{label}</FormLabel> : null}
     {children}
-    {helperText ? <FormText className="text-muted">{helperText}</FormText> : null}
+    {helperText ? (
+      <FormText className="text-muted">{helperText}</FormText>
+    ) : null}
   </FormGroup>
 );
 FormField.displayName = 'Form.Field';
 
-const Form = Object.assign(BootstrapForm, { Field: FormField }) as typeof BootstrapForm & {
+const Form = Object.assign(BootstrapForm, {
+  Field: FormField,
+}) as typeof BootstrapForm & {
   Field: typeof FormField;
 };
 

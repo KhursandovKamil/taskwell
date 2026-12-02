@@ -2,8 +2,11 @@ package com.taskwell.task.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.taskwell.task.TaskServiceApplication;
+import com.taskwell.task.entity.ChecklistItem;
+import com.taskwell.task.entity.Task;
+import com.taskwell.task.test.MigrationUtil;
 import java.util.List;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,23 +14,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.taskwell.task.TaskServiceApplication;
-import com.taskwell.task.entity.ChecklistItem;
-import com.taskwell.task.entity.Task;
-import com.taskwell.task.test.MigrationUtil;
-
 @SpringBootTest(classes = TaskServiceApplication.class)
 @Transactional
 class TaskRepositoryTest {
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
-    @Autowired
-    private TaskRepository taskRepository;
+    @Autowired private TaskRepository taskRepository;
 
-    @Autowired
-    private ChecklistItemRepository checklistItemRepository;
+    @Autowired private ChecklistItemRepository checklistItemRepository;
 
     @BeforeEach
     void setUp() throws Exception {

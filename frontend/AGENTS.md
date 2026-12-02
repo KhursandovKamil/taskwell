@@ -79,9 +79,9 @@ _modules/<domain>/
 
 ## Install / build / run
 
-| Task | Command | Notes |
-|------|---------|-------|
-| Install deps | `pnpm install` | Uses pnpm workspace |
+| Task             | Command                           | Notes                       |
+| ---------------- | --------------------------------- | --------------------------- |
+| Install deps     | `pnpm install`                    | Uses pnpm workspace         |
 | Start dev server | `pnpm --filter @taskwell/app dev` | `rspack serve` on port 3000 |
-| Production build | `pnpm build` | `turbo run build` |
-| Typecheck | `pnpm typecheck` | `turbo run typecheck` |
+| Production build | `pnpm build`                      | `turbo run build`           |
+| Typecheck        | `pnpm typecheck`                  | `turbo run typecheck`       |

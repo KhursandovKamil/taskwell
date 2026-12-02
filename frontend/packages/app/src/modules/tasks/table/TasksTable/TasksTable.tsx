@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { apiClient } from '@api/client';
-import { Button, ContextMenu, DatePicker, Dropdown, Header, Icon, InputText, Modal, Table } from '@taskwell/ui';
+import {
+  Button,
+  ContextMenu,
+  DatePicker,
+  Dropdown,
+  Header,
+  Icon,
+  InputText,
+  Modal,
+  Table,
+} from '@taskwell/ui';
 import { tasksSlice } from '@modules/tasks/_slices';
 import type { RootState } from '@store/store';
-import {
-  TaskStatus,
-  ALL_STATUS_FILTER,
-} from '@modules/tasks/_types';
+import { TaskStatus, ALL_STATUS_FILTER } from '@modules/tasks/_types';
 import type { TaskDTO, TaskListDTO } from '@modules/tasks/_types';
 import type { TasksQueryParams } from '@modules/tasks/_types';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
@@ -24,7 +31,12 @@ interface TableFilters {
 }
 
 const STORAGE_KEY = 'taskwell:table-filters';
-const VALID_SORT_FIELDS: readonly SortField[] = ['name', 'createdOn', 'updatedOn', 'status'];
+const VALID_SORT_FIELDS: readonly SortField[] = [
+  'name',
+  'createdOn',
+  'updatedOn',
+  'status',
+];
 const VALID_STATUSES: readonly TableFilters['status'][] = [
   ALL_STATUS_FILTER,
   TaskStatus.TODO,
@@ -85,9 +97,7 @@ function readFilters(): TableFilters {
         createdOn: typeof parsed.createdOn === 'string' ? parsed.createdOn : '',
       };
     }
-  } catch {
-    
-  }
+  } catch {}
   return initialFilters;
 }
 
@@ -108,7 +118,12 @@ function buildQueryParams(
   };
 }
 
-function syncUrl(page: number, size: number, sortField: SortField | null, sortDir: SortDir) {
+function syncUrl(
+  page: number,
+  size: number,
+  sortField: SortField | null,
+  sortDir: SortDir,
+) {
   const searchParams = new URLSearchParams();
   if (page !== 1) searchParams.set('page', String(page));
   if (size !== DEFAULT_PAGE_SIZE) searchParams.set('size', String(size));
@@ -141,9 +156,11 @@ export const TasksTable = () => {
   const [sortField, setSortField] = useState<SortField | null>(url.sortField);
   const [sortDir, setSortDir] = useState<SortDir>(url.sortDir);
   const [filters, setFilters] = useState<TableFilters>(readFilters);
-  const [debouncedFilters, setDebouncedFilters] = useState<TableFilters>(filters);
+  const [debouncedFilters, setDebouncedFilters] =
+    useState<TableFilters>(filters);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
-  const [draftFilters, setDraftFilters] = useState<TableFilters>(initialFilters);
+  const [draftFilters, setDraftFilters] =
+    useState<TableFilters>(initialFilters);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedFilters(filters), 300);
@@ -153,15 +170,19 @@ export const TasksTable = () => {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
-    } catch {
-      
-    }
+    } catch {}
   }, [filters]);
 
   const prevDepsRef = useRef<ReturnType<typeof buildQueryParams> | null>(null);
 
   useEffect(() => {
-    const params = buildQueryParams(page, size, sortField, sortDir, debouncedFilters);
+    const params = buildQueryParams(
+      page,
+      size,
+      sortField,
+      sortDir,
+      debouncedFilters,
+    );
 
     if (
       prevDepsRef.current &&
@@ -205,7 +226,9 @@ export const TasksTable = () => {
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const [contextMenuX, setContextMenuX] = useState(0);
   const [contextMenuY, setContextMenuY] = useState(0);
-  const [contextMenuTask, setContextMenuTask] = useState<TaskListDTO | null>(null);
+  const [contextMenuTask, setContextMenuTask] = useState<TaskListDTO | null>(
+    null,
+  );
   const [editTask, setEditTask] = useState<TaskDTO | null>(null);
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -253,13 +276,10 @@ export const TasksTable = () => {
     [refetch],
   );
 
-  const handleDelete = useCallback(
-    (task: TaskListDTO) => {
-      setDeleteTaskId(task.id);
-      setDeleteConfirmOpen(true);
-    },
-    [],
-  );
+  const handleDelete = useCallback((task: TaskListDTO) => {
+    setDeleteTaskId(task.id);
+    setDeleteConfirmOpen(true);
+  }, []);
 
   const confirmDelete = useCallback(() => {
     if (deleteTaskId == null) return;
@@ -348,7 +368,9 @@ export const TasksTable = () => {
         setEditLoading(false);
       })
       .catch((err) => {
-        setEditError(err instanceof Error ? err.message : 'Failed to load task.');
+        setEditError(
+          err instanceof Error ? err.message : 'Failed to load task.',
+        );
         setEditLoading(false);
       });
   }, []);
@@ -412,17 +434,20 @@ export const TasksTable = () => {
     [],
   );
 
-  const handleSort = useCallback((field: SortField) => {
-    if (sortField === field && sortDir === 'asc') {
-      setSortDir('desc');
-    } else if (sortField === field && sortDir === 'desc') {
-      setSortField(null);
-      setSortDir('asc');
-    } else {
-      setSortField(field);
-      setSortDir('asc');
-    }
-  }, [sortField, sortDir]);
+  const handleSort = useCallback(
+    (field: SortField) => {
+      if (sortField === field && sortDir === 'asc') {
+        setSortDir('desc');
+      } else if (sortField === field && sortDir === 'desc') {
+        setSortField(null);
+        setSortDir('asc');
+      } else {
+        setSortField(field);
+        setSortDir('asc');
+      }
+    },
+    [sortField, sortDir],
+  );
 
   const isSortedBy = (field: SortField) => sortField === field;
 
@@ -431,9 +456,17 @@ export const TasksTable = () => {
   const endIndex = Math.min(page * size, total);
 
   return (
-    <section aria-label="Tasks" className="space-y-4">
+    <section
+      aria-label="Tasks"
+      className="space-y-4"
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <Header size={2} className="text-lg font-semibold text-[var(--ts-color-text)]">Tasks</Header>
+        <Header
+          size={2}
+          className="text-lg font-semibold text-[var(--ts-color-text)]"
+        >
+          Tasks
+        </Header>
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
@@ -443,7 +476,12 @@ export const TasksTable = () => {
             }}
             data-testid="open-filter-modal"
           >
-            <Icon name="sliders" size={13} className="mr-1" aria-hidden="true" />
+            <Icon
+              name="sliders"
+              size={13}
+              className="mr-1"
+              aria-hidden="true"
+            />
             Advanced filter
           </Button>
         </div>
@@ -478,19 +516,33 @@ export const TasksTable = () => {
               <StatusBadge status={filters.status} />
             </Dropdown.Toggle>
             <Dropdown.Menu>
-              <Dropdown.Item onClick={() => handleFilterChange('status', ALL_STATUS_FILTER)}>
+              <Dropdown.Item
+                onClick={() => handleFilterChange('status', ALL_STATUS_FILTER)}
+              >
                 <StatusBadge status={ALL_STATUS_FILTER} />
               </Dropdown.Item>
-              <Dropdown.Item onClick={() => handleFilterChange('status', TaskStatus.TODO)}>
+              <Dropdown.Item
+                onClick={() => handleFilterChange('status', TaskStatus.TODO)}
+              >
                 <StatusBadge status={TaskStatus.TODO} />
               </Dropdown.Item>
-              <Dropdown.Item onClick={() => handleFilterChange('status', TaskStatus.IN_PROGRESS)}>
+              <Dropdown.Item
+                onClick={() =>
+                  handleFilterChange('status', TaskStatus.IN_PROGRESS)
+                }
+              >
                 <StatusBadge status={TaskStatus.IN_PROGRESS} />
               </Dropdown.Item>
-              <Dropdown.Item onClick={() => handleFilterChange('status', TaskStatus.DONE)}>
+              <Dropdown.Item
+                onClick={() => handleFilterChange('status', TaskStatus.DONE)}
+              >
                 <StatusBadge status={TaskStatus.DONE} />
               </Dropdown.Item>
-              <Dropdown.Item onClick={() => handleFilterChange('status', TaskStatus.CANCELLED)}>
+              <Dropdown.Item
+                onClick={() =>
+                  handleFilterChange('status', TaskStatus.CANCELLED)
+                }
+              >
                 <StatusBadge status={TaskStatus.CANCELLED} />
               </Dropdown.Item>
             </Dropdown.Menu>
@@ -498,16 +550,26 @@ export const TasksTable = () => {
         </div>
       </div>
 
-      <Modal show={filterModalOpen} onHide={() => setFilterModalOpen(false)}>
+      <Modal
+        show={filterModalOpen}
+        onHide={() => setFilterModalOpen(false)}
+      >
         <Modal.Header closeButton>
           <Modal.Title>
-            <Icon name="sliders" size={13} className="mr-1" aria-hidden="true" />
+            <Icon
+              name="sliders"
+              size={13}
+              className="mr-1"
+              aria-hidden="true"
+            />
             Filter tasks
           </Modal.Title>
         </Modal.Header>
         <Modal.Body className="space-y-4">
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">Name</label>
+            <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">
+              Name
+            </label>
             <InputText
               data-testid="filter-name"
               value={draftFilters.name}
@@ -519,7 +581,9 @@ export const TasksTable = () => {
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">Status</label>
+            <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">
+              Status
+            </label>
             <Dropdown>
               <Dropdown.Toggle
                 as={Button}
@@ -529,26 +593,42 @@ export const TasksTable = () => {
                 <StatusBadge status={draftFilters.status} />
               </Dropdown.Toggle>
               <Dropdown.Menu>
-                <Dropdown.Item onClick={() => handleDraftChange('status', ALL_STATUS_FILTER)}>
+                <Dropdown.Item
+                  onClick={() => handleDraftChange('status', ALL_STATUS_FILTER)}
+                >
                   <StatusBadge status={ALL_STATUS_FILTER} />
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleDraftChange('status', TaskStatus.TODO)}>
+                <Dropdown.Item
+                  onClick={() => handleDraftChange('status', TaskStatus.TODO)}
+                >
                   <StatusBadge status={TaskStatus.TODO} />
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleDraftChange('status', TaskStatus.IN_PROGRESS)}>
+                <Dropdown.Item
+                  onClick={() =>
+                    handleDraftChange('status', TaskStatus.IN_PROGRESS)
+                  }
+                >
                   <StatusBadge status={TaskStatus.IN_PROGRESS} />
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleDraftChange('status', TaskStatus.DONE)}>
+                <Dropdown.Item
+                  onClick={() => handleDraftChange('status', TaskStatus.DONE)}
+                >
                   <StatusBadge status={TaskStatus.DONE} />
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleDraftChange('status', TaskStatus.CANCELLED)}>
+                <Dropdown.Item
+                  onClick={() =>
+                    handleDraftChange('status', TaskStatus.CANCELLED)
+                  }
+                >
                   <StatusBadge status={TaskStatus.CANCELLED} />
                 </Dropdown.Item>
               </Dropdown.Menu>
             </Dropdown>
           </div>
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">Created on</label>
+            <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">
+              Created on
+            </label>
             <DatePicker
               id="filter-created-on"
               data-testid="filter-created-on"
@@ -561,7 +641,11 @@ export const TasksTable = () => {
           </div>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="outline" onClick={clearFilters} data-testid="clear-filters">
+          <Button
+            variant="outline"
+            onClick={clearFilters}
+            data-testid="clear-filters"
+          >
             Clear filters
           </Button>
           <Button
@@ -599,8 +683,17 @@ export const TasksTable = () => {
         </div>
       )}
 
-      <div data-testid="tasks-table" className="overflow-x-auto">
-        <Table striped bordered hover size="sm" className="w-full">
+      <div
+        data-testid="tasks-table"
+        className="overflow-x-auto"
+      >
+        <Table
+          striped
+          bordered
+          hover
+          size="sm"
+          className="w-full"
+        >
           <thead>
             <tr>
               <th
@@ -608,8 +701,7 @@ export const TasksTable = () => {
                 onClick={() => handleSort('name')}
                 className="cursor-pointer select-none"
               >
-                Name{' '}
-                {isSortedBy('name') ? (sortDir === 'asc' ? '▲' : '▼') : ''}
+                Name {isSortedBy('name') ? (sortDir === 'asc' ? '▲' : '▼') : ''}
               </th>
               <th
                 data-testid="sort-header-created-on"
@@ -641,13 +733,19 @@ export const TasksTable = () => {
           <tbody data-testid="tasks-table-body">
             {loading ? (
               <tr>
-                <td colSpan={5} className="text-center text-[var(--ts-color-text-muted)] py-8">
+                <td
+                  colSpan={5}
+                  className="text-center text-[var(--ts-color-text-muted)] py-8"
+                >
                   Loading tasks…
                 </td>
               </tr>
             ) : items.length === 0 ? (
               <tr>
-                <td colSpan={5} className="text-center text-[var(--ts-color-text-muted)] py-8">
+                <td
+                  colSpan={5}
+                  className="text-center text-[var(--ts-color-text-muted)] py-8"
+                >
                   No tasks found
                 </td>
               </tr>
@@ -677,35 +775,64 @@ export const TasksTable = () => {
                         className="p-1 text-[var(--ts-color-text-muted)]"
                         aria-label={`Actions for ${task.name}`}
                       >
-                        <Icon name="three-dots-vertical" size={16} />
+                        <Icon
+                          name="three-dots-vertical"
+                          size={16}
+                        />
                       </Dropdown.Toggle>
                       <Dropdown.Menu>
                         <Dropdown.Item onClick={() => openTaskDetails(task)}>
-                          <Icon name="search" size={13} className="mr-1" aria-hidden="true" />
+                          <Icon
+                            name="search"
+                            size={13}
+                            className="mr-1"
+                            aria-hidden="true"
+                          />
                           View
                         </Dropdown.Item>
-                        <Dropdown.Item
-                          onClick={() => handleToggleStatus(task)}
-                        >
+                        <Dropdown.Item onClick={() => handleToggleStatus(task)}>
                           {task.status === TaskStatus.TODO ? (
                             <>
-                              <Icon name="check-lg" size={13} className="mr-1" aria-hidden="true" />
+                              <Icon
+                                name="check-lg"
+                                size={13}
+                                className="mr-1"
+                                aria-hidden="true"
+                              />
                               Mark done
                             </>
                           ) : (
                             <>
-                              <Icon name="arrow-repeat" size={13} className="mr-1" aria-hidden="true" />
+                              <Icon
+                                name="arrow-repeat"
+                                size={13}
+                                className="mr-1"
+                                aria-hidden="true"
+                              />
                               Reopen
                             </>
                           )}
                         </Dropdown.Item>
                         <Dropdown.Item onClick={() => handleEdit(task)}>
-                          <Icon name="pencil" size={13} className="mr-1" aria-hidden="true" />
+                          <Icon
+                            name="pencil"
+                            size={13}
+                            className="mr-1"
+                            aria-hidden="true"
+                          />
                           Edit
                         </Dropdown.Item>
-                        <div role="separator" className="dropdown-divider" />
+                        <div
+                          role="separator"
+                          className="dropdown-divider"
+                        />
                         <Dropdown.Item onClick={() => handleDelete(task)}>
-                          <Icon name="trash-fill" size={13} className="mr-1" aria-hidden="true" />
+                          <Icon
+                            name="trash-fill"
+                            size={13}
+                            className="mr-1"
+                            aria-hidden="true"
+                          />
                           Delete
                         </Dropdown.Item>
                       </Dropdown.Menu>
@@ -720,7 +847,8 @@ export const TasksTable = () => {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3">
         <div className="text-sm text-[var(--ts-color-text-muted)]">
-          Showing <b>{startIndex}</b> to <b>{endIndex}</b> of <b>{total}</b> tasks
+          Showing <b>{startIndex}</b> to <b>{endIndex}</b> of <b>{total}</b>{' '}
+          tasks
         </div>
         <div className="flex items-center gap-3">
           <Button
@@ -729,7 +857,12 @@ export const TasksTable = () => {
             disabled={page === 1}
             onClick={() => setPage(page - 1)}
           >
-            <Icon name="chevron-left" size={13} className="mr-1" aria-hidden="true" />
+            <Icon
+              name="chevron-left"
+              size={13}
+              className="mr-1"
+              aria-hidden="true"
+            />
             Prev
           </Button>
           <select
@@ -739,12 +872,17 @@ export const TasksTable = () => {
             className="form-select w-[90px]"
           >
             {PAGE_SIZE_OPTIONS.map((optionSize) => (
-              <option key={optionSize} value={optionSize}>
+              <option
+                key={optionSize}
+                value={optionSize}
+              >
                 {optionSize}
               </option>
             ))}
           </select>
-          <span className="text-sm text-[var(--ts-color-text-muted)]">page {page} of {totalPages}</span>
+          <span className="text-sm text-[var(--ts-color-text-muted)]">
+            page {page} of {totalPages}
+          </span>
           <Button
             variant="outline"
             data-testid="next-page"
@@ -752,7 +890,12 @@ export const TasksTable = () => {
             onClick={() => setPage(page + 1)}
           >
             Next
-            <Icon name="chevron-right" size={13} className="ml-1" aria-hidden="true" />
+            <Icon
+              name="chevron-right"
+              size={13}
+              className="ml-1"
+              aria-hidden="true"
+            />
           </Button>
         </div>
       </div>
@@ -768,16 +911,26 @@ export const TasksTable = () => {
         onRefetch={refetch}
       />
 
-      <Modal show={deleteConfirmOpen} onHide={() => setDeleteConfirmOpen(false)}>
+      <Modal
+        show={deleteConfirmOpen}
+        onHide={() => setDeleteConfirmOpen(false)}
+      >
         <Modal.Header closeButton>
           <Modal.Title>Delete task</Modal.Title>
         </Modal.Header>
         <Modal.Body>Are you sure you want to delete this task?</Modal.Body>
         <Modal.Footer>
-          <Button variant="outline" onClick={() => setDeleteConfirmOpen(false)}>
+          <Button
+            variant="outline"
+            onClick={() => setDeleteConfirmOpen(false)}
+          >
             Cancel
           </Button>
-          <Button variant="primary" onClick={confirmDelete} disabled={deleteTaskId == null}>
+          <Button
+            variant="primary"
+            onClick={confirmDelete}
+            disabled={deleteTaskId == null}
+          >
             Delete
           </Button>
         </Modal.Footer>
@@ -805,15 +958,27 @@ export const TasksTable = () => {
           y={contextMenuY}
           items={[
             {
-              text: contextMenuTask.status === TaskStatus.DONE ? 'Reopen' : 'Mark done',
-              icon: contextMenuTask.status === TaskStatus.DONE ? 'arrow-repeat' : 'check-lg',
+              text:
+                contextMenuTask.status === TaskStatus.DONE
+                  ? 'Reopen'
+                  : 'Mark done',
+              icon:
+                contextMenuTask.status === TaskStatus.DONE
+                  ? 'arrow-repeat'
+                  : 'check-lg',
               onClick:
-                contextMenuTask.status === TaskStatus.DONE ? handleReopen : handleMarkCompleted,
+                contextMenuTask.status === TaskStatus.DONE
+                  ? handleReopen
+                  : handleMarkCompleted,
             },
             { text: 'View', icon: 'search', onClick: handleViewFromMenu },
             { text: 'Edit', icon: 'pencil', onClick: handleEditFromMenu },
             { text: '', divider: true },
-            { text: 'Delete', icon: 'trash-fill', onClick: handleDeleteFromMenu },
+            {
+              text: 'Delete',
+              icon: 'trash-fill',
+              onClick: handleDeleteFromMenu,
+            },
           ]}
         />
       )}

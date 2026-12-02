@@ -1,14 +1,12 @@
 package com.taskwell.taskservice.audit;
 
-import java.security.Principal;
-import java.util.ArrayList;
-import java.util.List;
-
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-
+import java.security.Principal;
+import java.util.ArrayList;
+import java.util.List;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -16,7 +14,6 @@ import org.aspectj.lang.annotation.Pointcut;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
-
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -36,14 +33,15 @@ public class AuditLoggingAspect {
         this.auditLoggingService = auditLoggingService;
     }
 
-    @Pointcut("(within(com.taskwell.taskservice..*) || within(com.taskwell.task..*)) && " +
-            "@target(org.springframework.web.bind.annotation.RestController)")
-    public void taskServiceRestControllers() {
-    }
+    @Pointcut(
+            "(within(com.taskwell.taskservice..*) || within(com.taskwell.task..*)) && "
+                    + "@target(org.springframework.web.bind.annotation.RestController)")
+    public void taskServiceRestControllers() {}
 
     @Around("taskServiceRestControllers()")
     public Object logApiCall(ProceedingJoinPoint joinPoint) throws Throwable {
-        ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        ServletRequestAttributes attributes =
+                (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         HttpServletRequest request = attributes != null ? attributes.getRequest() : null;
         HttpServletResponse response = attributes != null ? attributes.getResponse() : null;
 
@@ -65,7 +63,9 @@ public class AuditLoggingAspect {
             if (arg == null) {
                 continue;
             }
-            if (arg instanceof ServletRequest || arg instanceof ServletResponse || arg instanceof Principal) {
+            if (arg instanceof ServletRequest
+                    || arg instanceof ServletResponse
+                    || arg instanceof Principal) {
                 continue;
             }
             safeArgs.add(arg);

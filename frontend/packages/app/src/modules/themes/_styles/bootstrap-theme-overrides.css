@@ -42,13 +42,13 @@ textarea::placeholder {
   box-shadow: 0 0 0 0.2rem rgba(var(--ts-color-primary-rgb, 14, 165, 233), 0.25) !important;
 }
 
-input[type="date"].form-control {
+input[type='date'].form-control {
   background-color: var(--ts-color-surface, #ffffff) !important;
   border-color: var(--ts-color-border, #cbd5e1) !important;
   color: var(--ts-color-text, #0f172a) !important;
 }
 
-input[type="date"].form-control::-webkit-calendar-picker-indicator {
+input[type='date'].form-control::-webkit-calendar-picker-indicator {
   filter: invert(1);
   cursor: pointer;
 }
@@ -58,7 +58,9 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   color: var(--ts-color-text, #0f172a) !important;
 }
 
-.table > table, .table > thead > tr > th, .table > tbody > tr > td {
+.table > table,
+.table > thead > tr > th,
+.table > tbody > tr > td {
   background-color: var(--ts-color-background, #ffffff) !important;
   color: var(--ts-color-text, #0f172a) !important;
   border-color: var(--ts-color-border, #cbd5e1) !important;
@@ -88,11 +90,29 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   background-color: var(--ts-color-border, #cbd5e1) !important;
 }
 
-:is(.theme-dark, .theme-nord, .theme-dracula, .theme-rose-pine-moon, .theme-solarized-dark)
+:is(
+    .theme-dark,
+    .theme-nord,
+    .theme-dracula,
+    .theme-rose-pine-moon,
+    .theme-solarized-dark
+  )
   .badge.bg-primary,
-:is(.theme-dark, .theme-nord, .theme-dracula, .theme-rose-pine-moon, .theme-solarized-dark)
+:is(
+    .theme-dark,
+    .theme-nord,
+    .theme-dracula,
+    .theme-rose-pine-moon,
+    .theme-solarized-dark
+  )
   .badge.bg-success,
-:is(.theme-dark, .theme-nord, .theme-dracula, .theme-rose-pine-moon, .theme-solarized-dark)
+:is(
+    .theme-dark,
+    .theme-nord,
+    .theme-dracula,
+    .theme-rose-pine-moon,
+    .theme-solarized-dark
+  )
   .badge.bg-secondary {
   color: #ffffff !important;
 }
@@ -153,7 +173,6 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   color: var(--ts-color-text, #0f172a) !important;
 }
 
- 
 :is(.theme-solarized-dark, .theme-dracula) .dropdown-item:hover,
 :is(.theme-solarized-dark, .theme-dracula) .dropdown-item:focus {
   background-color: rgba(255, 255, 255, 0.08) !important;

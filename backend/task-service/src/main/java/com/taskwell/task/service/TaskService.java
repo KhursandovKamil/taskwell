@@ -1,19 +1,5 @@
 package com.taskwell.task.service;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.taskwell.common.dto.TaskDTO;
 import com.taskwell.common.dto.TaskListDTO;
 import com.taskwell.task.dto.TaskCreateDTO;
@@ -21,6 +7,18 @@ import com.taskwell.task.dto.TaskUpdateDTO;
 import com.taskwell.task.entity.ChecklistItem;
 import com.taskwell.task.entity.Task;
 import com.taskwell.task.repository.TaskRepository;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Task business service.
@@ -41,30 +39,39 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public Page<TaskListDTO> findTasks(String name, String status, LocalDate createdOn, Pageable pageable) {
+    public Page<TaskListDTO> findTasks(
+            String name, String status, LocalDate createdOn, Pageable pageable) {
         Pageable sortPageable = pageable;
         if (sortPageable.getSort().isUnsorted()) {
-            sortPageable = org.springframework.data.domain.PageRequest.of(
-                    sortPageable.getPageNumber(),
-                    sortPageable.getPageSize(),
-                    org.springframework.data.domain.Sort.by("name").ascending());
+            sortPageable =
+                    org.springframework.data.domain.PageRequest.of(
+                            sortPageable.getPageNumber(),
+                            sortPageable.getPageSize(),
+                            org.springframework.data.domain.Sort.by("name").ascending());
         }
 
         Specification<Task> spec = (root, query, criteriaBuilder) -> criteriaBuilder.conjunction();
         if (name != null && !name.isBlank()) {
             String pattern = "%" + name.toLowerCase() + "%";
-            spec = spec.and((root, query, criteriaBuilder) ->
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("name")), pattern));
+            spec =
+                    spec.and(
+                            (root, query, criteriaBuilder) ->
+                                    criteriaBuilder.like(
+                                            criteriaBuilder.lower(root.get("name")), pattern));
         }
         if (status != null && !status.isBlank()) {
-            spec = spec.and((root, query, criteriaBuilder) ->
-                    criteriaBuilder.equal(root.get("status"), status));
+            spec =
+                    spec.and(
+                            (root, query, criteriaBuilder) ->
+                                    criteriaBuilder.equal(root.get("status"), status));
         }
         if (createdOn != null) {
             LocalDateTime start = createdOn.atStartOfDay();
             LocalDateTime end = start.plusDays(1);
-            spec = spec.and((root, query, criteriaBuilder) ->
-                    criteriaBuilder.between(root.get("createdOn"), start, end));
+            spec =
+                    spec.and(
+                            (root, query, criteriaBuilder) ->
+                                    criteriaBuilder.between(root.get("createdOn"), start, end));
         }
 
         return taskRepository.findAll(spec, sortPageable).map(mapper::toListDTO);
@@ -98,12 +105,15 @@ public class TaskService {
 
     @Transactional
     public Optional<TaskDTO> update(Long id, TaskUpdateDTO updateDTO) {
-        return taskRepository.findById(id).map(task -> {
-            mapper.updateEntity(updateDTO, task);
-            replaceChecklistItems(task, updateDTO.checklistItems());
-            Task saved = taskRepository.save(task);
-            return mapper.toDTO(saved);
-        });
+        return taskRepository
+                .findById(id)
+                .map(
+                        task -> {
+                            mapper.updateEntity(updateDTO, task);
+                            replaceChecklistItems(task, updateDTO.checklistItems());
+                            Task saved = taskRepository.save(task);
+                            return mapper.toDTO(saved);
+                        });
     }
 
     /**
@@ -131,9 +141,13 @@ public class TaskService {
 
     @Transactional
     public boolean delete(Long id) {
-        return taskRepository.findById(id).map(task -> {
-            taskRepository.delete(task);
-            return true;
-        }).orElse(false);
+        return taskRepository
+                .findById(id)
+                .map(
+                        task -> {
+                            taskRepository.delete(task);
+                            return true;
+                        })
+                .orElse(false);
     }
 }

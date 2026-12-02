@@ -5,7 +5,10 @@ import { apiClient } from '@api/client';
 import { tasksSlice } from '@modules/tasks/_slices';
 import type { TaskDTO } from '@modules/tasks/_types';
 import { toTaskListDTO } from '@modules/tasks/_types';
-import { CreateTaskForm, type CreateTaskValues } from '@modules/tasks/create/CreateTaskForm';
+import {
+  CreateTaskForm,
+  type CreateTaskValues,
+} from '@modules/tasks/create/CreateTaskForm';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 
 type TaskPopupMode = 'create' | 'view' | 'edit';
@@ -14,15 +17,15 @@ export type TaskPopupProps = {
   open: boolean;
   onClose: () => void;
   mode: TaskPopupMode;
-   
+
   taskId?: number | null;
-   
+
   task?: TaskDTO | null;
-   
+
   loading?: boolean;
-   
+
   error?: string | null;
-   
+
   onRefetch?: () => void;
 };
 
@@ -50,7 +53,11 @@ const TaskCreate = ({
   open,
   onClose,
   onRefetch,
-}: { open: boolean; onClose: () => void; onRefetch?: () => void }) => {
+}: {
+  open: boolean;
+  onClose: () => void;
+  onRefetch?: () => void;
+}) => {
   const dispatch = useDispatch();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -86,7 +93,10 @@ const TaskCreate = ({
   };
 
   return (
-    <CreateTaskForm onSubmit={handleSubmit} submitError={submitError} />
+    <CreateTaskForm
+      onSubmit={handleSubmit}
+      submitError={submitError}
+    />
   );
 };
 
@@ -111,20 +121,16 @@ const TaskView = ({
 }) => {
   const dispatch = useDispatch();
 
-  
-  
   const prevOpenRef = useRef(false);
   const prevTaskIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!open || taskId == null) {
-      
       prevOpenRef.current = false;
       prevTaskIdRef.current = null;
       return;
     }
 
-    
     if (prevOpenRef.current === open && prevTaskIdRef.current === taskId) {
       return;
     }
@@ -143,11 +149,17 @@ const TaskView = ({
   return (
     <>
       {loading && !task ? (
-        <p className="text-[var(--ts-color-text-muted)]">Loading task details…</p>
+        <p className="text-[var(--ts-color-text-muted)]">
+          Loading task details…
+        </p>
       ) : error ? (
         <div className="rounded bg-red-50 border border-red-200 p-3 text-sm text-red-800">
           {error}
-          <Button variant="outline" size="sm" onClick={handleClose}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleClose}
+          >
             Close
           </Button>
         </div>
@@ -155,19 +167,27 @@ const TaskView = ({
         <>
           <dl className="space-y-3">
             <div className="grid grid-cols-3 gap-4">
-              <dt className="text-sm font-medium text-[var(--ts-color-text-muted)]">Name</dt>
+              <dt className="text-sm font-medium text-[var(--ts-color-text-muted)]">
+                Name
+              </dt>
               <dd className="text-sm text-[var(--ts-color-text)] col-span-2">
                 {task.name}
               </dd>
-              <dt className="text-sm font-medium text-[var(--ts-color-text-muted)]">Status</dt>
+              <dt className="text-sm font-medium text-[var(--ts-color-text-muted)]">
+                Status
+              </dt>
               <dd className="col-span-2">
                 <StatusBadge status={task.status} />
               </dd>
-              <dt className="text-sm font-medium text-[var(--ts-color-text-muted)]">Created on</dt>
+              <dt className="text-sm font-medium text-[var(--ts-color-text-muted)]">
+                Created on
+              </dt>
               <dd className="text-sm text-[var(--ts-color-text)] col-span-2">
                 {formatDateTime(task.createdOn)}
               </dd>
-              <dt className="text-sm font-medium text-[var(--ts-color-text-muted)]">Updated on</dt>
+              <dt className="text-sm font-medium text-[var(--ts-color-text-muted)]">
+                Updated on
+              </dt>
               <dd className="text-sm text-[var(--ts-color-text)] col-span-2">
                 {formatDateTime(task.updatedOn)}
               </dd>
@@ -176,29 +196,44 @@ const TaskView = ({
 
           {task.description ? (
             <>
-              <Header size={3} className="mt-6 mb-2 text-sm font-semibold text-[var(--ts-color-text-muted)] uppercase tracking-wider">
+              <Header
+                size={3}
+                className="mt-6 mb-2 text-sm font-semibold text-[var(--ts-color-text-muted)] uppercase tracking-wider"
+              >
                 Description
               </Header>
-              <p className="text-sm text-[var(--ts-color-text)]">{task.description}</p>
+              <p className="text-sm text-[var(--ts-color-text)]">
+                {task.description}
+              </p>
             </>
           ) : null}
 
-          <Header size={3} className="mt-6 mb-2 text-sm font-semibold text-[var(--ts-color-text-muted)] uppercase tracking-wider">
+          <Header
+            size={3}
+            className="mt-6 mb-2 text-sm font-semibold text-[var(--ts-color-text-muted)] uppercase tracking-wider"
+          >
             Checklist items
           </Header>
           {task.checklistItems.length === 0 ? (
-            <p className="text-sm text-[var(--ts-color-text-muted)]">No checklist items.</p>
+            <p className="text-sm text-[var(--ts-color-text-muted)]">
+              No checklist items.
+            </p>
           ) : (
             <ul className="list-disc list-inside space-y-1 text-sm text-[var(--ts-color-text)]">
               {task.checklistItems.map((item) => (
                 <li key={item.id}>
-                  {item.isCompleted ? '(✓) ' : ''}{item.title}
+                  {item.isCompleted ? '(✓) ' : ''}
+                  {item.title}
                 </li>
               ))}
             </ul>
           )}
           <div className="mt-4">
-            <Button variant="outline" size="sm" onClick={handleClose}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleClose}
+            >
               Close
             </Button>
           </div>
@@ -294,7 +329,11 @@ export const TaskPopup = ({
       animation={MODE_ANIMATION[mode]}
     >
       {mode === 'create' ? (
-        <TaskCreate open={open} onClose={onClose} onRefetch={onRefetch} />
+        <TaskCreate
+          open={open}
+          onClose={onClose}
+          onRefetch={onRefetch}
+        />
       ) : mode === 'edit' ? (
         <TaskEdit
           open={open}

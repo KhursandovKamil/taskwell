@@ -25,7 +25,11 @@ import { notificationsSlice } from '@modules/notifications/_slices';
 
 jest.mock('@taskwell/ui', () => ({
   Button: jest.fn(({ children, onClick, ...props }: any) => (
-    <button data-testid="mock-button" onClick={onClick} {...props}>
+    <button
+      data-testid="mock-button"
+      onClick={onClick}
+      {...props}
+    >
       {children}
     </button>
   )),
@@ -61,7 +65,10 @@ describe('AppHeader', () => {
   it('renders the bell button next to the Create task button', () => {
     render(
       <Provider store={makeStore()}>
-        <AppHeader isOpen={false} onToggle={jest.fn()} />
+        <AppHeader
+          isOpen={false}
+          onToggle={jest.fn()}
+        />
       </Provider>,
     );
     expect(screen.getByTestId('bell-button')).not.toBeNull();

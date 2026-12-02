@@ -6,7 +6,10 @@ export const ThemeSwitcher = () => {
 
   return (
     <Dropdown>
-      <Dropdown.Toggle as={Button} variant="outline">
+      <Dropdown.Toggle
+        as={Button}
+        variant="outline"
+      >
         {theme.name}
       </Dropdown.Toggle>
       <Dropdown.Menu>

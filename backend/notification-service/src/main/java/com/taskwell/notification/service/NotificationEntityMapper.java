@@ -1,16 +1,16 @@
 package com.taskwell.notification.service;
 
+import com.taskwell.notification.dto.NotificationDTO;
+import com.taskwell.notification.dto.NotificationEvent;
+import com.taskwell.notification.entity.Notification;
 import java.util.List;
-
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
-import com.taskwell.notification.dto.NotificationDTO;
-import com.taskwell.notification.dto.NotificationEvent;
-import com.taskwell.notification.entity.Notification;
-
-@Mapper(unmappedTargetPolicy = ReportingPolicy.IGNORE, componentModel = org.mapstruct.MappingConstants.ComponentModel.SPRING)
+@Mapper(
+        unmappedTargetPolicy = ReportingPolicy.IGNORE,
+        componentModel = org.mapstruct.MappingConstants.ComponentModel.SPRING)
 public interface NotificationEntityMapper {
 
     @Mapping(target = "id", ignore = true)

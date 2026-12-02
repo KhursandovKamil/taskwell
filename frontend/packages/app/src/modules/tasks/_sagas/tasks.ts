@@ -13,16 +13,8 @@ function* handleFetchTasks(
 ): Generator<any, void, any> {
   try {
     const { page, size, sort, name, status, createdOn } = action.payload;
-    const sortParam = sort
-      ? [sort]
-      : 
-        
-        ['status,asc', 'name,asc'];
+    const sortParam = sort ? [sort] : ['status,asc', 'name,asc'];
 
-    
-    
-    
-    
     const searchParams = new URLSearchParams();
 
     searchParams.set('page', String(page - 1));
@@ -57,7 +49,9 @@ function* handleFetchTaskById(
 ): Generator<any, void, any> {
   const { id } = action.payload;
   try {
-    const response = yield call(() => apiClient.get<TaskDTO>(`/api/tasks/${id}`));
+    const response = yield call(() =>
+      apiClient.get<TaskDTO>(`/api/tasks/${id}`),
+    );
     yield put(tasksSlice.actions.fetchTaskByIdSuccess(response.data));
   } catch (error) {
     const message =

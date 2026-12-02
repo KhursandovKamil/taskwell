@@ -1,13 +1,12 @@
 package com.taskwell.notification.consumer;
 
+import com.taskwell.notification.dto.NotificationEvent;
+import com.taskwell.notification.service.NotificationService;
+import com.taskwell.task.kafka.TaskNotificationEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
-
-import com.taskwell.notification.dto.NotificationEvent;
-import com.taskwell.notification.service.NotificationService;
-import com.taskwell.task.kafka.TaskNotificationEvent;
 
 @Component
 public class NotificationKafkaConsumer {
@@ -29,8 +28,13 @@ public class NotificationKafkaConsumer {
             return;
         }
         log.info("Consumed notification event from topic {}: {}", TOPIC, event);
-        NotificationEvent notificationEvent = new NotificationEvent(
-                event.entityType(), event.entityId(), event.title(), event.message(), event.url());
+        NotificationEvent notificationEvent =
+                new NotificationEvent(
+                        event.entityType(),
+                        event.entityId(),
+                        event.title(),
+                        event.message(),
+                        event.url());
         notificationService.createFromEvent(notificationEvent);
     }
 }

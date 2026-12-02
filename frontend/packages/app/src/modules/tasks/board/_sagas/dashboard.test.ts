@@ -75,8 +75,7 @@ describe('handleCancelTask', () => {
 
     const gen = handleCancelTask(action);
     const callEffect = takeCallEffect(gen);
-    
-    
+
     void callEffect.payload.fn().catch(() => {});
 
     const failurePut = gen.throw(new Error('boom')).value;

@@ -4,14 +4,38 @@ import { THEMES, findTheme } from '@modules/themes/_consts';
 
 jest.mock('@modules/themes/_consts', () => ({
   THEMES: [
-    { id: 'dark', name: 'Dark', className: 'theme-dark', cssFile: './dark.css', variant: 'dark' },
-    { id: 'light', name: 'Light', className: 'theme-light', cssFile: './light.css', variant: 'light' },
+    {
+      id: 'dark',
+      name: 'Dark',
+      className: 'theme-dark',
+      cssFile: './dark.css',
+      variant: 'dark',
+    },
+    {
+      id: 'light',
+      name: 'Light',
+      className: 'theme-light',
+      cssFile: './light.css',
+      variant: 'light',
+    },
   ],
   DEFAULT_THEME_ID: 'dark',
   findTheme: jest.fn((themeId: string) => {
     return [
-      { id: 'dark', name: 'Dark', className: 'theme-dark', cssFile: './dark.css', variant: 'dark' },
-      { id: 'light', name: 'Light', className: 'theme-light', cssFile: './light.css', variant: 'light' },
+      {
+        id: 'dark',
+        name: 'Dark',
+        className: 'theme-dark',
+        cssFile: './dark.css',
+        variant: 'dark',
+      },
+      {
+        id: 'light',
+        name: 'Light',
+        className: 'theme-light',
+        cssFile: './light.css',
+        variant: 'light',
+      },
     ].find((t) => t.id === themeId);
   }),
 }));
@@ -37,7 +61,13 @@ afterEach(() => {
 
 describe('handleSetTheme', () => {
   it('applies theme class and data-theme attribute, then persists to localStorage', () => {
-    const theme = { id: 'light', name: 'Light', className: 'theme-light', cssFile: './light.css', variant: 'light' };
+    const theme = {
+      id: 'light',
+      name: 'Light',
+      className: 'theme-light',
+      cssFile: './light.css',
+      variant: 'light',
+    };
     mockedFindTheme.mockReturnValue(theme);
 
     const removeSpy = jest.spyOn(document.documentElement.classList, 'remove');
@@ -69,7 +99,9 @@ describe('handleSetTheme', () => {
     const setAttrSpy = jest.spyOn(document.documentElement, 'setAttribute');
     const setItemSpy = jest.spyOn(localStorage, 'setItem');
 
-    const gen = handleSetTheme(themeSlice.actions.setTheme('nonexistent') as any);
+    const gen = handleSetTheme(
+      themeSlice.actions.setTheme('nonexistent') as any,
+    );
     const result = gen.next();
 
     expect(result.done).toBe(true);
@@ -83,12 +115,20 @@ describe('handleSetTheme', () => {
   });
 
   it('handles localStorage errors gracefully (private browsing)', () => {
-    const theme = { id: 'dark', name: 'Dark', className: 'theme-dark', cssFile: './dark.css', variant: 'dark' };
+    const theme = {
+      id: 'dark',
+      name: 'Dark',
+      className: 'theme-dark',
+      cssFile: './dark.css',
+      variant: 'dark',
+    };
     mockedFindTheme.mockReturnValue(theme);
 
-    const setItemSpy = jest.spyOn(localStorage, 'setItem').mockImplementation(() => {
-      throw new Error('QuotaExceededError');
-    });
+    const setItemSpy = jest
+      .spyOn(localStorage, 'setItem')
+      .mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
 
     const gen = handleSetTheme(themeSlice.actions.setTheme('dark') as any);
     const result = gen.next();

@@ -1,5 +1,8 @@
 package com.taskwell.notification.controller;
 
+import com.taskwell.notification.dto.BulkNotificationRequest;
+import com.taskwell.notification.dto.NotificationDTO;
+import com.taskwell.notification.service.NotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -7,10 +10,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import com.taskwell.notification.dto.BulkNotificationRequest;
-import com.taskwell.notification.dto.NotificationDTO;
-import com.taskwell.notification.service.NotificationService;
 
 @RestController
 @RequestMapping("/api/notifications")
@@ -34,7 +33,8 @@ public class NotificationController {
 
     @PatchMapping("/{id}/read")
     public ResponseEntity<NotificationDTO> markRead(@PathVariable Long id) {
-        return notificationService.markRead(id)
+        return notificationService
+                .markRead(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

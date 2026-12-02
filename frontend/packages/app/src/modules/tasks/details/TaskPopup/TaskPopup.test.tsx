@@ -5,16 +5,37 @@ import { TaskPopup } from './TaskPopup';
 import type { TaskDTO } from '@modules/tasks/_types';
 
 jest.mock('@api/client', () => ({
-  apiClient: { get: jest.fn(), post: jest.fn(), put: jest.fn(), delete: jest.fn() },
+  apiClient: {
+    get: jest.fn(),
+    post: jest.fn(),
+    put: jest.fn(),
+    delete: jest.fn(),
+  },
 }));
 
 jest.mock('@taskwell/ui', () => ({
-  SidePopup: jest.fn(({ children, open, title, ...props }: any) => (
-    open ? <div data-testid="mock-side-popup" {...props}>{title}{children}</div> : null
+  SidePopup: jest.fn(({ children, open, title, ...props }: any) =>
+    open ? (
+      <div
+        data-testid="mock-side-popup"
+        {...props}
+      >
+        {title}
+        {children}
+      </div>
+    ) : null,
+  ),
+  Header: jest.fn(({ children }: any) => (
+    <div data-testid="mock-header">{children}</div>
   )),
-  Header: jest.fn(({ children }: any) => <div data-testid="mock-header">{children}</div>),
   Button: jest.fn(({ children, onClick, ...props }: any) => (
-    <button data-testid="mock-button" onClick={onClick} {...props}>{children}</button>
+    <button
+      data-testid="mock-button"
+      onClick={onClick}
+      {...props}
+    >
+      {children}
+    </button>
   )),
 }));
 
@@ -59,8 +80,12 @@ describe('TaskPopup', () => {
     const store = makeStore();
     render(
       <Provider store={store}>
-        <TaskPopup open onClose={() => {}} mode="create" />
-      </Provider>
+        <TaskPopup
+          open
+          onClose={() => {}}
+          mode="create"
+        />
+      </Provider>,
     );
     expect(screen.getByText('Create task')).not.toBeNull();
     expect(screen.getByTestId('mock-create-form')).not.toBeNull();
@@ -70,8 +95,13 @@ describe('TaskPopup', () => {
     const store = makeStore();
     render(
       <Provider store={store}>
-        <TaskPopup open onClose={() => {}} mode="view" taskId={1} />
-      </Provider>
+        <TaskPopup
+          open
+          onClose={() => {}}
+          mode="view"
+          taskId={1}
+        />
+      </Provider>,
     );
     expect(screen.getByText('Task details')).not.toBeNull();
   });
@@ -80,8 +110,13 @@ describe('TaskPopup', () => {
     const store = makeStore();
     render(
       <Provider store={store}>
-        <TaskPopup open onClose={() => {}} mode="edit" task={makeTask()} />
-      </Provider>
+        <TaskPopup
+          open
+          onClose={() => {}}
+          mode="edit"
+          task={makeTask()}
+        />
+      </Provider>,
     );
     expect(screen.getByText('Edit task')).not.toBeNull();
     expect(screen.getByTestId('mock-create-form')).not.toBeNull();
@@ -91,8 +126,12 @@ describe('TaskPopup', () => {
     const store = makeStore();
     render(
       <Provider store={store}>
-        <TaskPopup open={false} onClose={() => {}} mode="create" />
-      </Provider>
+        <TaskPopup
+          open={false}
+          onClose={() => {}}
+          mode="create"
+        />
+      </Provider>,
     );
     expect(screen.queryByTestId('mock-side-popup')).toBeNull();
   });
@@ -102,8 +141,14 @@ describe('TaskPopup', () => {
     const task = makeTask();
     render(
       <Provider store={store}>
-        <TaskPopup open onClose={() => {}} mode="view" taskId={1} task={task} />
-      </Provider>
+        <TaskPopup
+          open
+          onClose={() => {}}
+          mode="view"
+          taskId={1}
+          task={task}
+        />
+      </Provider>,
     );
     expect(screen.getByText(task.name)).not.toBeNull();
     expect(screen.getByText(task.description)).not.toBeNull();
@@ -122,7 +167,7 @@ describe('TaskPopup', () => {
           task={null}
           loading={true}
         />
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByText('Loading task details…')).not.toBeNull();
   });
@@ -140,7 +185,7 @@ describe('TaskPopup', () => {
           loading={false}
           error="Failed to load"
         />
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByText('Failed to load')).not.toBeNull();
   });
@@ -151,8 +196,14 @@ describe('TaskPopup', () => {
     const task = makeTask();
     render(
       <Provider store={store}>
-        <TaskPopup open onClose={onClose} mode="view" taskId={1} task={task} />
-      </Provider>
+        <TaskPopup
+          open
+          onClose={onClose}
+          mode="view"
+          taskId={1}
+          task={task}
+        />
+      </Provider>,
     );
     const closeButtons = screen.getAllByText('Close');
     expect(closeButtons.length).toBeGreaterThan(0);

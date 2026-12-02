@@ -43,7 +43,7 @@ describe('notifications slice', () => {
 
   it('fetchNotificationsFailure sets loading false and error', () => {
     const state = notificationsSlice.reducer(
-      { ...undefined as any, loading: true } as any,
+      { ...(undefined as any), loading: true } as any,
       notificationsSlice.actions.fetchNotificationsFailure('Down'),
     );
     expect(state.loading).toBe(false);
@@ -77,7 +77,10 @@ describe('notifications slice', () => {
         total: 1,
       }),
     );
-    const state = notificationsSlice.reducer(initial, notificationsSlice.actions.markAsRead(1));
+    const state = notificationsSlice.reducer(
+      initial,
+      notificationsSlice.actions.markAsRead(1),
+    );
     expect(state.unreadCount).toBe(0);
     expect(state.items[0].isRead).toBe(true);
   });
@@ -102,7 +105,11 @@ describe('notifications slice', () => {
     const initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
-        items: [dto({ id: 1, isRead: false }), dto({ id: 2, isRead: true }), dto({ id: 3, isRead: false })],
+        items: [
+          dto({ id: 1, isRead: false }),
+          dto({ id: 2, isRead: true }),
+          dto({ id: 3, isRead: false }),
+        ],
         total: 3,
       }),
     );
@@ -120,7 +127,11 @@ describe('notifications slice', () => {
     const initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
-        items: [dto({ id: 1, isRead: true }), dto({ id: 2, isRead: false }), dto({ id: 3, isRead: true })],
+        items: [
+          dto({ id: 1, isRead: true }),
+          dto({ id: 2, isRead: false }),
+          dto({ id: 3, isRead: true }),
+        ],
         total: 3,
       }),
     );
@@ -156,7 +167,10 @@ describe('notifications slice', () => {
   it('deleteNotification with unknown id is a no-op', () => {
     const initial = notificationsSlice.reducer(
       undefined,
-      notificationsSlice.actions.fetchNotificationsSuccess({ items: [dto()], total: 1 }),
+      notificationsSlice.actions.fetchNotificationsSuccess({
+        items: [dto()],
+        total: 1,
+      }),
     );
     const state = notificationsSlice.reducer(
       initial,
@@ -169,7 +183,11 @@ describe('notifications slice', () => {
     const initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
-        items: [dto({ id: 1, isRead: false }), dto({ id: 2, isRead: false }), dto({ id: 3, isRead: true })],
+        items: [
+          dto({ id: 1, isRead: false }),
+          dto({ id: 2, isRead: false }),
+          dto({ id: 3, isRead: true }),
+        ],
         total: 3,
       }),
     );
@@ -187,7 +205,10 @@ describe('notifications slice', () => {
   it('addNotification prepends and increments unread count for unread items', () => {
     const initial = notificationsSlice.reducer(
       undefined,
-      notificationsSlice.actions.fetchNotificationsSuccess({ items: [dto({ id: 2 })], total: 1 }),
+      notificationsSlice.actions.fetchNotificationsSuccess({
+        items: [dto({ id: 2 })],
+        total: 1,
+      }),
     );
     const state = notificationsSlice.reducer(
       initial,
@@ -200,7 +221,10 @@ describe('notifications slice', () => {
   it('addNotification does not increment unread count for read items', () => {
     const initial = notificationsSlice.reducer(
       undefined,
-      notificationsSlice.actions.fetchNotificationsSuccess({ items: [], total: 0 }),
+      notificationsSlice.actions.fetchNotificationsSuccess({
+        items: [],
+        total: 0,
+      }),
     );
     const state = notificationsSlice.reducer(
       initial,
@@ -213,7 +237,10 @@ describe('notifications slice', () => {
   it('addNotification ignores duplicates by id', () => {
     const initial = notificationsSlice.reducer(
       undefined,
-      notificationsSlice.actions.fetchNotificationsSuccess({ items: [dto({ id: 1 })], total: 1 }),
+      notificationsSlice.actions.fetchNotificationsSuccess({
+        items: [dto({ id: 1 })],
+        total: 1,
+      }),
     );
     const state = notificationsSlice.reducer(
       initial,
@@ -230,5 +257,4 @@ describe('notifications slice', () => {
     );
     expect(state.filters).toEqual({ isRead: true, page: 1, size: 20 });
   });
-
 });

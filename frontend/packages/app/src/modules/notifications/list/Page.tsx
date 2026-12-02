@@ -23,14 +23,8 @@ const FILTERS: { value: FilterValue; label: string }[] = [
 
 export const NotificationsListPage = () => {
   const dispatch = useDispatch();
-  const {
-    items,
-    pagination,
-    filters,
-    loading,
-    error,
-    unreadCount,
-  } = useSelector((state: RootState) => state['@notifications/notifications']);
+  const { items, pagination, filters, loading, error, unreadCount } =
+    useSelector((state: RootState) => state['@notifications/notifications']);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [localFilter, setLocalFilter] = useState<FilterValue>(filters.isRead);
   const [localPage, setLocalPage] = useState(pagination.page);
@@ -41,8 +35,6 @@ export const NotificationsListPage = () => {
     pagination.total === 0 ? 0 : (localPage - 1) * localSize + 1;
   const endIndex = Math.min(localPage * localSize, pagination.total);
 
-  
-  
   useEffect(() => {
     dispatch(
       notificationsSlice.actions.fetchNotifications({
@@ -53,13 +45,10 @@ export const NotificationsListPage = () => {
     );
   }, [dispatch, localFilter, localPage, localSize]);
 
-  const handleFilter = useCallback(
-    (value: FilterValue) => {
-      setLocalFilter(value);
-      setLocalPage(1);
-    },
-    [],
-  );
+  const handleFilter = useCallback((value: FilterValue) => {
+    setLocalFilter(value);
+    setLocalPage(1);
+  }, []);
 
   const handlePage = useCallback((next: number) => {
     setLocalPage(next);
@@ -76,17 +65,14 @@ export const NotificationsListPage = () => {
     [],
   );
 
-  const handleSelectChange = useCallback(
-    (id: number, checked: boolean) => {
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        if (checked) next.add(id);
-        else next.delete(id);
-        return next;
-      });
-    },
-    [],
-  );
+  const handleSelectChange = useCallback((id: number, checked: boolean) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
 
   const handleSelectAll = useCallback(() => {
     if (items.length > 0 && selectedIds.size === items.length) {
@@ -181,9 +167,15 @@ export const NotificationsListPage = () => {
   const isReadFilter = localFilter;
 
   return (
-    <section aria-label="Notifications" className="space-y-4">
+    <section
+      aria-label="Notifications"
+      className="space-y-4"
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <Header size={2} className="text-lg font-semibold text-[var(--ts-color-text)]">
+        <Header
+          size={2}
+          className="text-lg font-semibold text-[var(--ts-color-text)]"
+        >
           Notifications
         </Header>
         <span className="text-sm text-[var(--ts-color-text-muted)]">
@@ -206,7 +198,10 @@ export const NotificationsListPage = () => {
       </div>
 
       {loading && (
-        <div data-testid="notifications-loading" role="status">
+        <div
+          data-testid="notifications-loading"
+          role="status"
+        >
           Loading notifications…
         </div>
       )}
@@ -258,7 +253,10 @@ export const NotificationsListPage = () => {
                 )}
               </div>
 
-              <div data-testid="notifications-list" className="space-y-2 mt-3">
+              <div
+                data-testid="notifications-list"
+                className="space-y-2 mt-3"
+              >
                 {items.map((notification) => (
                   <div
                     key={notification.id}
@@ -272,7 +270,10 @@ export const NotificationsListPage = () => {
                       data-testid={`select-${notification.id}`}
                       checked={selectedIds.has(notification.id)}
                       onChange={(event) =>
-                        handleSelectChange(notification.id, event.target.checked)
+                        handleSelectChange(
+                          notification.id,
+                          event.target.checked,
+                        )
                       }
                     />
                     <div className="flex-1 min-w-0">
@@ -285,7 +286,9 @@ export const NotificationsListPage = () => {
                         data-testid={`toggle-${notification.id}`}
                         onClick={() => handleToggleRead(notification)}
                       >
-                        {notification.isRead ? 'Mark as unread' : 'Mark as read'}
+                        {notification.isRead
+                          ? 'Mark as unread'
+                          : 'Mark as read'}
                       </Button>
                       <Button
                         variant="outline"
@@ -293,7 +296,11 @@ export const NotificationsListPage = () => {
                         data-testid={`delete-${notification.id}`}
                         onClick={() => handleDeleteItem(notification.id)}
                       >
-                        <Icon name="trash" size={13} aria-hidden="true" />
+                        <Icon
+                          name="trash"
+                          size={13}
+                          aria-hidden="true"
+                        />
                       </Button>
                     </div>
                   </div>
@@ -344,14 +351,15 @@ export const NotificationsListPage = () => {
               )}
             </>
           ) : (
-            <div data-testid="notifications-empty" className="text-sm text-[var(--ts-color-text-muted)] py-8">
+            <div
+              data-testid="notifications-empty"
+              className="text-sm text-[var(--ts-color-text-muted)] py-8"
+            >
               No notifications found.
             </div>
           )}
 
-          <div
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[var(--ts-color-border)]"
-          >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[var(--ts-color-border)]">
             <div className="text-sm text-[var(--ts-color-text-muted)]">
               Showing <b>{startIndex}</b> to <b>{endIndex}</b> of{' '}
               <b>{pagination.total}</b> notifications
@@ -363,7 +371,12 @@ export const NotificationsListPage = () => {
                 disabled={localPage === 1}
                 onClick={() => handlePage(localPage - 1)}
               >
-                <Icon name="chevron-left" size={13} className="mr-1" aria-hidden="true" />
+                <Icon
+                  name="chevron-left"
+                  size={13}
+                  className="mr-1"
+                  aria-hidden="true"
+                />
                 Prev
               </Button>
               <select
@@ -373,7 +386,10 @@ export const NotificationsListPage = () => {
                 className="form-select w-[90px]"
               >
                 {PAGE_SIZE_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
+                  <option
+                    key={option}
+                    value={option}
+                  >
                     {option}
                   </option>
                 ))}
@@ -388,7 +404,12 @@ export const NotificationsListPage = () => {
                 onClick={() => handlePage(localPage + 1)}
               >
                 Next
-                <Icon name="chevron-right" size={13} className="ml-1" aria-hidden="true" />
+                <Icon
+                  name="chevron-right"
+                  size={13}
+                  className="ml-1"
+                  aria-hidden="true"
+                />
               </Button>
             </div>
           </div>

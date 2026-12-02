@@ -6,7 +6,6 @@ export interface ChecklistItemDTO {
   updatedOn: string;
 }
 
- 
 export interface TaskListDTO {
   id: number;
   name: string;

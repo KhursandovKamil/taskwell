@@ -1,5 +1,13 @@
 import '@testing-library/jest-dom';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { runSaga } from 'redux-saga';
@@ -11,7 +19,11 @@ import type { RootState } from '@store/store';
 
 jest.mock('@taskwell/ui', () => ({
   Icon: jest.fn(({ name, title }: any) => (
-    <i data-testid="mock-icon" data-name={name} title={title} />
+    <i
+      data-testid="mock-icon"
+      data-name={name}
+      title={title}
+    />
   )),
 }));
 
@@ -58,9 +70,9 @@ const makeStore = (items: NotificationDTO[]) =>
   });
 
 const getState = (store: ReturnType<typeof makeStore>) =>
-  store.getState()['@notifications/notifications'] as RootState[
+  store.getState()[
     '@notifications/notifications'
-  ];
+  ] as RootState['@notifications/notifications'];
 
 const renderStack = (store: ReturnType<typeof makeStore>) =>
   render(
@@ -109,10 +121,7 @@ describe('ToastStack', () => {
     const cards = Array.from(stack.children).map((child) =>
       child.getAttribute('data-testid'),
     );
-    expect(cards).toEqual([
-      'notification-card-1',
-      'notification-card-2',
-    ]);
+    expect(cards).toEqual(['notification-card-1', 'notification-card-2']);
     expect(stack.lastElementChild).toHaveTextContent('Newer');
   });
 
@@ -139,7 +148,11 @@ describe('ToastStack', () => {
     renderStack(store);
 
     act(() => {
-      store.dispatch(notificationsSlice.actions.addNotification(dto({ id: 3, title: 'Third' })));
+      store.dispatch(
+        notificationsSlice.actions.addNotification(
+          dto({ id: 3, title: 'Third' }),
+        ),
+      );
     });
 
     expect(screen.getAllByTestId(/^notification-card-\d+$/)).toHaveLength(3);
@@ -279,5 +292,4 @@ describe('ToastStack', () => {
       expect(screen.queryByTestId('notification-card-1')).toBeNull();
     });
   });
-
 });

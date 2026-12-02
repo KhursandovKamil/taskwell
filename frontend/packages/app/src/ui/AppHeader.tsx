@@ -17,7 +17,11 @@ export const AppHeader = ({ isOpen, onToggle }: AppHeaderProps) => {
           aria-expanded="false"
           className="rounded-md p-2 text-[var(--ts-color-text-muted)] hover:text-[var(--ts-color-text)] hover:bg-[var(--ts-color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--ts-color-border)]"
         >
-          <Icon name="list" size={20} title="Menu" />
+          <Icon
+            name="list"
+            size={20}
+            title="Menu"
+          />
         </button>
         <span className="hidden sm:block font-semibold tracking-wide text-[var(--ts-color-text)]">
           Taskwell
@@ -26,7 +30,11 @@ export const AppHeader = ({ isOpen, onToggle }: AppHeaderProps) => {
       <div className="flex items-center gap-2">
         <ThemeSwitcher />
         <BellButton />
-        <Button variant="primary" onClick={onToggle} aria-expanded={isOpen}>
+        <Button
+          variant="primary"
+          onClick={onToggle}
+          aria-expanded={isOpen}
+        >
           + Create task
         </Button>
       </div>

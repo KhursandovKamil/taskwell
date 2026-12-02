@@ -3,7 +3,7 @@ export type { TasksState, TasksQueryParams } from './_types';
 export { toTaskListDTO } from './_types';
 export { tasksSaga } from './_sagas';
 export { StatusBadge } from './_ui/StatusBadge';
-export type { StatusBadgeProps } from './_ui/StatusBadge';
+export type { StatusBadgeProps } from './_types';
 export { CreateTaskForm } from './create';
 export type { CreateTaskValues, CreateTaskFormProps } from './create';
 export { TaskPopup } from './details';

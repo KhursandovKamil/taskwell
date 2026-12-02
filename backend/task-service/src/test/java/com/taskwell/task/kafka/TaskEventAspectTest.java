@@ -1,6 +1,5 @@
 package com.taskwell.task.kafka;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -10,6 +9,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.taskwell.task.TaskServiceApplication;
+import com.taskwell.task.repository.TaskRepository;
+import com.taskwell.task.test.MigrationUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -20,32 +22,24 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.taskwell.task.TaskServiceApplication;
-import com.taskwell.task.repository.TaskRepository;
-import com.taskwell.task.test.MigrationUtil;
-
-@SpringBootTest(classes = TaskServiceApplication.class,
+@SpringBootTest(
+        classes = TaskServiceApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
 @Import(TaskEventAspectTest.TestConfig.class)
 class TaskEventAspectTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
-    @Autowired
-    private TaskRepository taskRepository;
+    @Autowired private TaskRepository taskRepository;
 
-    @Autowired
-    private TaskEventProducer taskEventProducer;
+    @Autowired private TaskEventProducer taskEventProducer;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -61,7 +55,8 @@ class TaskEventAspectTest {
 
     @Test
     void createTaskEmitsTaskCreatedEvent() throws Exception {
-        String body = """
+        String body =
+                """
                 {
                     "name": "New task",
                     "description": "do something",
@@ -69,9 +64,7 @@ class TaskEventAspectTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/tasks")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
 
         verify(taskEventProducer).sendTaskCreated(any());
@@ -79,16 +72,15 @@ class TaskEventAspectTest {
 
     @Test
     void createTaskDoesNotEmitUpdateOrDeleteEvent() throws Exception {
-        String body = """
+        String body =
+                """
                 {
                     "name": "New task",
                     "description": "do something"
                 }
                 """;
 
-        mockMvc.perform(post("/api/tasks")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
 
         verify(taskEventProducer, never()).sendTaskUpdated(any());
@@ -99,7 +91,8 @@ class TaskEventAspectTest {
     void updateTaskEmitsTaskUpdatedEvent() throws Exception {
         Long taskId = taskRepository.save(newTask("Existing task", "desc", "TODO")).getId();
 
-        String body = """
+        String body =
+                """
                 {
                     "name": "Updated name",
                     "description": "updated description",
@@ -107,9 +100,10 @@ class TaskEventAspectTest {
                 }
                 """;
 
-        mockMvc.perform(put("/api/tasks/{id}", taskId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(
+                        put("/api/tasks/{id}", taskId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
                 .andExpect(status().isOk());
 
         verify(taskEventProducer).sendTaskUpdated(any());
@@ -119,7 +113,8 @@ class TaskEventAspectTest {
     void updateTaskDoesNotEmitCreateOrDeleteEvent() throws Exception {
         Long taskId = taskRepository.save(newTask("Existing task", "desc", "TODO")).getId();
 
-        String body = """
+        String body =
+                """
                 {
                     "name": "Updated name",
                     "description": "updated description",
@@ -127,9 +122,10 @@ class TaskEventAspectTest {
                 }
                 """;
 
-        mockMvc.perform(put("/api/tasks/{id}", taskId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(
+                        put("/api/tasks/{id}", taskId)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
                 .andExpect(status().isOk());
 
         verify(taskEventProducer, never()).sendTaskCreated(any());
@@ -140,8 +136,7 @@ class TaskEventAspectTest {
     void deleteTaskEmitsTaskDeletedEvent() throws Exception {
         Long taskId = taskRepository.save(newTask("To be deleted", "desc", "TODO")).getId();
 
-        mockMvc.perform(delete("/api/tasks/{id}", taskId))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
 
         verify(taskEventProducer).sendTaskDeleted(any());
     }
@@ -150,8 +145,7 @@ class TaskEventAspectTest {
     void deleteTaskDoesNotEmitCreateOrUpdateEvent() throws Exception {
         Long taskId = taskRepository.save(newTask("To be deleted", "desc", "TODO")).getId();
 
-        mockMvc.perform(delete("/api/tasks/{id}", taskId))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
 
         verify(taskEventProducer, never()).sendTaskCreated(any());
         verify(taskEventProducer, never()).sendTaskUpdated(any());
@@ -159,16 +153,14 @@ class TaskEventAspectTest {
 
     @Test
     void deleteNonExistentTaskDoesNotEmitEvent() throws Exception {
-        mockMvc.perform(delete("/api/tasks/{id}", 999L))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/tasks/{id}", 999L)).andExpect(status().isNotFound());
 
         verify(taskEventProducer, never()).sendTaskDeleted(any());
     }
 
     @Test
     void getTasksDoesNotEmitAnyEvent() throws Exception {
-        mockMvc.perform(get("/api/tasks"))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/tasks")).andExpect(status().isOk());
 
         verify(taskEventProducer, never()).sendTaskCreated(any());
         verify(taskEventProducer, never()).sendTaskUpdated(any());

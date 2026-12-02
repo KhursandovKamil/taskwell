@@ -61,7 +61,9 @@ describe('notifications API client', () => {
     await markNotificationsRead([1, 2, 3]);
 
     expect(patchMock).toHaveBeenCalledTimes(1);
-    expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/read', { ids: [1, 2, 3] });
+    expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/read', {
+      ids: [1, 2, 3],
+    });
   });
 
   it('markNotificationsUnread calls PATCH bulk/unread with { ids }', async () => {
@@ -70,7 +72,9 @@ describe('notifications API client', () => {
     await markNotificationsUnread([1, 2]);
 
     expect(patchMock).toHaveBeenCalledTimes(1);
-    expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/unread', { ids: [1, 2] });
+    expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/unread', {
+      ids: [1, 2],
+    });
   });
 
   it('deleteNotifications calls PATCH bulk/delete with { ids }', async () => {
@@ -79,6 +83,8 @@ describe('notifications API client', () => {
     await deleteNotifications([5]);
 
     expect(patchMock).toHaveBeenCalledTimes(1);
-    expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/delete', { ids: [5] });
+    expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/delete', {
+      ids: [5],
+    });
   });
 });

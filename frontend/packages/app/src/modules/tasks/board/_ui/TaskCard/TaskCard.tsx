@@ -4,19 +4,9 @@ import { Button, Header, Modal } from '@taskwell/ui';
 import { dashboardSlice } from '@modules/tasks/board/_slices';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 import type { RootState } from '@store/store';
-import type { TaskListDTO } from '@modules/tasks/board/_types';
-import { TaskStatus } from '@modules/tasks/_types';
+import type { TaskCardProps } from '../../_types';
 import type { TaskDTO } from '@modules/tasks/_types';
-
-export interface TaskCardProps {
-  task: TaskListDTO;
-   
-  columnStatus: TaskStatus;
-   
-  onViewTask?(taskId: number): void;
-   
-  onEditTask?(taskId: number): void;
-}
+import { TaskStatus } from '@modules/tasks/_types';
 
 export const TaskCard = ({
   task,
@@ -27,14 +17,12 @@ export const TaskCard = ({
   const dispatch = useDispatch();
   const cardRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
-  
-  
-  const [popoverOpen, setPopoverOpen] = useState(false);
-  const [anchor, setAnchor] = useState<React.CSSProperties | undefined>(undefined);
 
-  
-  
-  
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [anchor, setAnchor] = useState<React.CSSProperties | undefined>(
+    undefined,
+  );
+
   useEffect(() => {
     if (!popoverOpen) {
       return;
@@ -56,25 +44,18 @@ export const TaskCard = ({
     };
   }, [popoverOpen]);
 
-  
-  
   const isDragging = useSelector(
     (state: RootState) =>
       state['@dashboard/columns'].drag.draggingTaskId === task.id,
   );
   const cancelLoading = useSelector(
-    (state: RootState) =>
-      state['@dashboard/columns'].cancel.cancelLoading,
+    (state: RootState) => state['@dashboard/columns'].cancel.cancelLoading,
   );
   const cancelTaskId = useSelector(
-    (state: RootState) =>
-      state['@dashboard/columns'].cancel.cancelTaskId,
+    (state: RootState) => state['@dashboard/columns'].cancel.cancelTaskId,
   );
   const isCancelling = cancelLoading && cancelTaskId === task.id;
 
-  
-  
-  
   const viewTask = useSelector(
     (state: RootState) => state['@dashboard/columns'].viewTask,
   );
@@ -83,14 +64,18 @@ export const TaskCard = ({
   const isLoading = viewTask.taskId === task.id && viewTask.loading;
   const viewError = viewTask.taskId === task.id ? viewTask.error : null;
 
-  
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   const handleDragStart = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
       e.dataTransfer.setData('text/plain', String(task.id));
       e.dataTransfer.effectAllowed = 'move';
-      dispatch(dashboardSlice.actions.dragStart({ taskId: task.id, sourceStatus: columnStatus }));
+      dispatch(
+        dashboardSlice.actions.dragStart({
+          taskId: task.id,
+          sourceStatus: columnStatus,
+        }),
+      );
     },
     [dispatch, task.id, columnStatus],
   );
@@ -99,7 +84,6 @@ export const TaskCard = ({
     dispatch(dashboardSlice.actions.dragEnd());
   }, [dispatch]);
 
-   
   const handleCardClick = useCallback(
     (e: React.MouseEvent) => {
       const rect = cardRef.current?.getBoundingClientRect();
@@ -112,8 +96,6 @@ export const TaskCard = ({
       const popoverWidth = 260;
       const estimatedPopoverHeight = 320;
 
-      
-      
       const isDone = columnStatus === TaskStatus.DONE;
       let left: number;
       let top: number;
@@ -134,9 +116,7 @@ export const TaskCard = ({
       const isOpening = !popoverOpen;
       setAnchor({ left, top });
       setPopoverOpen((prev) => !prev);
-      
-      
-      
+
       if (isOpening && !taskData && !isLoading) {
         dispatch(dashboardSlice.actions.openTaskView(task.id));
       }
@@ -144,17 +124,20 @@ export const TaskCard = ({
     [dispatch, columnStatus, popoverOpen, task.id, taskData, isLoading],
   );
 
-  const handleDeleteClick = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-      setDeleteConfirmOpen(true);
-    },
-    [],
-  );
+  const handleDeleteClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    setDeleteConfirmOpen(true);
+  }, []);
 
   const handleConfirmDelete = useCallback(() => {
     setDeleteConfirmOpen(false);
-    dispatch(dashboardSlice.actions.cancelTask({ taskId: task.id, status: columnStatus, task }));
+    dispatch(
+      dashboardSlice.actions.cancelTask({
+        taskId: task.id,
+        status: columnStatus,
+        task,
+      }),
+    );
   }, [dispatch, task.id, columnStatus, task]);
 
   const handleClosePopover = useCallback(() => {
@@ -223,14 +206,10 @@ export const TaskCard = ({
         {isCancelling ? '…' : '×'}
       </button>
 
-      
       <div
         ref={popoverRef}
         data-testid={`task-popover-${task.id}`}
         onClick={(e) => {
-          
-          
-          
           e.stopPropagation();
         }}
         className={`
@@ -251,7 +230,10 @@ export const TaskCard = ({
         {taskData ? (
           <>
             <div className="flex items-start gap-2">
-              <Header size={3} className="flex-1 min-w-0 text-sm font-semibold text-[var(--ts-color-text)] break-words leading-snug">
+              <Header
+                size={3}
+                className="flex-1 min-w-0 text-sm font-semibold text-[var(--ts-color-text)] break-words leading-snug"
+              >
                 {taskData.name}
               </Header>
               <StatusBadge status={taskData.status} />
@@ -271,14 +253,21 @@ export const TaskCard = ({
               </p>
             ) : null}
             <div className="mt-2">
-              <Header size={4} className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--ts-color-text-muted)]">
+              <Header
+                size={4}
+                className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--ts-color-text-muted)]"
+              >
                 Checklist items
               </Header>
               {taskData.checklistItems.length > 0 ? (
                 <ul className="list-disc list-inside space-y-1 break-words">
                   {taskData.checklistItems.map((item) => (
-                    <li key={item.id} className="text-sm text-[var(--ts-color-text)]">
-                      {item.isCompleted ? '(✓) ' : ''}{item.title}
+                    <li
+                      key={item.id}
+                      className="text-sm text-[var(--ts-color-text)]"
+                    >
+                      {item.isCompleted ? '(✓) ' : ''}
+                      {item.title}
                     </li>
                   ))}
                 </ul>
@@ -321,13 +310,14 @@ export const TaskCard = ({
       </div>
 
       {deleteConfirmOpen && (
-        <Modal show={deleteConfirmOpen} onHide={() => setDeleteConfirmOpen(false)}>
+        <Modal
+          show={deleteConfirmOpen}
+          onHide={() => setDeleteConfirmOpen(false)}
+        >
           <Modal.Header closeButton>
             <Modal.Title>Delete task</Modal.Title>
           </Modal.Header>
-          <Modal.Body>
-            Are you sure you want to delete this task?
-          </Modal.Body>
+          <Modal.Body>Are you sure you want to delete this task?</Modal.Body>
           <Modal.Footer>
             <Button
               variant="outline"

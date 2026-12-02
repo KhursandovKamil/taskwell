@@ -14,10 +14,8 @@ public record TaskNotificationEvent(
         @JsonProperty("entityId") Long entityId,
         @JsonProperty("title") String title,
         @JsonProperty("message") String message,
-        @JsonProperty("url") String url
-) {
+        @JsonProperty("url") String url) {
 
     @JsonCreator
-    public TaskNotificationEvent {
-    }
+    public TaskNotificationEvent {}
 }

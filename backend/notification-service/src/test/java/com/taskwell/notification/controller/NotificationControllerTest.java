@@ -6,9 +6,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.taskwell.notification.NotificationServiceApplication;
+import com.taskwell.notification.entity.Notification;
+import com.taskwell.notification.repository.NotificationRepository;
+import com.taskwell.notification.test.MigrationUtil;
 import java.time.LocalDateTime;
 import java.util.List;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,44 +21,70 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.taskwell.notification.NotificationServiceApplication;
-import com.taskwell.notification.entity.Notification;
-import com.taskwell.notification.repository.NotificationRepository;
-import com.taskwell.notification.test.MigrationUtil;
-
-@SpringBootTest(classes = NotificationServiceApplication.class,
+@SpringBootTest(
+        classes = NotificationServiceApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
 class NotificationControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
-    @Autowired
-    private NotificationRepository notificationRepository;
+    @Autowired private NotificationRepository notificationRepository;
 
     @BeforeEach
     void setUp() throws Exception {
         jdbcTemplate.execute("DROP TABLE IF EXISTS notifications");
         MigrationUtil.apply(jdbcTemplate, "V1__create_notifications_table.sql");
 
-        Long createdId = notificationRepository.save(new Notification("task", 101L, "Task created",
-                "Task 'Write spec' was created", "/tasks/101")).getId();
-        Long updatedId = notificationRepository.save(new Notification("task", 102L, "Task updated",
-                "Task 'Write spec' was updated", "/tasks/102")).getId();
-        Long deletedId = notificationRepository.save(new Notification("task", 103L, "Task deleted",
-                "Task 'Old task' was deleted", "/tasks/103")).getId();
+        Long createdId =
+                notificationRepository
+                        .save(
+                                new Notification(
+                                        "task",
+                                        101L,
+                                        "Task created",
+                                        "Task 'Write spec' was created",
+                                        "/tasks/101"))
+                        .getId();
+        Long updatedId =
+                notificationRepository
+                        .save(
+                                new Notification(
+                                        "task",
+                                        102L,
+                                        "Task updated",
+                                        "Task 'Write spec' was updated",
+                                        "/tasks/102"))
+                        .getId();
+        Long deletedId =
+                notificationRepository
+                        .save(
+                                new Notification(
+                                        "task",
+                                        103L,
+                                        "Task deleted",
+                                        "Task 'Old task' was deleted",
+                                        "/tasks/103"))
+                        .getId();
 
         LocalDateTime now = LocalDateTime.now();
-        jdbcTemplate.update("UPDATE notifications SET inserted_on = ?, updated_on = ? WHERE id = ?",
-                now.minusMinutes(2), now.minusMinutes(2), createdId);
-        jdbcTemplate.update("UPDATE notifications SET inserted_on = ?, updated_on = ? WHERE id = ?",
-                now.minusMinutes(1), now.minusMinutes(1), updatedId);
-        jdbcTemplate.update("UPDATE notifications SET inserted_on = ?, updated_on = ? WHERE id = ?",
-                now, now, deletedId);
+        jdbcTemplate.update(
+                "UPDATE notifications SET inserted_on = ?, updated_on = ? WHERE id = ?",
+                now.minusMinutes(2),
+                now.minusMinutes(2),
+                createdId);
+        jdbcTemplate.update(
+                "UPDATE notifications SET inserted_on = ?, updated_on = ? WHERE id = ?",
+                now.minusMinutes(1),
+                now.minusMinutes(1),
+                updatedId);
+        jdbcTemplate.update(
+                "UPDATE notifications SET inserted_on = ?, updated_on = ? WHERE id = ?",
+                now,
+                now,
+                deletedId);
     }
 
     @Test
@@ -86,10 +115,11 @@ class NotificationControllerTest {
         notificationRepository.findAll().stream()
                 .filter(n -> "Task deleted".equals(n.getTitle()))
                 .findFirst()
-                .ifPresent(n -> {
-                    n.setRead(true);
-                    notificationRepository.save(n);
-                });
+                .ifPresent(
+                        n -> {
+                            n.setRead(true);
+                            notificationRepository.save(n);
+                        });
 
         mockMvc.perform(get("/api/notifications?isRead=true"))
                 .andExpect(status().isOk())
@@ -104,11 +134,12 @@ class NotificationControllerTest {
 
     @Test
     void shouldMarkNotificationAsRead() throws Exception {
-        Long id = notificationRepository.findAll().stream()
-                .filter(n -> "Task created".equals(n.getTitle()))
-                .findFirst()
-                .orElseThrow()
-                .getId();
+        Long id =
+                notificationRepository.findAll().stream()
+                        .filter(n -> "Task created".equals(n.getTitle()))
+                        .findFirst()
+                        .orElseThrow()
+                        .getId();
 
         mockMvc.perform(patch("/api/notifications/{id}/read", id))
                 .andExpect(status().isOk())
@@ -126,72 +157,92 @@ class NotificationControllerTest {
 
     @Test
     void shouldBulkMarkNotificationsAsRead() throws Exception {
-        List<Long> ids = notificationRepository.findAll().stream()
-                .limit(2)
-                .map(Notification::getId)
-                .toList();
+        List<Long> ids =
+                notificationRepository.findAll().stream()
+                        .limit(2)
+                        .map(Notification::getId)
+                        .toList();
 
-        String body = """
+        String body =
+                """
                 {
                     "ids": %s
                 }
-                """.formatted(ids);
+                """
+                        .formatted(ids);
 
-        mockMvc.perform(patch("/api/notifications/bulk/read")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(
+                        patch("/api/notifications/bulk/read")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
                 .andExpect(status().isNoContent());
 
-        ids.forEach(id ->
-                assertThat(notificationRepository.findById(id).orElseThrow().isRead()).isTrue());
+        ids.forEach(
+                id ->
+                        assertThat(notificationRepository.findById(id).orElseThrow().isRead())
+                                .isTrue());
     }
 
     @Test
     void shouldBulkMarkNotificationsAsUnread() throws Exception {
-        List<Long> ids = notificationRepository.findAll().stream()
-                .limit(2)
-                .map(Notification::getId)
-                .toList();
-        ids.forEach(id -> notificationRepository.findById(id).ifPresent(n -> {
-            n.setRead(true);
-            notificationRepository.save(n);
-        }));
+        List<Long> ids =
+                notificationRepository.findAll().stream()
+                        .limit(2)
+                        .map(Notification::getId)
+                        .toList();
+        ids.forEach(
+                id ->
+                        notificationRepository
+                                .findById(id)
+                                .ifPresent(
+                                        n -> {
+                                            n.setRead(true);
+                                            notificationRepository.save(n);
+                                        }));
 
-        String body = """
+        String body =
+                """
                 {
                     "ids": %s
                 }
-                """.formatted(ids);
+                """
+                        .formatted(ids);
 
-        mockMvc.perform(patch("/api/notifications/bulk/unread")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(
+                        patch("/api/notifications/bulk/unread")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
                 .andExpect(status().isNoContent());
 
-        ids.forEach(id ->
-                assertThat(notificationRepository.findById(id).orElseThrow().isRead()).isFalse());
+        ids.forEach(
+                id ->
+                        assertThat(notificationRepository.findById(id).orElseThrow().isRead())
+                                .isFalse());
     }
 
     @Test
     void shouldBulkDeleteNotifications() throws Exception {
-        List<Long> ids = notificationRepository.findAll().stream()
-                .limit(2)
-                .map(Notification::getId)
-                .toList();
+        List<Long> ids =
+                notificationRepository.findAll().stream()
+                        .limit(2)
+                        .map(Notification::getId)
+                        .toList();
 
-        String body = """
+        String body =
+                """
                 {
                     "ids": %s
                 }
-                """.formatted(ids);
+                """
+                        .formatted(ids);
 
-        mockMvc.perform(patch("/api/notifications/bulk/delete")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(
+                        patch("/api/notifications/bulk/delete")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
                 .andExpect(status().isNoContent());
 
         assertThat(notificationRepository.findAll()).hasSize(1);
-        ids.forEach(id ->
-                assertThat(notificationRepository.findById(id)).isEmpty());
+        ids.forEach(id -> assertThat(notificationRepository.findById(id)).isEmpty());
     }
 }

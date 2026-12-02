@@ -5,10 +5,4 @@ package com.taskwell.notification.dto;
  * (task.created / task.updated / task.deleted) and consumed here.
  */
 public record NotificationEvent(
-        String entityType,
-        Long entityId,
-        String title,
-        String message,
-        String url
-) {
-}
+        String entityType, Long entityId, String title, String message, String url) {}

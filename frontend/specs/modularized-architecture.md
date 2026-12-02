@@ -26,7 +26,9 @@ Restructure the frontend into a modules/submodules architecture modeled after th
 ## Implementation Decisions
 
 ### New skill: `engineering/frontend/module`
+
 Codifies the modules/submodules architecture convention:
+
 - Top-level `src/` directories: no underscore prefix (`app/`, `api/`, `types/`, `slices/`, `sagas/`, `consts/`, `hooks/`, `config/`, `store/`, `ui/`, `utils/`, `modules/`)
 - Inside `src/modules/<domain>/` and `src/modules/<domain>/<feature>/`: underscore-prefixed directories (`_ui`, `_consts`, `_hooks`, `_slices`, `_types`, `_api`, `_sagas`)
 - All `index.ts`/`index.tsx` files = pure re-export barrels only — never implementation logic
@@ -38,14 +40,18 @@ Codifies the modules/submodules architecture convention:
 - Path aliases: `@/*`, `@modules/*`, `@store/*`, `@ui/*`, `@api/*`, `@slices/*`, `@sagas/*`, `@types/*`, `@consts/*`, `@hooks/*`, `@config/*`, `@utils/*`
 
 ### Scaffold skill updates
+
 - `spa-scaffold/SKILL.md`: references `module` skill, added `_utils` to module-internal directory list, describes modularized architecture as default for new projects
 - `mfe-scaffold/SKILL.md`: references `module` skill, added `_utils/` to created file list
 
 ### Project conventions
+
 - Created `frontend/AGENTS.md` documenting directory structure, conventions, adding new feature modules, tech stack, and install/build/run commands
 
 ### Source restructure (deferred to separate session — driven by this spec)
+
 Planned changes to `packages/app/src` (not yet implemented):
+
 - Top-level `src/` directories (no underscore prefix): `index.tsx`, `App.tsx`, `ui/`, `api/`, `types/`, `sagas/`, `consts/`, `hooks/`, `config/`, `store.ts`, `themes/`, `modules/`
 - `Header` moves into `src/ui/Header.tsx` (shared shell)
 - `StatusBadge` stays within tasks domain: `modules/tasks/_ui/StatusBadge/`

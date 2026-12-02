@@ -14,6 +14,4 @@ public record TaskDTO(
         String status,
         LocalDateTime createdOn,
         LocalDateTime updatedOn,
-        List<ChecklistItemDTO> checklistItems
-) {
-}
+        List<ChecklistItemDTO> checklistItems) {}

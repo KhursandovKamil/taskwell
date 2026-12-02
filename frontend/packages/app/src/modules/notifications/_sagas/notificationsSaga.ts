@@ -7,7 +7,9 @@ export function* handleFetchNotifications(
 ): Generator<any, void, any> {
   const { isRead, page, size } = action.payload;
   try {
-    const response = yield call(() => fetchNotificationsApi({ isRead, page, size }));
+    const response = yield call(() =>
+      fetchNotificationsApi({ isRead, page, size }),
+    );
     const pageData = response.data;
     yield put(
       notificationsSlice.actions.fetchNotificationsSuccess({

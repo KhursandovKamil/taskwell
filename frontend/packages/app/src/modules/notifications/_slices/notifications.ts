@@ -1,6 +1,9 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
-import type { NotificationDTO, NotificationFilters } from '@modules/notifications/_types';
+import type {
+  NotificationDTO,
+  NotificationFilters,
+} from '@modules/notifications/_types';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 
 export interface NotificationsPagination {
@@ -54,7 +57,10 @@ export const notificationsSlice = createSlice({
       state.loading = false;
       state.error = action.payload;
     },
-    setFilters: (state, action: PayloadAction<Partial<NotificationFilters>>) => {
+    setFilters: (
+      state,
+      action: PayloadAction<Partial<NotificationFilters>>,
+    ) => {
       state.filters = { ...state.filters, ...action.payload };
     },
     markAsRead: (state, action: PayloadAction<number>) => {
@@ -94,9 +100,7 @@ export const notificationsSlice = createSlice({
       state.unreadCount += count;
     },
     deleteNotification: (state, action: PayloadAction<number>) => {
-      const index = state.items.findIndex(
-        (item) => item.id === action.payload,
-      );
+      const index = state.items.findIndex((item) => item.id === action.payload);
       if (index !== -1) {
         if (!state.items[index].isRead) {
           state.unreadCount = Math.max(0, state.unreadCount - 1);
@@ -122,5 +126,3 @@ export const notificationsSlice = createSlice({
     },
   },
 });
-
-

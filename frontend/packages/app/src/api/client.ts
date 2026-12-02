@@ -2,9 +2,14 @@ import axios, { AxiosInstance } from 'axios';
 
 const env =
   typeof import.meta !== 'undefined'
-    ? (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+    ? (import.meta as unknown as { env?: Record<string, string | undefined> })
+        .env
     : undefined;
-const baseURL: string = env?.BASE_API_URL ?? 'http://localhost:8080';
+const baseURL = env?.BASE_API_URL;
+
+if (!baseURL) {
+  throw new Error('BASE_API_URL environment variable is required');
+}
 
 export const BASE_API_URL = baseURL;
 

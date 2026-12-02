@@ -1,17 +1,12 @@
 package com.taskwell.task.kafka;
 
+import com.taskwell.common.dto.TaskDTO;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.taskwell.common.dto.TaskDTO;
 
 /**
  * Controller-unaware AOP aspect that emits task CUD events to the Kafka `notifications` topic.
@@ -28,21 +23,18 @@ public class TaskEventAspect {
         this.producer = producer;
     }
 
-    @Pointcut("within(com.taskwell.task.controller..*) && @target(org.springframework.web.bind.annotation.RestController)")
-    public void taskControllerMethods() {
-    }
+    @Pointcut(
+            "within(com.taskwell.task.controller..*) && @target(org.springframework.web.bind.annotation.RestController)")
+    public void taskControllerMethods() {}
 
     @Pointcut("@annotation(org.springframework.web.bind.annotation.PostMapping)")
-    public void createMethods() {
-    }
+    public void createMethods() {}
 
     @Pointcut("@annotation(org.springframework.web.bind.annotation.PutMapping)")
-    public void updateMethods() {
-    }
+    public void updateMethods() {}
 
     @Pointcut("@annotation(org.springframework.web.bind.annotation.DeleteMapping)")
-    public void deleteMethods() {
-    }
+    public void deleteMethods() {}
 
     @Around("taskControllerMethods() && createMethods()")
     public Object emitTaskCreated(ProceedingJoinPoint joinPoint) throws Throwable {
@@ -50,9 +42,13 @@ public class TaskEventAspect {
         if (isSuccess(result)) {
             TaskDTO taskDTO = extractTaskDto(result);
             if (taskDTO != null && taskDTO.id() != null) {
-                TaskNotificationEvent event = new TaskNotificationEvent(
-                        "task", taskDTO.id(), taskDTO.name(), taskDTO.description(),
-                        "/api/tasks/" + taskDTO.id());
+                TaskNotificationEvent event =
+                        new TaskNotificationEvent(
+                                "task",
+                                taskDTO.id(),
+                                taskDTO.name(),
+                                taskDTO.description(),
+                                "/api/tasks/" + taskDTO.id());
                 producer.sendTaskCreated(event);
             }
         }
@@ -65,9 +61,13 @@ public class TaskEventAspect {
         if (isSuccess(result)) {
             TaskDTO taskDTO = extractTaskDto(result);
             if (taskDTO != null && taskDTO.id() != null) {
-                TaskNotificationEvent event = new TaskNotificationEvent(
-                        "task", taskDTO.id(), taskDTO.name(), taskDTO.description(),
-                        "/api/tasks/" + taskDTO.id());
+                TaskNotificationEvent event =
+                        new TaskNotificationEvent(
+                                "task",
+                                taskDTO.id(),
+                                taskDTO.name(),
+                                taskDTO.description(),
+                                "/api/tasks/" + taskDTO.id());
                 producer.sendTaskUpdated(event);
             }
         }
@@ -79,8 +79,8 @@ public class TaskEventAspect {
         Long taskId = extractTaskId(joinPoint.getArgs());
         Object result = joinPoint.proceed();
         if (taskId != null && isSuccess(result)) {
-            TaskNotificationEvent event = new TaskNotificationEvent(
-                    "task", taskId, null, null, "/api/tasks/" + taskId);
+            TaskNotificationEvent event =
+                    new TaskNotificationEvent("task", taskId, null, null, "/api/tasks/" + taskId);
             producer.sendTaskDeleted(event);
         }
         return result;

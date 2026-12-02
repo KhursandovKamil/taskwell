@@ -1,5 +1,9 @@
 import { all, call, put, select, takeEvery } from 'redux-saga/effects';
-import { fetchTasksByStatus, updateTaskStatus, fetchTaskById } from '@modules/tasks/board/_api';
+import {
+  fetchTasksByStatus,
+  updateTaskStatus,
+  fetchTaskById,
+} from '@modules/tasks/board/_api';
 import { dashboardSlice } from '@modules/tasks/board/_slices';
 import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
@@ -54,7 +58,10 @@ export function* handleLoadColumnTasksNext(
     const message =
       error instanceof Error ? error.message : 'Failed to load more tasks.';
     yield put(
-      dashboardSlice.actions.loadColumnTasksNextFailure({ status, error: message }),
+      dashboardSlice.actions.loadColumnTasksNextFailure({
+        status,
+        error: message,
+      }),
     );
   }
 }
@@ -67,9 +74,7 @@ export function* handleMoveTask(
     const dashboardState = yield select(
       (state: RootState) => state['@dashboard/columns'],
     );
-    
-    
-    
+
     const task = dashboardState.columns[targetStatus]?.items.find(
       (t: TaskListDTO) => t.id === taskId,
     );
@@ -77,8 +82,6 @@ export function* handleMoveTask(
       throw new Error('Task not found in target column.');
     }
 
-    
-    
     yield call(() =>
       updateTaskStatus(taskId, targetStatus, {
         name: task.name,
@@ -86,7 +89,6 @@ export function* handleMoveTask(
       }),
     );
 
-    
     yield put(dashboardSlice.actions.moveTaskSuccess());
     yield put(
       dashboardSlice.actions.loadColumnTasks({
@@ -107,8 +109,6 @@ export function* handleCancelTask(
 ): Generator<any, void, any> {
   const { taskId, status, task } = action.payload;
   try {
-    
-    
     yield call(() =>
       updateTaskStatus(taskId, TaskStatus.CANCELLED, {
         name: task.name,
@@ -116,10 +116,13 @@ export function* handleCancelTask(
       }),
     );
 
-    
     yield put(dashboardSlice.actions.cancelTaskSuccess());
     yield put(
-      dashboardSlice.actions.loadColumnTasks({ status, page: 1, size: DEFAULT_PAGE_SIZE }),
+      dashboardSlice.actions.loadColumnTasks({
+        status,
+        page: 1,
+        size: DEFAULT_PAGE_SIZE,
+      }),
     );
   } catch (error) {
     const message =
@@ -162,7 +165,10 @@ export function* handleOpenTaskEdit(
 
 export function* dashboardSaga(): Generator<any, void, any> {
   yield all([
-    takeEvery(dashboardSlice.actions.loadColumnTasks.type, handleLoadColumnTasks),
+    takeEvery(
+      dashboardSlice.actions.loadColumnTasks.type,
+      handleLoadColumnTasks,
+    ),
     takeEvery(
       dashboardSlice.actions.loadColumnTasksNext.type,
       handleLoadColumnTasksNext,

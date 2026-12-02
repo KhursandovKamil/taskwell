@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
 import org.springframework.boot.context.properties.bind.BindException;
@@ -34,10 +33,12 @@ class KafkaConsumerConfigBindingTest {
         Map<String, Object> properties = loadMainApplicationYaml();
         Binder binder = new Binder(new MapConfigurationPropertySource(properties));
 
-        Class<?> keyDeserializer = binder.bind("spring.kafka.consumer.key-deserializer",
-                Bindable.of(Class.class)).get();
-        Class<?> valueDeserializer = binder.bind("spring.kafka.consumer.value-deserializer",
-                Bindable.of(Class.class)).get();
+        Class<?> keyDeserializer =
+                binder.bind("spring.kafka.consumer.key-deserializer", Bindable.of(Class.class))
+                        .get();
+        Class<?> valueDeserializer =
+                binder.bind("spring.kafka.consumer.value-deserializer", Bindable.of(Class.class))
+                        .get();
 
         assertThat(keyDeserializer).isEqualTo(ErrorHandlingDeserializer.class);
         assertThat(valueDeserializer).isEqualTo(ErrorHandlingDeserializer.class);
@@ -45,13 +46,18 @@ class KafkaConsumerConfigBindingTest {
 
     @Test
     void wrongDeserializerPackageFailsToBind() {
-        Map<String, Object> properties = Map.of(
-                "spring.kafka.consumer.key-deserializer",
-                "org.springframework.kafka.common.serialization.ErrorHandlingDeserializer");
+        Map<String, Object> properties =
+                Map.of(
+                        "spring.kafka.consumer.key-deserializer",
+                        "org.springframework.kafka.common.serialization.ErrorHandlingDeserializer");
         Binder binder = new Binder(new MapConfigurationPropertySource(properties));
 
-        assertThatThrownBy(() -> binder.bind("spring.kafka.consumer.key-deserializer",
-                Bindable.of(Class.class)).get())
+        assertThatThrownBy(
+                        () ->
+                                binder.bind(
+                                                "spring.kafka.consumer.key-deserializer",
+                                                Bindable.of(Class.class))
+                                        .get())
                 .isInstanceOf(BindException.class);
     }
 

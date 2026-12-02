@@ -8,9 +8,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.taskwell.task.TaskServiceApplication;
+import com.taskwell.task.entity.ChecklistItem;
+import com.taskwell.task.entity.Task;
+import com.taskwell.task.kafka.TaskEventProducer;
+import com.taskwell.task.repository.ChecklistItemRepository;
+import com.taskwell.task.repository.TaskRepository;
+import com.taskwell.task.test.MigrationUtil;
+import com.taskwell.taskservice.audit.AuditLog;
+import com.taskwell.taskservice.audit.AuditLogRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.time.LocalDate;
 import java.util.List;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -26,43 +36,25 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.taskwell.task.TaskServiceApplication;
-import com.taskwell.task.entity.ChecklistItem;
-import com.taskwell.task.entity.Task;
-import com.taskwell.task.kafka.TaskEventProducer;
-import com.taskwell.task.repository.ChecklistItemRepository;
-import com.taskwell.task.repository.TaskRepository;
-import com.taskwell.task.test.MigrationUtil;
-
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
-import com.taskwell.taskservice.audit.AuditLog;
-import com.taskwell.taskservice.audit.AuditLogRepository;
-
-@SpringBootTest(classes = TaskServiceApplication.class,
+@SpringBootTest(
+        classes = TaskServiceApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
 @Import(TaskControllerTest.TestConfig.class)
 @Transactional
 class TaskControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
-    @Autowired
-    private TaskRepository taskRepository;
+    @Autowired private TaskRepository taskRepository;
 
-    @Autowired
-    private ChecklistItemRepository checklistItemRepository;
+    @Autowired private ChecklistItemRepository checklistItemRepository;
 
-    @Autowired
-    private AuditLogRepository auditLogRepository;
+    @Autowired private AuditLogRepository auditLogRepository;
 
-    @PersistenceContext
-    private EntityManager entityManager;
+    @PersistenceContext private EntityManager entityManager;
 
     /**
      * Reloads the task through Hibernate so its checklist collection is a
@@ -103,9 +95,10 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.content").isArray())
                 .andExpect(jsonPath("$.content[0].name").value("Existing task"));
 
-        List<AuditLog> getLogs = auditLogRepository.findByRequestUrl("/api/tasks").stream()
-                .filter(log -> "GET".equals(log.getMethod()))
-                .toList();
+        List<AuditLog> getLogs =
+                auditLogRepository.findByRequestUrl("/api/tasks").stream()
+                        .filter(log -> "GET".equals(log.getMethod()))
+                        .toList();
         assertThat(getLogs).isNotEmpty();
         assertThat(getLogs.get(0).getStatus()).isEqualTo(200);
         assertThat(getLogs.get(0).getInsertedOn()).isNotNull();
@@ -136,7 +129,8 @@ class TaskControllerTest {
 
     @Test
     void shouldCreateTaskWithChecklistItems() throws Exception {
-        String body = """
+        String body =
+                """
                 {
                     "name": "New task",
                     "description": "do something",
@@ -144,9 +138,7 @@ class TaskControllerTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/tasks")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("New task"))
                 .andExpect(jsonPath("$.status").value("TODO"))
@@ -157,16 +149,18 @@ class TaskControllerTest {
 
         List<Task> tasks = taskRepository.findAll();
         assertThat(tasks).hasSize(2);
-        Task created = tasks.stream()
-                .filter(t -> t.getName().equals("New task"))
-                .findFirst()
-                .orElseThrow();
+        Task created =
+                tasks.stream()
+                        .filter(t -> t.getName().equals("New task"))
+                        .findFirst()
+                        .orElseThrow();
         assertThat(created.getChecklistItems()).hasSize(2);
         assertThat(created.getChecklistItems().get(0).isCompleted()).isFalse();
 
-        List<AuditLog> postLogs = auditLogRepository.findByRequestUrl("/api/tasks").stream()
-                .filter(log -> "POST".equals(log.getMethod()))
-                .toList();
+        List<AuditLog> postLogs =
+                auditLogRepository.findByRequestUrl("/api/tasks").stream()
+                        .filter(log -> "POST".equals(log.getMethod()))
+                        .toList();
         assertThat(postLogs).hasSize(1);
         assertThat(postLogs.get(0).getStatus()).isEqualTo(200);
         assertThat(postLogs.get(0).getRequestPayload()).contains("New task");
@@ -174,16 +168,15 @@ class TaskControllerTest {
 
     @Test
     void shouldRejectCreateTaskWithBlankName() throws Exception {
-        String body = """
+        String body =
+                """
                 {
                     "name": "   ",
                     "description": "d"
                 }
                 """;
 
-        mockMvc.perform(post("/api/tasks")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
 
         assertThat(taskRepository.findAll()).hasSize(1);
@@ -191,16 +184,16 @@ class TaskControllerTest {
 
     @Test
     void shouldRejectCreateTaskWithTooLongName() throws Exception {
-        String body = """
+        String body =
+                """
                 {
                     "name": "%s",
                     "description": "d"
                 }
-                """.formatted("a".repeat(101));
+                """
+                        .formatted("a".repeat(101));
 
-        mockMvc.perform(post("/api/tasks")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest());
     }
 
@@ -213,15 +206,15 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.id").value(saved.getId()))
                 .andExpect(jsonPath("$.name").value("Existing task"));
 
-        mockMvc.perform(get("/api/tasks/{id}", 999L))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/tasks/{id}", 999L)).andExpect(status().isNotFound());
     }
 
     @Test
     void shouldUpdateTask() throws Exception {
         Task saved = taskRepository.findAll().get(0);
 
-        String body = """
+        String body =
+                """
                 {
                     "name": "Updated name",
                     "description": "updated description",
@@ -229,16 +222,18 @@ class TaskControllerTest {
                 }
                 """;
 
-        mockMvc.perform(put("/api/tasks/{id}", saved.getId())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(
+                        put("/api/tasks/{id}", saved.getId())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Updated name"))
                 .andExpect(jsonPath("$.status").value("DONE"));
 
-        mockMvc.perform(put("/api/tasks/{id}", 999L)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(
+                        put("/api/tasks/{id}", 999L)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
                 .andExpect(status().isNotFound());
     }
 
@@ -246,7 +241,8 @@ class TaskControllerTest {
     void shouldUpdateTaskChecklistItems() throws Exception {
         Task saved = taskRepository.findAll().get(0);
 
-        String body = """
+        String body =
+                """
                 {
                     "name": "Updated name",
                     "description": "updated description",
@@ -255,9 +251,10 @@ class TaskControllerTest {
                 }
                 """;
 
-        mockMvc.perform(put("/api/tasks/{id}", saved.getId())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(
+                        put("/api/tasks/{id}", saved.getId())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Updated name"))
                 .andExpect(jsonPath("$.checklistItems").isArray())
@@ -286,7 +283,8 @@ class TaskControllerTest {
 
         saved = reloadThroughHibernate(saved);
 
-        String body = """
+        String body =
+                """
                 {
                     "name": "Updated name",
                     "status": "DONE",
@@ -294,9 +292,10 @@ class TaskControllerTest {
                 }
                 """;
 
-        mockMvc.perform(put("/api/tasks/{id}", saved.getId())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(
+                        put("/api/tasks/{id}", saved.getId())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.checklistItems").isArray())
                 .andExpect(jsonPath("$.checklistItems.length()").value(0));
@@ -319,16 +318,18 @@ class TaskControllerTest {
 
         saved = reloadThroughHibernate(saved);
 
-        String body = """
+        String body =
+                """
                 {
                     "name": "Updated name",
                     "status": "DONE"
                 }
                 """;
 
-        mockMvc.perform(put("/api/tasks/{id}", saved.getId())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(
+                        put("/api/tasks/{id}", saved.getId())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.checklistItems.length()").value(1))
                 .andExpect(jsonPath("$.checklistItems[0].title").value("existing item"));
@@ -343,7 +344,8 @@ class TaskControllerTest {
     void shouldRejectUpdateWithBlankName() throws Exception {
         Task saved = taskRepository.findAll().get(0);
 
-        String body = """
+        String body =
+                """
                 {
                     "name": "",
                     "description": "d",
@@ -351,9 +353,10 @@ class TaskControllerTest {
                 }
                 """;
 
-        mockMvc.perform(put("/api/tasks/{id}", saved.getId())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        mockMvc.perform(
+                        put("/api/tasks/{id}", saved.getId())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body))
                 .andExpect(status().isBadRequest());
 
         assertThat(taskRepository.findById(saved.getId()).orElseThrow().getName())
@@ -372,14 +375,12 @@ class TaskControllerTest {
 
         Long taskId = saved.getId();
 
-        mockMvc.perform(delete("/api/tasks/{id}", taskId))
-                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
 
         assertThat(taskRepository.findById(taskId)).isEmpty();
         assertThat(checklistItemRepository.findByTaskId(taskId)).isEmpty();
 
-        mockMvc.perform(delete("/api/tasks/{id}", taskId))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNotFound());
     }
 
     @TestConfiguration

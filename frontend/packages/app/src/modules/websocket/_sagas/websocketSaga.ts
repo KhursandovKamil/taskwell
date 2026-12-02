@@ -2,14 +2,13 @@ import { eventChannel, END } from 'redux-saga';
 import { call, delay, put, take } from 'redux-saga/effects';
 import { websocketSlice } from '@modules/websocket/_slices';
 import { notify } from '../_utils/websocketSubscriptions';
-
-declare const __WS_BASE_URL: string | undefined;
-
-const WS_PATH = '/api/notifications/ws';
-const WS_CLOSE = 'WS_CLOSE';
-const RECONNECT_BASE_MS = 1000;
-const MAX_RECONNECT_MS = 30000;
-const MAX_RECONNECT_ATTEMPTS = 10;
+import {
+  WS_PATH,
+  WS_CLOSE,
+  RECONNECT_BASE_MS,
+  MAX_RECONNECT_MS,
+  MAX_RECONNECT_ATTEMPTS,
+} from '../_consts';
 
 function extractEvent(message: unknown): string | undefined {
   if (
@@ -24,14 +23,15 @@ function extractEvent(message: unknown): string | undefined {
 }
 
 function getWsUrl(): string {
-  if (typeof __WS_BASE_URL !== 'undefined') {
-    return __WS_BASE_URL;
+  const url =
+    typeof import.meta !== 'undefined'
+      ? (import.meta as unknown as { env?: Record<string, string | undefined> })
+          .env?.WEBSOCKET_BASE_URL
+      : undefined;
+  if (!url) {
+    throw new Error('WEBSOCKET_BASE_URL environment variable is required');
   }
-  if (typeof window !== 'undefined' && window.location) {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${protocol}//${window.location.host}`;
-  }
-  return 'ws://localhost:8080';
+  return url;
 }
 
 function createNotificationsWSChannel(url: string) {
@@ -90,7 +90,9 @@ export function* watchWebSocket(): Generator<any, void, any> {
       while (true) {
         const message = yield take(channel);
         if (message && typeof message === 'object' && 'error' in message) {
-          yield put(websocketSlice.actions.wsError('WebSocket connection error.'));
+          yield put(
+            websocketSlice.actions.wsError('WebSocket connection error.'),
+          );
           failCount += 1;
           if (failCount >= MAX_RECONNECT_ATTEMPTS) {
             yield put(
@@ -103,7 +105,11 @@ export function* watchWebSocket(): Generator<any, void, any> {
           shouldReconnect = true;
           break;
         }
-        if (message && typeof message === 'object' && message.type === WS_CLOSE) {
+        if (
+          message &&
+          typeof message === 'object' &&
+          message.type === WS_CLOSE
+        ) {
           const { code, reason } = message;
           failCount += 1;
           if (failCount >= MAX_RECONNECT_ATTEMPTS) {

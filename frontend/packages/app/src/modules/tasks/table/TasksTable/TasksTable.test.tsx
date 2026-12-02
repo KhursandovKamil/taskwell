@@ -21,35 +21,97 @@ jest.mock('@modules/tasks/_ui/StatusBadge', () => ({
 
 jest.mock('@taskwell/ui', () => ({
   Button: jest.fn(({ children, onClick, ...props }: any) => (
-    <button data-testid="mock-button" onClick={onClick} {...props}>{children}</button>
+    <button
+      data-testid="mock-button"
+      onClick={onClick}
+      {...props}
+    >
+      {children}
+    </button>
   )),
-  Header: jest.fn(({ children }: any) => <div data-testid="mock-header">{children}</div>),
+  Header: jest.fn(({ children }: any) => (
+    <div data-testid="mock-header">{children}</div>
+  )),
   ContextMenu: jest.fn(() => null),
-  DatePicker: jest.fn(({ ...props }: any) => <input data-testid="mock-datepicker" {...props} />),
+  DatePicker: jest.fn(({ ...props }: any) => (
+    <input
+      data-testid="mock-datepicker"
+      {...props}
+    />
+  )),
   Dropdown: Object.assign(
-    jest.fn(({ children, ...props }: any) => <div data-testid="mock-dropdown" {...props}>{children}</div>),
+    jest.fn(({ children, ...props }: any) => (
+      <div
+        data-testid="mock-dropdown"
+        {...props}
+      >
+        {children}
+      </div>
+    )),
     {
       Toggle: jest.fn(({ children, ...props }: any) => (
-        <button data-testid="mock-dropdown-toggle" {...props}>{children}</button>
+        <button
+          data-testid="mock-dropdown-toggle"
+          {...props}
+        >
+          {children}
+        </button>
       )),
-      Menu: jest.fn(({ children }: any) => <div data-testid="mock-dropdown-menu">{children}</div>),
+      Menu: jest.fn(({ children }: any) => (
+        <div data-testid="mock-dropdown-menu">{children}</div>
+      )),
       Item: jest.fn(({ children, onClick, ...props }: any) => (
-        <button data-testid="mock-dropdown-item" onClick={onClick} {...props}>{children}</button>
+        <button
+          data-testid="mock-dropdown-item"
+          onClick={onClick}
+          {...props}
+        >
+          {children}
+        </button>
       )),
     },
   ),
-  Icon: jest.fn(({ children, ...props }: any) => <i data-testid="mock-icon" {...props}>{children}</i>),
-  InputText: jest.fn(({ ...props }: any) => <input data-testid="mock-inputtext" {...props} />),
+  Icon: jest.fn(({ children, ...props }: any) => (
+    <i
+      data-testid="mock-icon"
+      {...props}
+    >
+      {children}
+    </i>
+  )),
+  InputText: jest.fn(({ ...props }: any) => (
+    <input
+      data-testid="mock-inputtext"
+      {...props}
+    />
+  )),
   Modal: Object.assign(
-    jest.fn(({ children, ...props }: any) => <div data-testid="mock-modal" {...props}>{children}</div>),
+    jest.fn(({ children, ...props }: any) => (
+      <div
+        data-testid="mock-modal"
+        {...props}
+      >
+        {children}
+      </div>
+    )),
     {
-      Header: jest.fn(({ children }: any) => <div data-testid="mock-modal-header">{children}</div>),
-      Title: jest.fn(({ children }: any) => <div data-testid="mock-modal-title">{children}</div>),
-      Body: jest.fn(({ children }: any) => <div data-testid="mock-modal-body">{children}</div>),
-      Footer: jest.fn(({ children }: any) => <div data-testid="mock-modal-footer">{children}</div>),
+      Header: jest.fn(({ children }: any) => (
+        <div data-testid="mock-modal-header">{children}</div>
+      )),
+      Title: jest.fn(({ children }: any) => (
+        <div data-testid="mock-modal-title">{children}</div>
+      )),
+      Body: jest.fn(({ children }: any) => (
+        <div data-testid="mock-modal-body">{children}</div>
+      )),
+      Footer: jest.fn(({ children }: any) => (
+        <div data-testid="mock-modal-footer">{children}</div>
+      )),
     },
   ),
-  Table: jest.fn(({ children }: any) => <table data-testid="mock-table">{children}</table>),
+  Table: jest.fn(({ children }: any) => (
+    <table data-testid="mock-table">{children}</table>
+  )),
 }));
 
 const makeTask = (overrides: Partial<TaskListDTO> = {}): TaskListDTO => ({
@@ -92,7 +154,7 @@ describe('TasksTable', () => {
     render(
       <Provider store={store}>
         <TasksTable />
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByText('Tasks')).not.toBeNull();
   });
@@ -102,7 +164,7 @@ describe('TasksTable', () => {
     render(
       <Provider store={store}>
         <TasksTable />
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByText('Test Task')).not.toBeNull();
     expect(screen.getByText('Second Task')).not.toBeNull();
@@ -113,7 +175,7 @@ describe('TasksTable', () => {
     render(
       <Provider store={store}>
         <TasksTable />
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByText('Loading tasks…')).not.toBeNull();
   });
@@ -123,17 +185,21 @@ describe('TasksTable', () => {
     render(
       <Provider store={store}>
         <TasksTable />
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByText('No tasks found')).not.toBeNull();
   });
 
   it('shows error message when error is set', () => {
-    const store = makeStore({ items: [], loading: false, error: 'Failed to load' });
+    const store = makeStore({
+      items: [],
+      loading: false,
+      error: 'Failed to load',
+    });
     render(
       <Provider store={store}>
         <TasksTable />
-      </Provider>
+      </Provider>,
     );
     expect(screen.getByTestId('tasks-error')).not.toBeNull();
     expect(screen.getByText('Failed to load')).not.toBeNull();
@@ -144,7 +210,7 @@ describe('TasksTable', () => {
     render(
       <Provider store={store}>
         <TasksTable />
-      </Provider>
+      </Provider>,
     );
     const nameInput = screen.getByTestId('quick-filter-name');
     fireEvent.change(nameInput, { target: { value: 'Second' } });
@@ -156,7 +222,7 @@ describe('TasksTable', () => {
     render(
       <Provider store={store}>
         <TasksTable />
-      </Provider>
+      </Provider>,
     );
     const select = screen.getByTestId('page-size-select');
     fireEvent.change(select, { target: { value: '50' } });
@@ -168,7 +234,7 @@ describe('TasksTable', () => {
     render(
       <Provider store={store}>
         <TasksTable />
-      </Provider>
+      </Provider>,
     );
     const nextButton = screen.getByTestId('next-page');
     expect((nextButton as HTMLButtonElement).disabled).toBe(false);

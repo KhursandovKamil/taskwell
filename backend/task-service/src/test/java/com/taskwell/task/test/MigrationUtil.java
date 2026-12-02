@@ -1,7 +1,6 @@
 package com.taskwell.task.test;
 
 import java.nio.charset.StandardCharsets;
-
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -12,8 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  */
 public final class MigrationUtil {
 
-    private MigrationUtil() {
-    }
+    private MigrationUtil() {}
 
     public static void apply(JdbcTemplate jdbcTemplate, String file) throws Exception {
         ClassPathResource resource = new ClassPathResource("db/migration/" + file);

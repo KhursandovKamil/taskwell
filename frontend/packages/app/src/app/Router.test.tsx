@@ -1,4 +1,10 @@
-import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  act,
+} from '@testing-library/react';
 import { Router } from './Router';
 
 jest.mock('@modules/tasks/board', () => ({
@@ -10,7 +16,9 @@ jest.mock('@modules/tasks/table/TasksTable', () => ({
 }));
 
 jest.mock('@modules/notifications/list', () => ({
-  NotificationsListPage: jest.fn(() => <div data-testid="notifications-page" />),
+  NotificationsListPage: jest.fn(() => (
+    <div data-testid="notifications-page" />
+  )),
 }));
 
 describe('Router', () => {

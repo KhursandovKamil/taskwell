@@ -45,8 +45,16 @@ export const SidePopup = ({
         className={`fixed inset-y-0 right-0 z-50 w-[500px] bg-[var(--ts-color-background)] shadow-2xl flex flex-col ${panelTransition} text-[var(--ts-color-text)] ${started ? '' : animationExitClass[animation]}`}
       >
         <div className="flex-shrink-0 p-4 border-b border-[var(--ts-color-border)] flex items-center justify-between">
-          {title ? <span className="text-lg font-semibold text-[var(--ts-color-text)]">{title}</span> : null}
-          <button type="button" className="text-[var(--ts-color-text-muted)] hover:text-[var(--ts-color-text)]" onClick={onClose}>
+          {title ? (
+            <span className="text-lg font-semibold text-[var(--ts-color-text)]">
+              {title}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="text-[var(--ts-color-text-muted)] hover:text-[var(--ts-color-text)]"
+            onClick={onClose}
+          >
             <span className="sr-only">Close</span>
             <span aria-hidden="true">&times;</span>
           </button>

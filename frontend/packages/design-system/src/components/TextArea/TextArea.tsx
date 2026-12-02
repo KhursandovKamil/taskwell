@@ -1,8 +1,17 @@
 import { forwardRef } from 'react';
 
-export type TextAreaProps = Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'>;
+export type TextAreaProps = Omit<
+  React.TextareaHTMLAttributes<HTMLTextAreaElement>,
+  'size'
+>;
 
-export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>((props, ref) => (
-  <textarea className="form-control" ref={ref} {...props} />
-));
+export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
+  (props, ref) => (
+    <textarea
+      className="form-control"
+      ref={ref}
+      {...props}
+    />
+  ),
+);
 TextArea.displayName = 'TextArea';

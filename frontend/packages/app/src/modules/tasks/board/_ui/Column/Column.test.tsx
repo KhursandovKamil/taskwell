@@ -16,7 +16,14 @@ jest.mock('@modules/tasks/details', () => ({
 
 const makeColumnState = (overrides: any = {}) => ({
   items: [
-    { id: 1, name: 'Task 1', description: '', status: 'TODO', createdOn: '2024-01-01T00:00:00Z', updatedOn: '2024-01-01T00:00:00Z' },
+    {
+      id: 1,
+      name: 'Task 1',
+      description: '',
+      status: 'TODO',
+      createdOn: '2024-01-01T00:00:00Z',
+      updatedOn: '2024-01-01T00:00:00Z',
+    },
   ],
   page: 1,
   loadingMore: false,
@@ -34,9 +41,28 @@ const makeStore = (columnState: any = {}) => {
         IN_PROGRESS: makeColumnState({ status: 'IN_PROGRESS', items: [] }),
         DONE: makeColumnState({ status: 'DONE', items: [] }),
       },
-      drag: { draggingTaskId: null, dragSourceStatus: null, dragTargetStatus: null },
-      move: { moving: false, error: null, rollbackTask: null, rollbackIndex: null, rollbackSourceStatus: null, targetStatus: null },
-      cancel: { cancelLoading: false, cancelTaskId: null, error: null, rollbackTask: null, rollbackIndex: null, rollbackSourceStatus: null, targetStatus: null },
+      drag: {
+        draggingTaskId: null,
+        dragSourceStatus: null,
+        dragTargetStatus: null,
+      },
+      move: {
+        moving: false,
+        error: null,
+        rollbackTask: null,
+        rollbackIndex: null,
+        rollbackSourceStatus: null,
+        targetStatus: null,
+      },
+      cancel: {
+        cancelLoading: false,
+        cancelTaskId: null,
+        error: null,
+        rollbackTask: null,
+        rollbackIndex: null,
+        rollbackSourceStatus: null,
+        targetStatus: null,
+      },
       viewTask: { taskId: null, task: null, loading: false, error: null },
       editTask: { taskId: null, task: null, loading: false, error: null },
     },
@@ -58,7 +84,7 @@ describe('Column', () => {
     const { getByText } = render(
       <Provider store={store}>
         <Column column={{ status: TaskStatus.TODO, label: 'To do' }} />
-      </Provider>
+      </Provider>,
     );
     expect(getByText('To do')).not.toBeNull();
   });
@@ -68,7 +94,7 @@ describe('Column', () => {
     const { getByTestId, getByText } = render(
       <Provider store={store}>
         <Column column={{ status: TaskStatus.TODO, label: 'To do' }} />
-      </Provider>
+      </Provider>,
     );
     expect(getByTestId('mock-task-card-1')).not.toBeNull();
     expect(getByText('Task 1')).not.toBeNull();
@@ -79,7 +105,7 @@ describe('Column', () => {
     const { getByText } = render(
       <Provider store={store}>
         <Column column={{ status: TaskStatus.TODO, label: 'To do' }} />
-      </Provider>
+      </Provider>,
     );
     expect(getByText('Loading…')).not.toBeNull();
   });
@@ -89,7 +115,7 @@ describe('Column', () => {
     const { getByText } = render(
       <Provider store={store}>
         <Column column={{ status: TaskStatus.TODO, label: 'To do' }} />
-      </Provider>
+      </Provider>,
     );
     expect(getByText('No tasks')).not.toBeNull();
   });

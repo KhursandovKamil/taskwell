@@ -1,4 +1,10 @@
-import { handleLoadColumnTasks, handleLoadColumnTasksNext, handleMoveTask, handleOpenTaskView, handleOpenTaskEdit } from './dashboard';
+import {
+  handleLoadColumnTasks,
+  handleLoadColumnTasksNext,
+  handleMoveTask,
+  handleOpenTaskView,
+  handleOpenTaskEdit,
+} from './dashboard';
 import { dashboardSlice } from '@modules/tasks/board/_slices';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
 import { TaskStatus } from '@modules/tasks/_types';
@@ -26,13 +32,53 @@ function makeMockState(overrides: Record<string, any> = {}): RootState {
   return {
     '@dashboard/columns': {
       columns: {
-        TODO: { items: [], page: 1, loading: false, loadingMore: false, error: null, hasMore: true },
-        IN_PROGRESS: { items: [], page: 1, loading: false, loadingMore: false, error: null, hasMore: true },
-        DONE: { items: [task], page: 1, loading: false, loadingMore: false, error: null, hasMore: true },
+        TODO: {
+          items: [],
+          page: 1,
+          loading: false,
+          loadingMore: false,
+          error: null,
+          hasMore: true,
+        },
+        IN_PROGRESS: {
+          items: [],
+          page: 1,
+          loading: false,
+          loadingMore: false,
+          error: null,
+          hasMore: true,
+        },
+        DONE: {
+          items: [task],
+          page: 1,
+          loading: false,
+          loadingMore: false,
+          error: null,
+          hasMore: true,
+        },
       },
-      drag: { draggingTaskId: null, dragSourceStatus: null, dragTargetStatus: null },
-      move: { moving: false, error: null, rollbackTask: null, rollbackIndex: null, rollbackSourceStatus: null, targetStatus: null },
-      cancel: { cancelLoading: false, cancelTaskId: null, error: null, rollbackTask: null, rollbackIndex: null, rollbackSourceStatus: null, targetStatus: null },
+      drag: {
+        draggingTaskId: null,
+        dragSourceStatus: null,
+        dragTargetStatus: null,
+      },
+      move: {
+        moving: false,
+        error: null,
+        rollbackTask: null,
+        rollbackIndex: null,
+        rollbackSourceStatus: null,
+        targetStatus: null,
+      },
+      cancel: {
+        cancelLoading: false,
+        cancelTaskId: null,
+        error: null,
+        rollbackTask: null,
+        rollbackIndex: null,
+        rollbackSourceStatus: null,
+        targetStatus: null,
+      },
       viewTask: { taskId: null, task: null, loading: false, error: null },
       editTask: { taskId: null, task: null, loading: false, error: null },
       ...overrides,
@@ -54,8 +100,6 @@ function takeCallEffect(gen: Generator) {
   expect(result.value.type).toBe('CALL');
   return result.value;
 }
-
-
 
 function takeSelectEffect(gen: Generator, mockState: RootState) {
   const selectResult = gen.next();
@@ -179,12 +223,10 @@ describe('handleMoveTask', () => {
     const mockState = makeMockState();
     const gen = handleMoveTask(moveAction as any);
 
-    
     const afterSelect = takeSelectEffect(gen, mockState);
     expect(afterSelect.done).toBe(false);
     expect(afterSelect.value.type).toBe('CALL');
 
-    
     const callEffect = afterSelect.value;
     putMock.mockResolvedValueOnce({});
     callEffect.payload.fn();
@@ -195,14 +237,12 @@ describe('handleMoveTask', () => {
       checklistItems: null,
     });
 
-    
     const successPut = gen.next().value;
     expect(successPut.type).toBe('PUT');
     expect(successPut.payload.action).toEqual(
       dashboardSlice.actions.moveTaskSuccess(),
     );
 
-    
     const refetchPut = gen.next().value;
     expect(refetchPut.type).toBe('PUT');
     expect(refetchPut.payload.action).toEqual(
@@ -219,14 +259,34 @@ describe('handleMoveTask', () => {
   it('dispatches moveTaskFailure when task is not found in target column', () => {
     const mockState = makeMockState({
       columns: {
-        TODO: { items: [], page: 1, loading: false, loadingMore: false, error: null, hasMore: true },
-        IN_PROGRESS: { items: [], page: 1, loading: false, loadingMore: false, error: null, hasMore: true },
-        DONE: { items: [], page: 1, loading: false, loadingMore: false, error: null, hasMore: true },
+        TODO: {
+          items: [],
+          page: 1,
+          loading: false,
+          loadingMore: false,
+          error: null,
+          hasMore: true,
+        },
+        IN_PROGRESS: {
+          items: [],
+          page: 1,
+          loading: false,
+          loadingMore: false,
+          error: null,
+          hasMore: true,
+        },
+        DONE: {
+          items: [],
+          page: 1,
+          loading: false,
+          loadingMore: false,
+          error: null,
+          hasMore: true,
+        },
       },
     });
     const gen = handleMoveTask(moveAction as any);
 
-    
     const afterSelect = takeSelectEffect(gen, mockState);
     expect(afterSelect.done).toBe(false);
     expect(afterSelect.value.type).toBe('PUT');
@@ -242,7 +302,6 @@ describe('handleMoveTask', () => {
     const mockState = makeMockState();
     const gen = handleMoveTask(moveAction as any);
 
-    
     const afterSelect = takeSelectEffect(gen, mockState);
     expect(afterSelect.done).toBe(false);
     expect(afterSelect.value.type).toBe('CALL');
@@ -290,7 +349,10 @@ describe('handleOpenTaskView', () => {
     const failurePut = gen.throw(new Error('Not found')).value;
     expect(failurePut.type).toBe('PUT');
     expect(failurePut.payload.action).toEqual(
-      dashboardSlice.actions.setViewTaskFailure({ taskId: 999, error: 'Not found' }),
+      dashboardSlice.actions.setViewTaskFailure({
+        taskId: 999,
+        error: 'Not found',
+      }),
     );
     expect(gen.next().done).toBe(true);
   });
@@ -326,7 +388,10 @@ describe('handleOpenTaskEdit', () => {
     const failurePut = gen.throw(new Error('Not found')).value;
     expect(failurePut.type).toBe('PUT');
     expect(failurePut.payload.action).toEqual(
-      dashboardSlice.actions.setEditTaskFailure({ taskId: 999, error: 'Not found' }),
+      dashboardSlice.actions.setEditTaskFailure({
+        taskId: 999,
+        error: 'Not found',
+      }),
     );
     expect(gen.next().done).toBe(true);
   });

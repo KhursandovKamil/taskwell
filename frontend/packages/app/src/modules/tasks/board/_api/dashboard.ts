@@ -7,12 +7,7 @@ interface TasksPage {
   totalElements: number;
 }
 
- 
-export function fetchTasksByStatus(
-  status: string,
-  page: number,
-  size: number,
-) {
+export function fetchTasksByStatus(status: string, page: number, size: number) {
   const searchParams = new URLSearchParams();
   searchParams.set('page', String(page - 1));
   searchParams.set('size', String(size));
@@ -21,7 +16,6 @@ export function fetchTasksByStatus(
   return apiClient.get<TasksPage>('/api/tasks', { params: searchParams });
 }
 
- 
 export function updateTaskStatus(
   id: number,
   status: string,
@@ -35,7 +29,6 @@ export function updateTaskStatus(
   });
 }
 
- 
 export function fetchTaskById(id: number) {
   return apiClient.get<TaskDTO>(`/api/tasks/${id}`);
 }

@@ -14,6 +14,4 @@ public record NotificationDTO(
         LocalDateTime updatedOn,
         String title,
         String message,
-        String url
-) {
-}
+        String url) {}

@@ -4,9 +4,9 @@ React SPA (TypeScript, Tailwind, Redux Toolkit + Redux Saga, TanStack Form) bund
 
 ## Packages
 
-| Package | Alias | Role |
-|---|---|---|
-| `packages/app` | — | React SPA (served on :3000 in dev) |
+| Package                  | Alias          | Role                                  |
+| ------------------------ | -------------- | ------------------------------------- |
+| `packages/app`           | —              | React SPA (served on :3000 in dev)    |
 | `packages/design-system` | `@taskwell/ui` | Design system (wraps react-bootstrap) |
 
 ## Prerequisites
@@ -62,12 +62,12 @@ pnpm run typecheck    # turbo run typecheck  -> tsc --noEmit across workspaces
 
 ## Scripts (workspace root)
 
-| Script | What it does |
-|---|---|
-| `pnpm run dev` | `turbo run dev --parallel` — starts `packages/app` on :3000 |
-| `pnpm run build` | `turbo run build` — rspack production build of `packages/app` |
-| `pnpm run typecheck` | `turbo run typecheck` — `tsc --noEmit` across workspaces |
-| `pnpm install` | Installs workspace deps |
+| Script               | What it does                                                  |
+| -------------------- | ------------------------------------------------------------- |
+| `pnpm run dev`       | `turbo run dev --parallel` — starts `packages/app` on :3000   |
+| `pnpm run build`     | `turbo run build` — rspack production build of `packages/app` |
+| `pnpm run typecheck` | `turbo run typecheck` — `tsc --noEmit` across workspaces      |
+| `pnpm install`       | Installs workspace deps                                       |
 
 ## Notes
 

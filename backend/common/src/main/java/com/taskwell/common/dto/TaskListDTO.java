@@ -17,6 +17,4 @@ public record TaskListDTO(
         String description,
         String status,
         LocalDateTime createdOn,
-        LocalDateTime updatedOn
-) {
-}
+        LocalDateTime updatedOn) {}

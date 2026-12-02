@@ -12,11 +12,11 @@ export type CreateTaskValues = {
 export type CreateTaskFormProps = {
   onSubmit: (values: CreateTaskValues) => void | Promise<void>;
   submitError?: string | null;
-   
+
   initialValues?: CreateTaskValues;
-   
+
   status?: string;
-   
+
   submitLabel?: string;
 };
 
@@ -45,18 +45,36 @@ export const CreateTaskForm = ({
   });
 
   return (
-    <form noValidate className="space-y-5">
+    <form
+      noValidate
+      className="space-y-5"
+    >
       {submitError ? (
-        <p className="text-sm text-red-600" role="alert">
+        <p
+          className="text-sm text-red-600"
+          role="alert"
+        >
           {submitError}
         </p>
       ) : null}
 
       <div className="space-y-2">
-        <label htmlFor="name" className="block text-sm font-medium text-[var(--ts-color-text)]">
-          Name <span className="text-red-500" aria-hidden="true">*</span>
+        <label
+          htmlFor="name"
+          className="block text-sm font-medium text-[var(--ts-color-text)]"
+        >
+          Name{' '}
+          <span
+            className="text-red-500"
+            aria-hidden="true"
+          >
+            *
+          </span>
         </label>
-        <form.Field name="name" validators={{ onChange: required, onBlur: required }}>
+        <form.Field
+          name="name"
+          validators={{ onChange: required, onBlur: required }}
+        >
           {(field) => (
             <>
               <InputText
@@ -70,7 +88,11 @@ export const CreateTaskForm = ({
                 aria-invalid={field.state.meta.errors.length > 0}
               />
               {field.state.meta.errors.map((error, index) => (
-                <p key={index} className="mt-1 text-sm text-red-600" aria-live="polite">
+                <p
+                  key={index}
+                  className="mt-1 text-sm text-red-600"
+                  aria-live="polite"
+                >
                   {error}
                 </p>
               ))}
@@ -80,7 +102,10 @@ export const CreateTaskForm = ({
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="description" className="block text-sm font-medium text-[var(--ts-color-text)]">
+        <label
+          htmlFor="description"
+          className="block text-sm font-medium text-[var(--ts-color-text)]"
+        >
           Description
         </label>
         <form.Field name="description">
@@ -102,24 +127,39 @@ export const CreateTaskForm = ({
 
       {status ? (
         <div className="space-y-2">
-          <label htmlFor="status" className="block text-sm font-medium text-[var(--ts-color-text)]">
+          <label
+            htmlFor="status"
+            className="block text-sm font-medium text-[var(--ts-color-text)]"
+          >
             Status
           </label>
           <StatusBadge status={status} />
-          <p className="text-xs text-[var(--ts-color-text-muted)]">Cannot be changed.</p>
+          <p className="text-xs text-[var(--ts-color-text-muted)]">
+            Cannot be changed.
+          </p>
         </div>
       ) : null}
 
       <div className="space-y-2">
         <div className="flex items-baseline gap-2">
-          <label className="text-sm font-medium text-[var(--ts-color-text)]">Checklist items</label>
-          <p className="text-xs text-[var(--ts-color-text-muted)]">Add steps, then remove the ones you do not need.</p>
+          <label className="text-sm font-medium text-[var(--ts-color-text)]">
+            Checklist items
+          </label>
+          <p className="text-xs text-[var(--ts-color-text-muted)]">
+            Add steps, then remove the ones you do not need.
+          </p>
         </div>
-        <form.Field name="checklistItems" mode="array">
+        <form.Field
+          name="checklistItems"
+          mode="array"
+        >
           {(field) => (
             <div className="space-y-2">
               {field.state.value.map((item, index) => (
-                <div key={index} className="flex items-center gap-2">
+                <div
+                  key={index}
+                  className="flex items-center gap-2"
+                >
                   <InputText
                     value={item}
                     onChange={(event: React.ChangeEvent<HTMLInputElement>) =>

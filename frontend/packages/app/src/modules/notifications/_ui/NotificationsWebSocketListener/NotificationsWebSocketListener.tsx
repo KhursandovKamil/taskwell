@@ -13,7 +13,9 @@ export const NotificationsWebSocketListener = () => {
       'id' in data &&
       typeof (data as Record<string, unknown>).id === 'number'
     ) {
-      dispatch(notificationsSlice.actions.addNotification(data as NotificationDTO));
+      dispatch(
+        notificationsSlice.actions.addNotification(data as NotificationDTO),
+      );
     }
   });
 

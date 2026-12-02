@@ -1,18 +1,19 @@
 package com.taskwell.notification.entity;
 
+import com.taskwell.common.BaseEntity;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
-import com.taskwell.common.BaseEntity;
-
 @Entity
 @Table(name = "notifications")
 @AttributeOverrides({
-        @AttributeOverride(name = "createdOn", column = @Column(name = "inserted_on", nullable = false, updatable = false)),
-        @AttributeOverride(name = "updatedOn", column = @Column(name = "updated_on", nullable = false))
+    @AttributeOverride(
+            name = "createdOn",
+            column = @Column(name = "inserted_on", nullable = false, updatable = false)),
+    @AttributeOverride(name = "updatedOn", column = @Column(name = "updated_on", nullable = false))
 })
 public class Notification extends BaseEntity {
 
@@ -34,10 +35,10 @@ public class Notification extends BaseEntity {
     @Column(name = "url", length = 1000)
     private String url;
 
-    public Notification() {
-    }
+    public Notification() {}
 
-    public Notification(String entityType, Long entityId, String title, String message, String url) {
+    public Notification(
+            String entityType, Long entityId, String title, String message, String url) {
         this.entityType = entityType;
         this.entityId = entityId;
         this.title = title;

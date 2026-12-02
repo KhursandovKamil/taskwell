@@ -6,7 +6,9 @@ export function statusLabel(status: string): string {
   return entry ? entry.label : status;
 }
 
-export function statusVariant(status: string): 'primary' | 'success' | 'secondary' {
+export function statusVariant(
+  status: string,
+): 'primary' | 'success' | 'secondary' {
   const entry = statusMap[status as keyof typeof statusMap];
   return entry ? entry.variant : 'secondary';
 }

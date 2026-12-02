@@ -58,9 +58,30 @@ describe('tasks saga', () => {
       expect(getMock).toHaveBeenCalledTimes(1);
       expect(dispatched).toContainEqual(
         expect.objectContaining({
-          payload: { items: [{ id: 1, name: 'Task 1', description: '', status: 'TODO', createdOn: '2024-01-01T00:00:00Z', updatedOn: '2024-01-01T00:00:00Z' }], total: 1 },
+          payload: {
+            items: [
+              {
+                id: 1,
+                name: 'Task 1',
+                description: '',
+                status: 'TODO',
+                createdOn: '2024-01-01T00:00:00Z',
+                updatedOn: '2024-01-01T00:00:00Z',
+              },
+            ],
+            total: 1,
+          },
           type: tasksSlice.actions.fetchTasksSuccess({
-            items: [{ id: 1, name: 'Task 1', description: '', status: 'TODO', createdOn: '2024-01-01T00:00:00Z', updatedOn: '2024-01-01T00:00:00Z' }],
+            items: [
+              {
+                id: 1,
+                name: 'Task 1',
+                description: '',
+                status: 'TODO',
+                createdOn: '2024-01-01T00:00:00Z',
+                updatedOn: '2024-01-01T00:00:00Z',
+              },
+            ],
             total: 1,
           }).type,
         }),

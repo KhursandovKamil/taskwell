@@ -5,5 +5,4 @@ export enum TaskStatus {
   CANCELLED = 'CANCELLED',
 }
 
- 
 export const ALL_STATUS_FILTER = 'ALL' as const;

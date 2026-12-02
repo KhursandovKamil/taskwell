@@ -17,7 +17,13 @@ export interface ContextMenuProps {
   y: number;
 }
 
-export const ContextMenu = ({ items, isOpen, onClose, x, y }: ContextMenuProps) => {
+export const ContextMenu = ({
+  items,
+  isOpen,
+  onClose,
+  x,
+  y,
+}: ContextMenuProps) => {
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -43,7 +49,13 @@ export const ContextMenu = ({ items, isOpen, onClose, x, y }: ContextMenuProps) 
       >
         {items.map((item, index) => {
           if (item.divider) {
-            return <div key={index} className="dropdown-divider" role="separator" />;
+            return (
+              <div
+                key={index}
+                className="dropdown-divider"
+                role="separator"
+              />
+            );
           }
           return (
             <button
@@ -58,7 +70,12 @@ export const ContextMenu = ({ items, isOpen, onClose, x, y }: ContextMenuProps) 
               }}
             >
               {item.icon && (
-                <Icon name={item.icon} size={13} className="mr-1" aria-hidden="true" />
+                <Icon
+                  name={item.icon}
+                  size={13}
+                  className="mr-1"
+                  aria-hidden="true"
+                />
               )}
               {item.text}
             </button>

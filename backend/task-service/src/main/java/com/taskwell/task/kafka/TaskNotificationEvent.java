@@ -5,10 +5,4 @@ package com.taskwell.task.kafka;
  * Consumed by notification-service NotificationKafkaConsumer.
  */
 public record TaskNotificationEvent(
-        String entityType,
-        Long entityId,
-        String title,
-        String message,
-        String url
-) {
-}
+        String entityType, Long entityId, String title, String message, String url) {}

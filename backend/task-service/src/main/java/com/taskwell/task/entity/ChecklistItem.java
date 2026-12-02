@@ -1,12 +1,11 @@
 package com.taskwell.task.entity;
 
+import com.taskwell.common.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-
-import com.taskwell.common.BaseEntity;
 
 /**
  * Checklist item belonging to a task.
@@ -26,8 +25,7 @@ public class ChecklistItem extends BaseEntity {
     @Column(name = "is_completed", nullable = false)
     private boolean isCompleted;
 
-    public ChecklistItem() {
-    }
+    public ChecklistItem() {}
 
     public Task getTask() {
         return task;

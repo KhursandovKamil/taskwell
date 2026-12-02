@@ -1,12 +1,19 @@
 import { Form } from 'react-bootstrap';
 
-export interface DatePickerProps
-  extends Omit<React.ComponentPropsWithRef<typeof Form.Control>, 'type'> {
+export interface DatePickerProps extends Omit<
+  React.ComponentPropsWithRef<typeof Form.Control>,
+  'type'
+> {
   id?: string;
   label?: string;
 }
 
-export const DatePicker = ({ id, label, className, ...props }: DatePickerProps) => (
+export const DatePicker = ({
+  id,
+  label,
+  className,
+  ...props
+}: DatePickerProps) => (
   <>
     {label ? <Form.Label htmlFor={id}>{label}</Form.Label> : null}
     <Form.Control

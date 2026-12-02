@@ -21,8 +21,14 @@ describe('useWebSocketEvent', () => {
   it('notifies only subscribers of the matching event', () => {
     render(
       <>
-        <EventCounter eventName="task:updated" testId="updated" />
-        <EventCounter eventName="task:deleted" testId="deleted" />
+        <EventCounter
+          eventName="task:updated"
+          testId="updated"
+        />
+        <EventCounter
+          eventName="task:deleted"
+          testId="deleted"
+        />
       </>,
     );
 
@@ -38,7 +44,12 @@ describe('useWebSocketEvent', () => {
   });
 
   it('notifies a global subscriber (no event name) for every event', () => {
-    render(<EventCounter eventName={undefined} testId="global" />);
+    render(
+      <EventCounter
+        eventName={undefined}
+        testId="global"
+      />,
+    );
 
     act(() => notify('task:updated', { a: 1 }));
     act(() => notify('other:event', { b: 2 }));
@@ -48,7 +59,10 @@ describe('useWebSocketEvent', () => {
 
   it('stops delivering after the component unmounts', () => {
     const { unmount } = render(
-      <EventCounter eventName="task:updated" testId="mounted" />,
+      <EventCounter
+        eventName="task:updated"
+        testId="mounted"
+      />,
     );
     const element = screen.getByTestId('mounted');
 

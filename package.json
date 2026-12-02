@@ -4,9 +4,16 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prepare": "husky",
+    "format:java": "JAVA_HOME=$(/usr/libexec/java_home -v 25) mvn -q -f backend/pom.xml -Pall spotless:apply",
+    "check:java": "JAVA_HOME=$(/usr/libexec/java_home -v 25) mvn -q -f backend/pom.xml -Pall spotless:check"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3"
+  }
 }

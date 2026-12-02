@@ -7,7 +7,8 @@ import type { TaskListDTO } from '@modules/tasks/board/_types';
 import { TaskStatus } from '@modules/tasks/_types';
 import type { DashboardState } from '@modules/tasks/board/_slices/dashboard';
 
-const { cancelTask, cancelTaskSuccess, cancelTaskFailure } = dashboardSlice.actions;
+const { cancelTask, cancelTaskSuccess, cancelTaskFailure } =
+  dashboardSlice.actions;
 
 function makeTask(overrides: Partial<TaskListDTO>): TaskListDTO {
   return {
@@ -152,7 +153,11 @@ describe('cancelTaskSuccess', () => {
     const state = makeCancelState();
     const loaded = dashboardSlice.reducer(
       state,
-      cancelTask({ taskId: 2, status: TaskStatus.TODO, task: state.columns.TODO.items[1] }),
+      cancelTask({
+        taskId: 2,
+        status: TaskStatus.TODO,
+        task: state.columns.TODO.items[1],
+      }),
     );
 
     const next = dashboardSlice.reducer(loaded, cancelTaskSuccess());
@@ -184,7 +189,7 @@ describe('cancelTaskFailure', () => {
     expect(next.columns.TODO.items[1]).toEqual({ ...task, status: 'TODO' });
     expect(next.cancel.cancelLoading).toBe(false);
     expect(next.cancel.error).toBe('Server exploded');
-    
+
     expect(next.cancel.targetStatus).toBe('TODO');
     expect(next.cancel.rollbackTask).toBeNull();
     expect(next.cancel.rollbackIndex).toBeNull();

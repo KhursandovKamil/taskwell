@@ -1,4 +1,10 @@
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  waitFor,
+} from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
@@ -14,25 +20,41 @@ jest.mock('@api/client', () => ({
 }));
 
 jest.mock('@modules/notifications/_ui/NotificationCard', () => ({
-  NotificationCard: jest.fn(({ notification }: { notification: NotificationDTO }) => (
-    <div
-      data-testid="mock-notification-card"
-      data-id={String(notification.id)}
-      data-isread={String(notification.isRead)}
-    >
-      {notification.title}
-    </div>
-  )),
+  NotificationCard: jest.fn(
+    ({ notification }: { notification: NotificationDTO }) => (
+      <div
+        data-testid="mock-notification-card"
+        data-id={String(notification.id)}
+        data-isread={String(notification.isRead)}
+      >
+        {notification.title}
+      </div>
+    ),
+  ),
 }));
 
 jest.mock('@taskwell/ui', () => ({
   Button: jest.fn(({ children, onClick, disabled, ...props }: any) => (
-    <button data-testid="mock-button" disabled={disabled} onClick={onClick} {...props}>
+    <button
+      data-testid="mock-button"
+      disabled={disabled}
+      onClick={onClick}
+      {...props}
+    >
       {children}
     </button>
   )),
-  Header: jest.fn(({ children }: any) => <h2 data-testid="mock-header">{children}</h2>),
-  Icon: jest.fn(({ children, ...props }: any) => <i data-testid="mock-icon" {...props}>{children}</i>),
+  Header: jest.fn(({ children }: any) => (
+    <h2 data-testid="mock-header">{children}</h2>
+  )),
+  Icon: jest.fn(({ children, ...props }: any) => (
+    <i
+      data-testid="mock-icon"
+      {...props}
+    >
+      {children}
+    </i>
+  )),
 }));
 
 const getMock = apiClient.get as jest.Mock;
@@ -65,13 +87,19 @@ const defaultState = {
   unreadCount: 0,
 };
 
-function makeStore(overrides: Partial<RootState['@notifications/notifications']> = {}) {
+function makeStore(
+  overrides: Partial<RootState['@notifications/notifications']> = {},
+) {
   const sagaMiddleware = createSagaMiddleware();
   const store = configureStore({
     reducer: { '@notifications/notifications': notificationsSlice.reducer },
     middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware({ thunk: false, serializableCheck: false }).concat(sagaMiddleware),
-    preloadedState: { '@notifications/notifications': { ...defaultState, ...overrides } },
+      getDefaultMiddleware({ thunk: false, serializableCheck: false }).concat(
+        sagaMiddleware,
+      ),
+    preloadedState: {
+      '@notifications/notifications': { ...defaultState, ...overrides },
+    },
   });
   sagaMiddleware.run(notificationsSaga);
   return store;
@@ -107,8 +135,16 @@ describe('NotificationsListPage', () => {
     getMock.mockResolvedValueOnce({
       data: {
         content: [
-          dto({ id: 2, title: 'Newer notification', insertedOn: '2026-12-01T09:00:00Z' }),
-          dto({ id: 1, title: 'Older notification', insertedOn: '2026-12-01T08:00:00Z' }),
+          dto({
+            id: 2,
+            title: 'Newer notification',
+            insertedOn: '2026-12-01T09:00:00Z',
+          }),
+          dto({
+            id: 1,
+            title: 'Older notification',
+            insertedOn: '2026-12-01T08:00:00Z',
+          }),
         ],
         totalElements: 2,
       },
@@ -137,7 +173,13 @@ describe('NotificationsListPage', () => {
       screen.getByTestId('page-size-select'),
     )) as HTMLSelectElement;
     expect(select).toHaveValue('20');
-    expect(Array.from(select.options).map((o) => o.value)).toEqual(['10', '20', '50', '100', '200']);
+    expect(Array.from(select.options).map((o) => o.value)).toEqual([
+      '10',
+      '20',
+      '50',
+      '100',
+      '200',
+    ]);
   });
 
   it('refetches with the new size and page 1 when page size changes', async () => {
@@ -159,7 +201,9 @@ describe('NotificationsListPage', () => {
 
   it('navigates to the next page when clicking Next', async () => {
     const store = makeStore({ pagination: { page: 1, size: 20, total: 100 } });
-    getMock.mockResolvedValueOnce({ data: { content: [], totalElements: 100 } });
+    getMock.mockResolvedValueOnce({
+      data: { content: [], totalElements: 100 },
+    });
     render(
       <Provider store={store}>
         <NotificationsListPage />
@@ -175,7 +219,9 @@ describe('NotificationsListPage', () => {
 
   it('disables Prev on the first page and Next on the last page', async () => {
     const store = makeStore({ pagination: { page: 1, size: 20, total: 100 } });
-    getMock.mockResolvedValueOnce({ data: { content: [], totalElements: 100 } });
+    getMock.mockResolvedValueOnce({
+      data: { content: [], totalElements: 100 },
+    });
     render(
       <Provider store={store}>
         <NotificationsListPage />
@@ -221,8 +267,12 @@ describe('NotificationsListPage', () => {
       </Provider>,
     );
     await waitFor(() => screen.getByTestId('notification-item-1'));
-    expect(screen.getByTestId('notification-item-1').className).toContain('opacity-60');
-    expect(screen.getByTestId('notification-item-2').className).not.toContain('opacity-60');
+    expect(screen.getByTestId('notification-item-1').className).toContain(
+      'opacity-60',
+    );
+    expect(screen.getByTestId('notification-item-2').className).not.toContain(
+      'opacity-60',
+    );
   });
 
   it('toggles a single notification as read via the per-item toggle', async () => {
@@ -240,7 +290,9 @@ describe('NotificationsListPage', () => {
     expect(toggle).toHaveTextContent('Mark as read');
     fireEvent.click(toggle);
     expect(toggle).toHaveTextContent('Mark as unread');
-    expect(screen.getByTestId('notification-item-1').className).toContain('opacity-60');
+    expect(screen.getByTestId('notification-item-1').className).toContain(
+      'opacity-60',
+    );
     await waitFor(() =>
       expect(patchMock).toHaveBeenCalledWith('/api/notifications/1/read'),
     );
@@ -266,7 +318,9 @@ describe('NotificationsListPage', () => {
     await waitFor(() =>
       expect(screen.getByTestId('toggle-1')).toHaveTextContent('Mark as read'),
     );
-    expect(screen.getByTestId('notification-item-1').className).not.toContain('opacity-60');
+    expect(screen.getByTestId('notification-item-1').className).not.toContain(
+      'opacity-60',
+    );
   });
 
   it('toggles a single notification as unread via the per-item toggle', async () => {
@@ -283,10 +337,9 @@ describe('NotificationsListPage', () => {
     fireEvent.click(screen.getByTestId('toggle-1'));
     expect(screen.getByTestId('toggle-1')).toHaveTextContent('Mark as read');
     await waitFor(() =>
-      expect(patchMock).toHaveBeenCalledWith(
-        '/api/notifications/bulk/unread',
-        { ids: [1] },
-      ),
+      expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/unread', {
+        ids: [1],
+      }),
     );
   });
 
@@ -303,10 +356,9 @@ describe('NotificationsListPage', () => {
     await waitFor(() => screen.getByTestId('delete-1'));
     fireEvent.click(screen.getByTestId('delete-1'));
     await waitFor(() =>
-      expect(patchMock).toHaveBeenCalledWith(
-        '/api/notifications/bulk/delete',
-        { ids: [1] },
-      ),
+      expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/delete', {
+        ids: [1],
+      }),
     );
     await waitFor(() =>
       expect(screen.queryByTestId('notification-item-1')).toBeNull(),
@@ -332,7 +384,9 @@ describe('NotificationsListPage', () => {
     expect(screen.getByTestId('bulk-actions')).not.toBeNull();
     fireEvent.click(screen.getByTestId('bulk-mark-read'));
     await waitFor(() =>
-      expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/read', { ids: [1, 2] }),
+      expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/read', {
+        ids: [1, 2],
+      }),
     );
     expect(screen.queryByTestId('bulk-actions')).toBeNull();
   });
@@ -354,7 +408,9 @@ describe('NotificationsListPage', () => {
     fireEvent.click(screen.getByTestId('select-all'));
     fireEvent.click(screen.getByTestId('bulk-mark-unread'));
     await waitFor(() =>
-      expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/unread', { ids: [1, 2] }),
+      expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/unread', {
+        ids: [1, 2],
+      }),
     );
   });
 
@@ -380,7 +436,9 @@ describe('NotificationsListPage', () => {
     fireEvent.click(screen.getByTestId('select-3'));
     fireEvent.click(screen.getByTestId('bulk-delete'));
     await waitFor(() =>
-      expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/delete', { ids: [1, 3] }),
+      expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/delete', {
+        ids: [1, 3],
+      }),
     );
     await waitFor(() =>
       expect(screen.queryByTestId('notification-item-1')).toBeNull(),
@@ -388,7 +446,9 @@ describe('NotificationsListPage', () => {
     await waitFor(() =>
       expect(screen.queryByTestId('notification-item-3')).toBeNull(),
     );
-    expect(screen.getByTestId('mock-notification-card')).toHaveTextContent(dto({ id: 2 }).title);
+    expect(screen.getByTestId('mock-notification-card')).toHaveTextContent(
+      dto({ id: 2 }).title,
+    );
   });
 
   it('selects and clears all items with the select-all checkbox', async () => {

@@ -5,7 +5,6 @@ import { ThemeProvider, ThemeContext } from './ThemeProvider';
 import { themeSlice } from '@modules/themes/_slices';
 import type { Theme } from '@modules/themes/_types';
 
-
 jest.mock('../../_styles/dark.css', () => {});
 jest.mock('../../_styles/light.css', () => {});
 jest.mock('../../_styles/nord.css', () => {});
@@ -33,7 +32,11 @@ afterEach(() => {
   (window as any).localStorage = originalLocalStorage;
 });
 
-let capturedContext: { theme: Theme; setTheme: (id: string) => void; availableThemes: Theme[] } | null = null;
+let capturedContext: {
+  theme: Theme;
+  setTheme: (id: string) => void;
+  availableThemes: Theme[];
+} | null = null;
 
 const ContextConsumer = () => (
   <ThemeContext.Consumer>
@@ -43,7 +46,6 @@ const ContextConsumer = () => (
     }}
   </ThemeContext.Consumer>
 );
-
 
 const themeReducer = (state: any = { themeId: 'dark' }, action: any) => {
   if (action.type === themeSlice.actions.setTheme.type) {
@@ -70,7 +72,7 @@ const renderWithProvider = (initialThemeId: string = 'dark') => {
       <ThemeProvider>
         <ContextConsumer />
       </ThemeProvider>
-    </Provider>
+    </Provider>,
   );
 };
 

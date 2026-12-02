@@ -3,17 +3,13 @@ package com.taskwell.notification.consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
+import com.taskwell.task.kafka.TaskNotificationEvent;
 import java.util.Map;
-
-import org.apache.kafka.common.header.Headers;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;
-
 import tools.jackson.databind.json.JsonMapper;
-
-import com.taskwell.task.kafka.TaskNotificationEvent;
 
 /**
  * Verifies the Kafka value deserialization path used by {@code notification-service}:
@@ -31,9 +27,12 @@ class KafkaDeserializationTest {
 
     private static final String TOPIC = "notifications";
 
-    private static final Map<String, Object> CONFIGS = Map.of(
-            "spring.json.value.default.type", TaskNotificationEvent.class.getName(),
-            "spring.json.trusted.packages", "com.taskwell.task.kafka");
+    private static final Map<String, Object> CONFIGS =
+            Map.of(
+                    "spring.json.value.default.type",
+                    TaskNotificationEvent.class.getName(),
+                    "spring.json.trusted.packages",
+                    "com.taskwell.task.kafka");
 
     private ErrorHandlingDeserializer<TaskNotificationEvent> valueDeserializer() {
         JacksonJsonDeserializer<TaskNotificationEvent> delegate = new JacksonJsonDeserializer<>();
@@ -43,11 +42,13 @@ class KafkaDeserializationTest {
 
     @Test
     void shouldDeserializeValidTaskNotificationEvent() {
-        TaskNotificationEvent expected = new TaskNotificationEvent("task", 42L, "Fix the bug",
-                "Assigned to you", "/tasks/42");
+        TaskNotificationEvent expected =
+                new TaskNotificationEvent(
+                        "task", 42L, "Fix the bug", "Assigned to you", "/tasks/42");
         byte[] json = jsonBytes(expected);
 
-        TaskNotificationEvent actual = valueDeserializer().deserialize(TOPIC, new RecordHeaders(), json);
+        TaskNotificationEvent actual =
+                valueDeserializer().deserialize(TOPIC, new RecordHeaders(), json);
 
         assertThat(actual).isNotNull();
         assertThat(actual.entityType()).isEqualTo(expected.entityType());
@@ -61,8 +62,8 @@ class KafkaDeserializationTest {
     void shouldReturnNullInsteadOfThrowingForMalformedRecord() {
         ErrorHandlingDeserializer<TaskNotificationEvent> deserializer = valueDeserializer();
 
-        TaskNotificationEvent actual = deserializer.deserialize(TOPIC, new RecordHeaders(),
-                "{ not valid json".getBytes());
+        TaskNotificationEvent actual =
+                deserializer.deserialize(TOPIC, new RecordHeaders(), "{ not valid json".getBytes());
 
         assertThat(actual).isNull();
     }
@@ -73,16 +74,18 @@ class KafkaDeserializationTest {
 
         // A record whose type info points at a class that is not trusted / not present
         // must not kill the deserializer (and therefore the listener).
-        byte[] unknownClass = ("{\"" + "__type" + "\":\"com.unknown.DoesNotExist\",\"entityType\":\"task\"}").getBytes();
+        byte[] unknownClass =
+                ("{\"" + "__type" + "\":\"com.unknown.DoesNotExist\",\"entityType\":\"task\"}")
+                        .getBytes();
 
-        assertDoesNotThrow(() -> deserializer.deserialize(TOPIC, new RecordHeaders(), unknownClass));
+        assertDoesNotThrow(
+                () -> deserializer.deserialize(TOPIC, new RecordHeaders(), unknownClass));
     }
 
     private static byte[] jsonBytes(TaskNotificationEvent event) {
         try {
             return new JsonMapper().writeValueAsBytes(event);
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }

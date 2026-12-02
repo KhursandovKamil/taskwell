@@ -1,7 +1,10 @@
- 
 module.exports = {
   darkMode: 'class',
-  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}', '../design-system/src/**/*.{ts,tsx}'],
+  content: [
+    './index.html',
+    './src/**/*.{js,ts,jsx,tsx}',
+    '../design-system/src/**/*.{ts,tsx}',
+  ],
   theme: {
     extend: {},
   },

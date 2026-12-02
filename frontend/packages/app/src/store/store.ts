@@ -18,7 +18,9 @@ export const store = configureStore({
     [websocketSlice.name]: websocketSlice.reducer,
   },
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware({ thunk: false, serializableCheck: false }).concat(sagaMiddleware),
+    getDefaultMiddleware({ thunk: false, serializableCheck: false }).concat(
+      sagaMiddleware,
+    ),
 });
 
 sagaMiddleware.run(rootSaga);

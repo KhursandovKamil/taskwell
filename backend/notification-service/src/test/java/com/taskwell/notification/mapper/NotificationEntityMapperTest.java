@@ -2,15 +2,12 @@ package com.taskwell.notification.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDateTime;
-import java.util.List;
-
-import org.junit.jupiter.api.Test;
-
 import com.taskwell.notification.dto.NotificationDTO;
 import com.taskwell.notification.dto.NotificationEvent;
 import com.taskwell.notification.entity.Notification;
 import com.taskwell.notification.service.NotificationEntityMapperImpl;
+import java.util.List;
+import org.junit.jupiter.api.Test;
 
 class NotificationEntityMapperTest {
 
@@ -18,7 +15,8 @@ class NotificationEntityMapperTest {
 
     @Test
     void toDTOShouldMapAllFields() {
-        Notification entity = new Notification("task", 42L, "Task created", "Task 'x' was created", "/tasks/42");
+        Notification entity =
+                new Notification("task", 42L, "Task created", "Task 'x' was created", "/tasks/42");
         entity.setId(7L);
         entity.setRead(true);
 
@@ -64,7 +62,8 @@ class NotificationEntityMapperTest {
 
     @Test
     void toEntityShouldMapEventFields() {
-        NotificationEvent event = new NotificationEvent("task", 99L, "Task updated", "updated", "/tasks/99");
+        NotificationEvent event =
+                new NotificationEvent("task", 99L, "Task updated", "updated", "/tasks/99");
 
         Notification entity = mapper.toEntity(event);
 

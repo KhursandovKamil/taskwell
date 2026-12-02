@@ -6,7 +6,6 @@ export interface StatusEntry {
   readonly icon: string;
 }
 
- 
 export const statusMap: Record<TaskStatus | 'ALL', StatusEntry> = {
   [TaskStatus.TODO]: { label: 'To do', variant: 'primary', icon: 'circle' },
   [TaskStatus.IN_PROGRESS]: {
@@ -14,7 +13,11 @@ export const statusMap: Record<TaskStatus | 'ALL', StatusEntry> = {
     variant: 'secondary',
     icon: 'hourglass-split',
   },
-  [TaskStatus.DONE]: { label: 'Done', variant: 'success', icon: 'check-circle' },
+  [TaskStatus.DONE]: {
+    label: 'Done',
+    variant: 'success',
+    icon: 'check-circle',
+  },
   [TaskStatus.CANCELLED]: {
     label: 'Cancelled',
     variant: 'secondary',
