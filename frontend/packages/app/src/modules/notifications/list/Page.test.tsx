@@ -3,7 +3,7 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 import { apiClient } from '@api/client';
-import { NotificationsListPage } from './NotificationsListPage';
+import { NotificationsListPage } from './Page';
 import notificationsReducer from '@modules/notifications/_slices/notificationsSlice';
 import type { RootState } from '@store/store';
 import type { NotificationDTO } from '@modules/notifications/_types';

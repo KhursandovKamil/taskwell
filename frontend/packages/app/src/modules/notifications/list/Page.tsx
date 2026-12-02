@@ -12,7 +12,6 @@ import {
 } from '@modules/notifications/_slices';
 import {
   deleteNotifications as deleteNotificationsApi,
-  fetchNotifications as fetchNotificationsApi,
   markNotificationRead,
   markNotificationsRead,
   markNotificationsUnread,
@@ -20,7 +19,7 @@ import {
 import { NotificationCard } from '@modules/notifications/_ui/NotificationCard';
 import type { RootState } from '@store/store';
 import type { NotificationDTO } from '@modules/notifications/_types';
-import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@consts/pagination';
+import { PAGE_SIZE_OPTIONS } from '@consts/pagination';
 
 type FilterValue = boolean | null;
 
@@ -406,5 +405,3 @@ export const NotificationsListPage = () => {
     </section>
   );
 };
-
-NotificationsListPage.displayName = 'NotificationsListPage';

@@ -7,7 +7,7 @@ import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { ToastStack } from '@modules/notifications/_ui';
 import { DashboardBoard } from '@modules/tasks/board';
 import { TasksTable } from '@modules/tasks/table/TasksTable';
-import { NotificationsListPage } from '@modules/notifications/_ui';
+import { NotificationsListPage } from '@modules/notifications/list';
 import { loadColumnTasks } from '@modules/tasks/board/_slices';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 import { Router } from '@/app/Router';

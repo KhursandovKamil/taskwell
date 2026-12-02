@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { DashboardBoard } from '@modules/tasks/board';
 import { TasksTable } from '@modules/tasks/table/TasksTable';
-import { NotificationsListPage } from '@modules/notifications/_ui';
+import { NotificationsListPage } from '@modules/notifications/list';
 
 export interface RouterProps {
   children?: React.ReactNode;

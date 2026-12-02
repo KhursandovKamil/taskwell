@@ -9,7 +9,7 @@ jest.mock('@modules/tasks/table/TasksTable', () => ({
   TasksTable: jest.fn(() => <div data-testid="tasks-table" />),
 }));
 
-jest.mock('@modules/notifications/_ui', () => ({
+jest.mock('@modules/notifications/list', () => ({
   NotificationsListPage: jest.fn(() => <div data-testid="notifications-page" />),
 }));
 

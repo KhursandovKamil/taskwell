@@ -1,1 +1,0 @@
-export { NotificationsListPage } from './NotificationsListPage';
