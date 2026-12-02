@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import {
-  loadColumnTasks,
-  loadColumnTasksNext,
-  moveTask,
-  setDragTargetStatus,
-  dragEnd,
-} from '@modules/tasks/board/_slices';
+import { dashboardSlice } from '@modules/tasks/board/_slices';
 import { TaskPopup } from '@modules/tasks/details';
 import type { RootState } from '@store/store';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
@@ -79,7 +73,11 @@ export const Column = ({ column }: ColumnProps) => {
 
   const handleRefetchColumn = useCallback(() => {
     dispatch(
-      loadColumnTasks({ status: column.status, page: 1, size: DEFAULT_PAGE_SIZE }),
+      dashboardSlice.actions.loadColumnTasks({
+        status: column.status,
+        page: 1,
+        size: DEFAULT_PAGE_SIZE,
+      }),
     );
   }, [dispatch, column.status]);
 
@@ -128,7 +126,7 @@ export const Column = ({ column }: ColumnProps) => {
       return;
     }
     prevParamsRef.current = params;
-    dispatch(loadColumnTasks(params));
+    dispatch(dashboardSlice.actions.loadColumnTasks(params));
   }, [dispatch, column.status]);
 
   useEffect(() => {
@@ -163,7 +161,7 @@ export const Column = ({ column }: ColumnProps) => {
           return;
         }
         prevNextParamsRef.current = nextParams;
-        dispatch(loadColumnTasksNext(nextParams));
+        dispatch(dashboardSlice.actions.loadColumnTasksNext(nextParams));
       },
       { root, rootMargin: '0px', threshold: 1.0 },
     );
@@ -181,7 +179,7 @@ export const Column = ({ column }: ColumnProps) => {
   // handlers never fire, leaving the target highlighted.
   useEffect(() => {
     if (draggingTaskId === null) {
-      dispatch(setDragTargetStatus(null));
+      dispatch(dashboardSlice.actions.setDragTargetStatus(null));
     }
   }, [dispatch, draggingTaskId]);
 
@@ -191,7 +189,7 @@ export const Column = ({ column }: ColumnProps) => {
       if (!canDrop) {
         return;
       }
-      dispatch(setDragTargetStatus(column.status));
+      dispatch(dashboardSlice.actions.setDragTargetStatus(column.status));
     },
     [dispatch, column.status, canDrop],
   );
@@ -219,20 +217,20 @@ export const Column = ({ column }: ColumnProps) => {
         columnBodyRef.current != null &&
         columnBodyRef.current.contains(target);
       if (!stillInside) {
-        dispatch(setDragTargetStatus(null));
+        dispatch(dashboardSlice.actions.setDragTargetStatus(null));
       }
     },
     [dispatch, canDrop],
   );
 
   const handleDragEnd = useCallback(() => {
-    dispatch(setDragTargetStatus(null));
+    dispatch(dashboardSlice.actions.setDragTargetStatus(null));
   }, [dispatch]);
 
   const handleDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
       e.preventDefault();
-      dispatch(setDragTargetStatus(null));
+      dispatch(dashboardSlice.actions.setDragTargetStatus(null));
       if (!canDrop) {
         return;
       }
@@ -241,7 +239,7 @@ export const Column = ({ column }: ColumnProps) => {
         return;
       }
       dispatch(
-        moveTask({
+        dashboardSlice.actions.moveTask({
           taskId,
           sourceStatus: dragSourceStatus,
           targetStatus: column.status,
@@ -249,7 +247,7 @@ export const Column = ({ column }: ColumnProps) => {
       );
       // Clear the dragging state immediately so the dropped card does not
       // keep the disabled / smaller visual in the target column.
-      dispatch(dragEnd());
+      dispatch(dashboardSlice.actions.dragEnd());
     },
     [dispatch, column.status, canDrop, dragSourceStatus],
   );

@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Button, Header, Modal } from '@taskwell/ui';
-import {
-  dragStart,
-  dragEnd,
-  cancelTask,
-  openTaskView,
-  openTaskEdit,
-} from '@modules/tasks/board/_slices';
+import { dashboardSlice } from '@modules/tasks/board/_slices';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
@@ -96,13 +90,13 @@ export const TaskCard = ({
     (e: React.DragEvent<HTMLDivElement>) => {
       e.dataTransfer.setData('text/plain', String(task.id));
       e.dataTransfer.effectAllowed = 'move';
-      dispatch(dragStart({ taskId: task.id, sourceStatus: columnStatus }));
+      dispatch(dashboardSlice.actions.dragStart({ taskId: task.id, sourceStatus: columnStatus }));
     },
     [dispatch, task.id, columnStatus],
   );
 
   const handleDragEnd = useCallback(() => {
-    dispatch(dragEnd());
+    dispatch(dashboardSlice.actions.dragEnd());
   }, [dispatch]);
 
   /** Toggle the hover popover on click and compute its anchor position. */
@@ -144,7 +138,7 @@ export const TaskCard = ({
       // the card triggers the backend request instead of showing a permanent
       // "Loading task details…" state with no request sent.
       if (isOpening && !taskData && !isLoading) {
-        dispatch(openTaskView(task.id));
+        dispatch(dashboardSlice.actions.openTaskView(task.id));
       }
     },
     [dispatch, columnStatus, popoverOpen, task.id, taskData, isLoading],
@@ -160,7 +154,7 @@ export const TaskCard = ({
 
   const handleConfirmDelete = useCallback(() => {
     setDeleteConfirmOpen(false);
-    dispatch(cancelTask({ taskId: task.id, status: columnStatus, task }));
+    dispatch(dashboardSlice.actions.cancelTask({ taskId: task.id, status: columnStatus, task }));
   }, [dispatch, task.id, columnStatus, task]);
 
   const handleClosePopover = useCallback(() => {
@@ -171,14 +165,14 @@ export const TaskCard = ({
   const handleView = useCallback(() => {
     setPopoverOpen(false);
     setAnchor(undefined);
-    dispatch(openTaskView(task.id));
+    dispatch(dashboardSlice.actions.openTaskView(task.id));
     onViewTask?.(task.id);
   }, [dispatch, task.id, onViewTask]);
 
   const handleEdit = useCallback(() => {
     setPopoverOpen(false);
     setAnchor(undefined);
-    dispatch(openTaskEdit(task.id));
+    dispatch(dashboardSlice.actions.openTaskEdit(task.id));
     onEditTask?.(task.id);
   }, [dispatch, task.id, onEditTask]);
 
