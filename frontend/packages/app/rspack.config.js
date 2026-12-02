@@ -1,14 +1,18 @@
+const dotenv = require('dotenv');
 const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { DefinePlugin } = require('@rspack/core');
 
 const APP_ROOT = __dirname;
 
+dotenv.config({ path: path.resolve(APP_ROOT, '.env') });
+
+const configEnvs = Object.fromEntries(
+  Object.entries(process.env).filter(([, value]) => value !== undefined),
+);
+
 const define = {
-  'import.meta.env.BASE_API_URL': JSON.stringify(process.env.BASE_API_URL),
-  'import.meta.env.WEBSOCKET_BASE_URL': JSON.stringify(
-    process.env.WEBSOCKET_BASE_URL,
-  ),
+  'globalThis.CONFIG_ENVS': JSON.stringify(configEnvs),
 };
 
 module.exports = {

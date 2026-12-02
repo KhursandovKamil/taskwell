@@ -15,6 +15,7 @@
       "@types/*": ["./types/*"],
       "@consts/*": ["./consts/*"],
       "@hooks/*": ["./hooks/*"],
+      "@config": ["./config"],
       "@config/*": ["./config/*"],
       "@utils/*": ["./utils/*"]
     },

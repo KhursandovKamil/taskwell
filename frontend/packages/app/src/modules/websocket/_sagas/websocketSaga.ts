@@ -1,5 +1,6 @@
 import { eventChannel, END } from 'redux-saga';
 import { call, delay, put, take } from 'redux-saga/effects';
+import { getConfigValue } from '@config';
 import { websocketSlice } from '@modules/websocket/_slices';
 import { notify } from '../_utils/websocketSubscriptions';
 import {
@@ -24,9 +25,7 @@ function extractEvent(message: unknown): string | undefined {
 }
 
 function getWsUrl(): string {
-  return (
-    import.meta as unknown as { env?: Record<string, string | undefined> }
-  ).env?.WEBSOCKET_BASE_URL as string;
+  return getConfigValue('WEBSOCKET_BASE_URL');
 }
 
 function createEventChannel(url: string) {

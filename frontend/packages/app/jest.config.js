@@ -18,6 +18,7 @@ module.exports = {
     '^@types/(.*)$': '<rootDir>/src/types/$1',
     '^@consts/(.*)$': '<rootDir>/src/consts/$1',
     '^@hooks/(.*)$': '<rootDir>/src/hooks/$1',
+    '^@config$': '<rootDir>/src/config',
     '^@config/(.*)$': '<rootDir>/src/config/$1',
     '^@utils/(.*)$': '<rootDir>/src/utils/$1',
   },
