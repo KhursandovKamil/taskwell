@@ -1,6 +1,6 @@
 import { eventChannel, END } from 'redux-saga';
 import { call, delay, put, take } from 'redux-saga/effects';
-import { wsError } from '@modules/websocket/_slices';
+import { websocketSlice } from '@modules/websocket/_slices';
 import { notify } from '../_utils/websocketSubscriptions';
 
 declare const __WS_BASE_URL: string | undefined;
@@ -75,7 +75,7 @@ export function* watchWebSocket(): Generator<any, void, any> {
     try {
       channel = yield call(createNotificationsWSChannel, url);
     } catch {
-      yield put(wsError('WebSocket connection error.'));
+      yield put(websocketSlice.actions.wsError('WebSocket connection error.'));
       failCount += 1;
       if (failCount >= MAX_RECONNECT_ATTEMPTS) {
         return;
@@ -90,10 +90,14 @@ export function* watchWebSocket(): Generator<any, void, any> {
       while (true) {
         const message = yield take(channel);
         if (message && typeof message === 'object' && 'error' in message) {
-          yield put(wsError('WebSocket connection error.'));
+          yield put(websocketSlice.actions.wsError('WebSocket connection error.'));
           failCount += 1;
           if (failCount >= MAX_RECONNECT_ATTEMPTS) {
-            yield put(wsError('WebSocket connection failed: stopping reconnection.'));
+            yield put(
+              websocketSlice.actions.wsError(
+                'WebSocket connection failed: stopping reconnection.',
+              ),
+            );
             return;
           }
           shouldReconnect = true;
@@ -103,7 +107,11 @@ export function* watchWebSocket(): Generator<any, void, any> {
           const { code, reason } = message;
           failCount += 1;
           if (failCount >= MAX_RECONNECT_ATTEMPTS) {
-            yield put(wsError(`WebSocket connection failed (code ${code}): ${reason} Stopping reconnection.`));
+            yield put(
+              websocketSlice.actions.wsError(
+                `WebSocket connection failed (code ${code}): ${reason} Stopping reconnection.`,
+              ),
+            );
             return;
           }
           shouldReconnect = true;
@@ -120,7 +128,11 @@ export function* watchWebSocket(): Generator<any, void, any> {
     if (!shouldReconnect) {
       failCount += 1;
       if (failCount >= MAX_RECONNECT_ATTEMPTS) {
-        yield put(wsError('WebSocket connection failed: stopping reconnection.'));
+        yield put(
+          websocketSlice.actions.wsError(
+            'WebSocket connection failed: stopping reconnection.',
+          ),
+        );
         return;
       }
     }

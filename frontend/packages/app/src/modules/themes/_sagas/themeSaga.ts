@@ -1,9 +1,11 @@
 import { takeEvery } from 'redux-saga/effects';
-import { setTheme } from '@modules/themes/_slices';
+import { themeSlice } from '@modules/themes/_slices';
 import { THEMES } from '@modules/themes/_consts';
 import { findTheme } from '@modules/themes/_consts';
 
-export function* handleSetTheme(action: ReturnType<typeof setTheme>): Generator<any, void, any> {
+export function* handleSetTheme(
+  action: ReturnType<typeof themeSlice.actions.setTheme>,
+): Generator<any, void, any> {
   const theme = findTheme(action.payload);
   if (!theme) return;
 
@@ -22,5 +24,5 @@ export function* handleSetTheme(action: ReturnType<typeof setTheme>): Generator<
 }
 
 export function* watchSetTheme(): Generator<any, void, any> {
-  yield takeEvery(setTheme.type, handleSetTheme);
+  yield takeEvery(themeSlice.actions.setTheme.type, handleSetTheme);
 }

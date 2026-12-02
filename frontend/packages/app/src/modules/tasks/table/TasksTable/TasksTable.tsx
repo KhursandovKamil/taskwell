@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { apiClient } from '@api/client';
 import { Button, ContextMenu, DatePicker, Dropdown, Header, Icon, InputText, Modal, Table } from '@taskwell/ui';
-import { fetchTasks } from '@modules/tasks/_slices';
+import { tasksSlice } from '@modules/tasks/_slices';
 import type { RootState } from '@store/store';
 import {
   TaskStatus,
   ALL_STATUS_FILTER,
 } from '@modules/tasks/_types';
 import type { TaskDTO, TaskListDTO } from '@modules/tasks/_types';
-import type { TasksQueryParams } from '@modules/tasks/_slices';
+import type { TasksQueryParams } from '@modules/tasks/_types';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@consts/pagination';
@@ -177,7 +177,7 @@ export const TasksTable = () => {
 
     prevDepsRef.current = params;
     syncUrl(page, size, sortField, sortDir);
-    dispatch(fetchTasks(params));
+    dispatch(tasksSlice.actions.fetchTasks(params));
   }, [dispatch, page, size, sortField, sortDir, debouncedFilters]);
 
   useEffect(() => {
@@ -224,7 +224,11 @@ export const TasksTable = () => {
   }, []);
 
   const refetch = useCallback(() => {
-    dispatch(fetchTasks(buildQueryParams(page, size, sortField, sortDir, debouncedFilters)));
+    dispatch(
+      tasksSlice.actions.fetchTasks(
+        buildQueryParams(page, size, sortField, sortDir, debouncedFilters),
+      ),
+    );
   }, [dispatch, page, size, sortField, sortDir, debouncedFilters]);
 
   const handleToggleStatus = useCallback(

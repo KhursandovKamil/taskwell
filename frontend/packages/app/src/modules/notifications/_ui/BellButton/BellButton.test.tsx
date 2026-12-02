@@ -3,7 +3,7 @@ import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/re
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { BellButton } from './BellButton';
-import notificationsReducer, { addNotification } from '@modules/notifications/_slices/notificationsSlice';
+import { notificationsSlice } from '@modules/notifications/_slices';
 import type { NotificationDTO } from '@modules/notifications/_types';
 
 jest.mock('@taskwell/ui', () => ({
@@ -24,7 +24,7 @@ const navigate = jest.fn();
 const makeStore = (unreadCount = 0) =>
   configureStore({
     reducer: {
-      '@notifications/notifications': notificationsReducer,
+      '@notifications/notifications': notificationsSlice.reducer,
     },
     preloadedState: {
       '@notifications/notifications': {
@@ -127,7 +127,7 @@ describe('BellButton', () => {
     );
     expect(screen.queryByTestId('unread-counter')).toBeNull();
 
-    store.dispatch(addNotification(dto({ id: 1, isRead: false })));
+    store.dispatch(notificationsSlice.actions.addNotification(dto({ id: 1, isRead: false })));
     await waitFor(() =>
       expect(screen.getByTestId('unread-counter')).toHaveTextContent('1'),
     );
@@ -142,7 +142,7 @@ describe('BellButton', () => {
     );
     expect(screen.queryByTestId('unread-counter')).toBeNull();
 
-    store.dispatch(addNotification(dto({ id: 1, isRead: true })));
+    store.dispatch(notificationsSlice.actions.addNotification(dto({ id: 1, isRead: true })));
     await waitFor(() =>
       expect(screen.queryByTestId('unread-counter')).toBeNull(),
     );

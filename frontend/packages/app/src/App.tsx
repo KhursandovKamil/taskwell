@@ -9,7 +9,7 @@ import { NotificationsWebSocketListener } from '@modules/notifications/_ui/Notif
 import { DashboardBoard } from '@modules/tasks/board';
 import { TasksTable } from '@modules/tasks/table/TasksTable';
 import { NotificationsListPage } from '@modules/notifications/list';
-import { loadColumnTasks } from '@modules/tasks/board/_slices';
+import { dashboardSlice } from '@modules/tasks/board/_slices';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 import { Router } from '@/app/Router';
 import { TaskStatus } from '@modules/tasks/_types';
@@ -33,7 +33,13 @@ export const App = () => {
           onClose={() => setCreateTaskOpen(false)}
           mode="create"
           onRefetch={() =>
-            dispatch(loadColumnTasks({ status: TaskStatus.TODO, page: 1, size: DEFAULT_PAGE_SIZE }))
+            dispatch(
+              dashboardSlice.actions.loadColumnTasks({
+                status: TaskStatus.TODO,
+                page: 1,
+                size: DEFAULT_PAGE_SIZE,
+              }),
+            )
           }
         />
 

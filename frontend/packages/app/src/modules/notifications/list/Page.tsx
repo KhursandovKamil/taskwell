@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Button, Header, Icon } from '@taskwell/ui';
-import {
-  deleteNotification,
-  deleteNotifications as deleteNotificationsSlice,
-  fetchNotifications,
-  markAsRead,
-  markAsUnread,
-  markBulkAsRead,
-  markBulkAsUnread,
-} from '@modules/notifications/_slices';
+import { notificationsSlice } from '@modules/notifications/_slices';
 import {
   deleteNotifications as deleteNotificationsApi,
   markNotificationRead,
@@ -53,7 +45,7 @@ export const NotificationsListPage = () => {
   // through this effect, so exactly one fetchNotifications dispatch fires per change.
   useEffect(() => {
     dispatch(
-      fetchNotifications({
+      notificationsSlice.actions.fetchNotifications({
         isRead: localFilter,
         page: localPage,
         size: localSize,
@@ -107,9 +99,9 @@ export const NotificationsListPage = () => {
   const handleToggleRead = async (notification: NotificationDTO) => {
     const next = !notification.isRead;
     if (next) {
-      dispatch(markAsRead(notification.id));
+      dispatch(notificationsSlice.actions.markAsRead(notification.id));
     } else {
-      dispatch(markAsUnread(notification.id));
+      dispatch(notificationsSlice.actions.markAsUnread(notification.id));
     }
 
     const promise = next
@@ -120,20 +112,20 @@ export const NotificationsListPage = () => {
       await promise;
     } catch {
       if (next) {
-        dispatch(markAsUnread(notification.id));
+        dispatch(notificationsSlice.actions.markAsUnread(notification.id));
       } else {
-        dispatch(markBulkAsRead([notification.id]));
+        dispatch(notificationsSlice.actions.markBulkAsRead([notification.id]));
       }
     }
   };
 
   const handleDeleteItem = async (id: number) => {
-    dispatch(deleteNotification(id));
+    dispatch(notificationsSlice.actions.deleteNotification(id));
     try {
       await deleteNotificationsApi([id]);
     } catch {}
     dispatch(
-      fetchNotifications({
+      notificationsSlice.actions.fetchNotifications({
         isRead: localFilter,
         page: localPage,
         size: localSize,
@@ -144,11 +136,11 @@ export const NotificationsListPage = () => {
   const handleBulkAction = async (type: 'read' | 'unread' | 'delete') => {
     const ids = Array.from(selectedIds);
     if (type === 'read') {
-      dispatch(markBulkAsRead(ids));
+      dispatch(notificationsSlice.actions.markBulkAsRead(ids));
     } else if (type === 'unread') {
-      dispatch(markBulkAsUnread(ids));
+      dispatch(notificationsSlice.actions.markBulkAsUnread(ids));
     } else {
-      dispatch(deleteNotificationsSlice(ids));
+      dispatch(notificationsSlice.actions.deleteNotifications(ids));
     }
 
     const promise =
@@ -162,12 +154,12 @@ export const NotificationsListPage = () => {
       await promise;
     } catch {
       if (type === 'read') {
-        dispatch(markBulkAsUnread(ids));
+        dispatch(notificationsSlice.actions.markBulkAsUnread(ids));
       } else if (type === 'unread') {
-        dispatch(markBulkAsRead(ids));
+        dispatch(notificationsSlice.actions.markBulkAsRead(ids));
       } else {
         dispatch(
-          fetchNotifications({
+          notificationsSlice.actions.fetchNotifications({
             isRead: localFilter,
             page: localPage,
             size: localSize,
@@ -178,7 +170,7 @@ export const NotificationsListPage = () => {
 
     setSelectedIds(new Set());
     dispatch(
-      fetchNotifications({
+      notificationsSlice.actions.fetchNotifications({
         isRead: localFilter,
         page: localPage,
         size: localSize,
@@ -231,7 +223,7 @@ export const NotificationsListPage = () => {
             size="sm"
             onClick={() =>
               dispatch(
-                fetchNotifications({
+                notificationsSlice.actions.fetchNotifications({
                   isRead: localFilter,
                   page: localPage,
                   size: localSize,

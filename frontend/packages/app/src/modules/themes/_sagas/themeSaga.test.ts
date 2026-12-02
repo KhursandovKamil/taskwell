@@ -1,5 +1,5 @@
 import { handleSetTheme } from './themeSaga';
-import { setTheme } from '@modules/themes/_slices';
+import { themeSlice } from '@modules/themes/_slices';
 import { THEMES, findTheme } from '@modules/themes/_consts';
 
 jest.mock('@modules/themes/_consts', () => ({
@@ -45,7 +45,7 @@ describe('handleSetTheme', () => {
     const setAttrSpy = jest.spyOn(document.documentElement, 'setAttribute');
     const setItemSpy = jest.spyOn(localStorage, 'setItem');
 
-    const gen = handleSetTheme(setTheme('light') as any);
+    const gen = handleSetTheme(themeSlice.actions.setTheme('light') as any);
     const result = gen.next();
 
     expect(result.done).toBe(true);
@@ -69,7 +69,7 @@ describe('handleSetTheme', () => {
     const setAttrSpy = jest.spyOn(document.documentElement, 'setAttribute');
     const setItemSpy = jest.spyOn(localStorage, 'setItem');
 
-    const gen = handleSetTheme(setTheme('nonexistent') as any);
+    const gen = handleSetTheme(themeSlice.actions.setTheme('nonexistent') as any);
     const result = gen.next();
 
     expect(result.done).toBe(true);
@@ -90,7 +90,7 @@ describe('handleSetTheme', () => {
       throw new Error('QuotaExceededError');
     });
 
-    const gen = handleSetTheme(setTheme('dark') as any);
+    const gen = handleSetTheme(themeSlice.actions.setTheme('dark') as any);
     const result = gen.next();
 
     expect(result.done).toBe(true);

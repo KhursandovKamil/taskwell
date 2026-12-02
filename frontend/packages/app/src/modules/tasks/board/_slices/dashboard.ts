@@ -475,30 +475,4 @@ export const dashboardSlice = createSlice({
   },
 });
 
-export const {
-  loadColumnTasks,
-  loadColumnTasksFailure,
-  loadColumnTasksSuccess,
-  loadColumnTasksNext,
-  loadColumnTasksNextFailure,
-  loadColumnTasksNextSuccess,
-  dragStart,
-  dragEnd,
-  setDragTargetStatus,
-  moveTask,
-  moveTaskSuccess,
-  moveTaskFailure,
-  cancelTask,
-  cancelTaskSuccess,
-  cancelTaskFailure,
-  openTaskView,
-  openTaskEdit,
-  setViewTask,
-  setEditTask,
-  closeTaskView,
-  closeTaskEdit,
-  setViewTaskFailure,
-  setEditTaskFailure,
-} = dashboardSlice.actions;
 
-export default dashboardSlice.reducer;

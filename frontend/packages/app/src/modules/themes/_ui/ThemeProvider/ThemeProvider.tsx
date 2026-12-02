@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
-import { setTheme } from '@modules/themes/_slices';
+import { themeSlice } from '@modules/themes/_slices';
 import { DEFAULT_THEME_ID, findTheme, THEMES } from '@modules/themes/_consts';
 import type { RootState } from '@store/store';
 import type { Theme, ThemeContextValue } from '@modules/themes/_types';
@@ -43,11 +43,11 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     const initial = stored && findTheme(stored) ? stored : DEFAULT_THEME_ID;
-    dispatch(setTheme(initial));
+    dispatch(themeSlice.actions.setTheme(initial));
   }, [dispatch]);
 
   const handleSetTheme = useCallback((nextThemeId: string) => {
-    dispatch(setTheme(nextThemeId));
+    dispatch(themeSlice.actions.setTheme(nextThemeId));
   }, [dispatch]);
 
   const value = useMemo(

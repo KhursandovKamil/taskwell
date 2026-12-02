@@ -2,8 +2,8 @@ import { waitFor } from '@testing-library/react';
 import { runSaga } from 'redux-saga';
 import { call, delay, put, take } from 'redux-saga/effects';
 import { watchWebSocket } from './websocketSaga';
-import { addNotification } from '@modules/notifications/_slices';
-import { wsError } from '@modules/websocket/_slices';
+import { notificationsSlice } from '@modules/notifications/_slices';
+import { websocketSlice } from '@modules/websocket/_slices';
 import { subscribe } from '../_utils/websocketSubscriptions';
 
 jest.mock('redux-saga/effects', () => {
@@ -109,7 +109,9 @@ describe('websocket saga', () => {
     socket!.receive(JSON.stringify(notification));
     await waitFor(() => expect(received).toEqual([notification]));
 
-    expect(dispatched).not.toContainEqual(addNotification(notification));
+    expect(dispatched).not.toContainEqual(
+      notificationsSlice.actions.addNotification(notification),
+    );
 
     socket!.closeSocket();
     await Promise.resolve();
@@ -121,7 +123,7 @@ describe('websocket saga', () => {
 
     socket!.fail();
     await waitFor(() =>
-      expect(dispatched).toContainEqual(wsError('WebSocket connection error.')),
+      expect(dispatched).toContainEqual(websocketSlice.actions.wsError('WebSocket connection error.')),
     );
 
     socket!.closeSocket();
@@ -134,7 +136,7 @@ describe('websocket saga', () => {
 
     socket!.receive('not-json');
     await waitFor(() =>
-      expect(dispatched).toContainEqual(wsError('WebSocket connection error.')),
+      expect(dispatched).toContainEqual(websocketSlice.actions.wsError('WebSocket connection error.')),
     );
 
     socket!.closeSocket();
@@ -183,7 +185,7 @@ describe('websocket saga', () => {
 
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
     await waitFor(() =>
-      expect(dispatched).toContainEqual(wsError('WebSocket connection error.')),
+      expect(dispatched).toContainEqual(websocketSlice.actions.wsError('WebSocket connection error.')),
     );
 
     (globalThis as any).WebSocket = Constructor;
@@ -221,7 +223,7 @@ describe('websocket saga', () => {
     socket!.fail();
     await waitFor(() =>
       expect(dispatched).toContainEqual(
-        wsError('WebSocket connection failed: stopping reconnection.'),
+        websocketSlice.actions.wsError('WebSocket connection failed: stopping reconnection.'),
       ),
     );
 
@@ -271,7 +273,7 @@ describe('websocket saga', () => {
     const lastSocket = socket;
     await waitFor(() =>
       expect(dispatched).toContainEqual(
-        wsError(
+        websocketSlice.actions.wsError(
           'WebSocket connection failed (code 1006): abnormal closure Stopping reconnection.',
         ),
       ),

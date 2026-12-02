@@ -1,20 +1,16 @@
 import { call, put, takeEvery } from 'redux-saga/effects';
 import { fetchNotifications as fetchNotificationsApi } from '@modules/notifications/_api';
-import {
-  fetchNotifications,
-  fetchNotificationsFailure,
-  fetchNotificationsSuccess,
-} from '@modules/notifications/_slices';
+import { notificationsSlice } from '@modules/notifications/_slices';
 
 export function* handleFetchNotifications(
-  action: ReturnType<typeof fetchNotifications>,
+  action: ReturnType<typeof notificationsSlice.actions.fetchNotifications>,
 ): Generator<any, void, any> {
   const { isRead, page, size } = action.payload;
   try {
     const response = yield call(() => fetchNotificationsApi({ isRead, page, size }));
     const pageData = response.data;
     yield put(
-      fetchNotificationsSuccess({
+      notificationsSlice.actions.fetchNotificationsSuccess({
         items: pageData.content ?? [],
         total: pageData.totalElements ?? 0,
       }),
@@ -22,10 +18,13 @@ export function* handleFetchNotifications(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load notifications.';
-    yield put(fetchNotificationsFailure(message));
+    yield put(notificationsSlice.actions.fetchNotificationsFailure(message));
   }
 }
 
 export function* notificationsSaga(): Generator<any, void, any> {
-  yield takeEvery(fetchNotifications.type, handleFetchNotifications);
+  yield takeEvery(
+    notificationsSlice.actions.fetchNotifications.type,
+    handleFetchNotifications,
+  );
 }

@@ -1,4 +1,4 @@
-export { tasksSlices } from './_slices';
+export { tasksSlice } from './_slices';
 export type { TasksState, TasksQueryParams } from './_types';
 export { toTaskListDTO } from './_types';
 export { tasksSaga } from './_sagas';

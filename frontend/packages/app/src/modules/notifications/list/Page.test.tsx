@@ -4,7 +4,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 import { apiClient } from '@api/client';
 import { NotificationsListPage } from './Page';
-import notificationsReducer from '@modules/notifications/_slices/notificationsSlice';
+import { notificationsSlice } from '@modules/notifications/_slices';
 import type { RootState } from '@store/store';
 import type { NotificationDTO } from '@modules/notifications/_types';
 import { notificationsSaga } from '@modules/notifications/_sagas/notificationsSaga';
@@ -68,7 +68,7 @@ const defaultState = {
 function makeStore(overrides: Partial<RootState['@notifications/notifications']> = {}) {
   const sagaMiddleware = createSagaMiddleware();
   const store = configureStore({
-    reducer: { '@notifications/notifications': notificationsReducer },
+    reducer: { '@notifications/notifications': notificationsSlice.reducer },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware({ thunk: false, serializableCheck: false }).concat(sagaMiddleware),
     preloadedState: { '@notifications/notifications': { ...defaultState, ...overrides } },

@@ -1,21 +1,21 @@
 import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
-import { dashboardSlices } from '@modules/tasks/board/_slices';
-import { notificationsSlices } from '@modules/notifications/_slices';
-import { tasksSlices } from '@modules/tasks/_slices';
-import { themesSlices } from '@modules/themes/_slices';
-import { websocketSlices } from '@modules/websocket/_slices';
+import { dashboardSlice } from '@modules/tasks/board/_slices';
+import { notificationsSlice } from '@modules/notifications/_slices';
+import { tasksSlice } from '@modules/tasks/_slices';
+import { themeSlice } from '@modules/themes/_slices';
+import { websocketSlice } from '@modules/websocket/_slices';
 import { rootSaga } from '@sagas/rootSaga';
 
 const sagaMiddleware = createSagaMiddleware();
 
 export const store = configureStore({
   reducer: {
-    ...dashboardSlices,
-    ...tasksSlices,
-    ...themesSlices,
-    ...notificationsSlices,
-    ...websocketSlices,
+    [dashboardSlice.name]: dashboardSlice.reducer,
+    [tasksSlice.name]: tasksSlice.reducer,
+    [themeSlice.name]: themeSlice.reducer,
+    [notificationsSlice.name]: notificationsSlice.reducer,
+    [websocketSlice.name]: websocketSlice.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({ thunk: false, serializableCheck: false }).concat(sagaMiddleware),

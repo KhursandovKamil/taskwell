@@ -7,7 +7,7 @@ import type {
   TasksState,
 } from '@modules/tasks/_types';
 
-export const initialTasksState: TasksState = {
+const initialTasksState: TasksState = {
   items: [],
   total: 0,
   loading: false,
@@ -56,15 +56,3 @@ export const tasksSlice = createSlice({
     },
   },
 });
-
-export const {
-  taskAdded,
-  fetchTasks,
-  fetchTasksSuccess,
-  fetchTasksFailure,
-  fetchTaskById,
-  fetchTaskByIdSuccess,
-  fetchTaskByIdFailure,
-} = tasksSlice.actions;
-
-export default tasksSlice.reducer;

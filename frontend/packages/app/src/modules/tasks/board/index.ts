@@ -1,10 +1,5 @@
 export { DashboardBoard } from './DashboardBoard';
-export { dashboardSlices } from './_slices';
-export type { DashboardState } from './_slices';
-export {
-  loadColumnTasks,
-  loadColumnTasksFailure,
-  loadColumnTasksSuccess,
-} from './_slices';
+export { dashboardSlice } from './_slices';
+export type { DashboardState } from './_slices/dashboard';
 export { dashboardSaga } from './_sagas';
 export type { TaskListDTO } from './_types';

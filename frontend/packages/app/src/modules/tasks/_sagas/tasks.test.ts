@@ -1,13 +1,6 @@
 import { runSaga } from 'redux-saga';
 import { handleFetchTasks, handleFetchTaskById } from './tasks';
-import {
-  fetchTasks,
-  fetchTasksSuccess,
-  fetchTasksFailure,
-  fetchTaskById,
-  fetchTaskByIdSuccess,
-  fetchTaskByIdFailure,
-} from '@modules/tasks/_slices';
+import { tasksSlice } from '@modules/tasks/_slices';
 import { apiClient } from '@api/client';
 
 jest.mock('@api/client', () => ({
@@ -52,7 +45,7 @@ describe('tasks saga', () => {
       await runSaga(
         { dispatch: mockDispatch, getState: mockGetState },
         handleFetchTasks,
-        fetchTasks({
+        tasksSlice.actions.fetchTasks({
           page: 1,
           size: 20,
           sort: null,
@@ -66,7 +59,7 @@ describe('tasks saga', () => {
       expect(dispatched).toContainEqual(
         expect.objectContaining({
           payload: { items: [{ id: 1, name: 'Task 1', description: '', status: 'TODO', createdOn: '2024-01-01T00:00:00Z', updatedOn: '2024-01-01T00:00:00Z' }], total: 1 },
-          type: fetchTasksSuccess({
+          type: tasksSlice.actions.fetchTasksSuccess({
             items: [{ id: 1, name: 'Task 1', description: '', status: 'TODO', createdOn: '2024-01-01T00:00:00Z', updatedOn: '2024-01-01T00:00:00Z' }],
             total: 1,
           }).type,
@@ -80,7 +73,7 @@ describe('tasks saga', () => {
       await runSaga(
         { dispatch: mockDispatch, getState: mockGetState },
         handleFetchTasks,
-        fetchTasks({
+        tasksSlice.actions.fetchTasks({
           page: 1,
           size: 20,
           sort: null,
@@ -93,7 +86,7 @@ describe('tasks saga', () => {
       expect(dispatched).toContainEqual(
         expect.objectContaining({
           payload: 'Network error',
-          type: fetchTasksFailure('Network error').type,
+          type: tasksSlice.actions.fetchTasksFailure('Network error').type,
         }),
       );
     });
@@ -115,7 +108,7 @@ describe('tasks saga', () => {
       await runSaga(
         { dispatch: mockDispatch, getState: mockGetState },
         handleFetchTaskById,
-        fetchTaskById({ id: 1 }),
+        tasksSlice.actions.fetchTaskById({ id: 1 }),
       ).toPromise();
 
       expect(getMock).toHaveBeenCalledTimes(1);
@@ -123,7 +116,7 @@ describe('tasks saga', () => {
       expect(dispatched).toContainEqual(
         expect.objectContaining({
           payload: task,
-          type: fetchTaskByIdSuccess(task).type,
+          type: tasksSlice.actions.fetchTaskByIdSuccess(task).type,
         }),
       );
     });
@@ -134,13 +127,13 @@ describe('tasks saga', () => {
       await runSaga(
         { dispatch: mockDispatch, getState: mockGetState },
         handleFetchTaskById,
-        fetchTaskById({ id: 999 }),
+        tasksSlice.actions.fetchTaskById({ id: 999 }),
       ).toPromise();
 
       expect(dispatched).toContainEqual(
         expect.objectContaining({
           payload: 'Not found',
-          type: fetchTaskByIdFailure('Not found').type,
+          type: tasksSlice.actions.fetchTaskByIdFailure('Not found').type,
         }),
       );
     });

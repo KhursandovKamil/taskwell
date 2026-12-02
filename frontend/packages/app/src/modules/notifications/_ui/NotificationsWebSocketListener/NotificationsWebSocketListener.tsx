@@ -1,5 +1,5 @@
 import { useDispatch } from 'react-redux';
-import { addNotification } from '@modules/notifications/_slices';
+import { notificationsSlice } from '@modules/notifications/_slices';
 import type { NotificationDTO } from '@modules/notifications/_types';
 import { useWebSocketEvent } from '@modules/websocket/_hooks';
 
@@ -13,7 +13,7 @@ export const NotificationsWebSocketListener = () => {
       'id' in data &&
       typeof (data as Record<string, unknown>).id === 'number'
     ) {
-      dispatch(addNotification(data as NotificationDTO));
+      dispatch(notificationsSlice.actions.addNotification(data as NotificationDTO));
     }
   });
 

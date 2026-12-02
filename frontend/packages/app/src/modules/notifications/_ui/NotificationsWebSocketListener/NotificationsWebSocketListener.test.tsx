@@ -1,14 +1,14 @@
 import { act, render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
-import notificationsReducer from '@modules/notifications/_slices/notificationsSlice';
+import { notificationsSlice } from '@modules/notifications/_slices';
 import { notify } from '@modules/websocket/_utils';
 import { NotificationsWebSocketListener } from './NotificationsWebSocketListener';
 
 const createStore = () =>
   configureStore({
     reducer: {
-      '@notifications/notifications': notificationsReducer,
+      '@notifications/notifications': notificationsSlice.reducer,
     },
   });
 

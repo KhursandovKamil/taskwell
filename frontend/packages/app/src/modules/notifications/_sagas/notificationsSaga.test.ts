@@ -1,11 +1,7 @@
 import { runSaga } from 'redux-saga';
 import { takeEvery } from 'redux-saga/effects';
 import { handleFetchNotifications, notificationsSaga } from './notificationsSaga';
-import {
-  fetchNotifications,
-  fetchNotificationsFailure,
-  fetchNotificationsSuccess,
-} from '@modules/notifications/_slices';
+import { notificationsSlice } from '@modules/notifications/_slices';
 import { apiClient } from '@api/client';
 
 jest.mock('@api/client', () => ({
@@ -48,7 +44,7 @@ describe('notifications saga', () => {
       await runSaga(
         { dispatch: mockDispatch, getState: mockGetState },
         handleFetchNotifications,
-        fetchNotifications({ isRead: null, page: 2, size: 50 }),
+        notificationsSlice.actions.fetchNotifications({ isRead: null, page: 2, size: 50 }),
       ).toPromise();
 
       expect(getMock).toHaveBeenCalledTimes(1);
@@ -61,7 +57,7 @@ describe('notifications saga', () => {
 
       expect(dispatched).toContainEqual(
         expect.objectContaining({
-          type: fetchNotificationsSuccess({ items: [notification], total: 1 }).type,
+          type: notificationsSlice.actions.fetchNotificationsSuccess({ items: [notification], total: 1 }).type,
           payload: { items: [notification], total: 1 },
         }),
       );
@@ -73,7 +69,7 @@ describe('notifications saga', () => {
       await runSaga(
         { dispatch: mockDispatch, getState: mockGetState },
         handleFetchNotifications,
-        fetchNotifications({ isRead: true, page: 1, size: 20 }),
+        notificationsSlice.actions.fetchNotifications({ isRead: true, page: 1, size: 20 }),
       ).toPromise();
 
       const [, config] = getMock.mock.calls[0];
@@ -88,7 +84,7 @@ describe('notifications saga', () => {
       await runSaga(
         { dispatch: mockDispatch, getState: mockGetState },
         handleFetchNotifications,
-        fetchNotifications({ isRead: null, page: 1, size: 20 }),
+        notificationsSlice.actions.fetchNotifications({ isRead: null, page: 1, size: 20 }),
       ).toPromise();
 
       const [, config] = getMock.mock.calls[0];
@@ -102,12 +98,12 @@ describe('notifications saga', () => {
       await runSaga(
         { dispatch: mockDispatch, getState: mockGetState },
         handleFetchNotifications,
-        fetchNotifications({ isRead: null, page: 1, size: 20 }),
+        notificationsSlice.actions.fetchNotifications({ isRead: null, page: 1, size: 20 }),
       ).toPromise();
 
       expect(dispatched).toContainEqual(
         expect.objectContaining({
-          type: fetchNotificationsFailure('Gateway down').type,
+          type: notificationsSlice.actions.fetchNotificationsFailure('Gateway down').type,
           payload: 'Gateway down',
         }),
       );
@@ -118,7 +114,9 @@ describe('notifications saga', () => {
     it('registers takeEvery for fetchNotifications', () => {
       const gen = notificationsSaga();
       const first = gen.next();
-      expect(first.value).toEqual(takeEvery(fetchNotifications.type, handleFetchNotifications));
+      expect(first.value).toEqual(
+        takeEvery(notificationsSlice.actions.fetchNotifications.type, handleFetchNotifications),
+      );
     });
   });
 });

@@ -2,7 +2,7 @@ import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { ThemeProvider, ThemeContext } from './ThemeProvider';
-import { setTheme } from '@modules/themes/_slices';
+import { themeSlice } from '@modules/themes/_slices';
 import type { Theme } from '@modules/themes/_types';
 
 // Mock CSS imports
@@ -46,7 +46,7 @@ const ContextConsumer = () => (
 
 // Simple reducer that handles setTheme so state actually updates
 const themeReducer = (state: any = { themeId: 'dark' }, action: any) => {
-  if (action.type === setTheme.type) {
+  if (action.type === themeSlice.actions.setTheme.type) {
     return { themeId: action.payload };
   }
   return state;

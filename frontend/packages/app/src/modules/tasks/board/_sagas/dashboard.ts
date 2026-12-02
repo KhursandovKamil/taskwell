@@ -1,25 +1,6 @@
 import { all, call, put, select, takeEvery } from 'redux-saga/effects';
 import { fetchTasksByStatus, updateTaskStatus, fetchTaskById } from '@modules/tasks/board/_api';
-import {
-  loadColumnTasks,
-  loadColumnTasksFailure,
-  loadColumnTasksSuccess,
-  loadColumnTasksNext,
-  loadColumnTasksNextFailure,
-  loadColumnTasksNextSuccess,
-  moveTask,
-  moveTaskFailure,
-  moveTaskSuccess,
-  cancelTask,
-  cancelTaskFailure,
-  cancelTaskSuccess,
-  openTaskView,
-  openTaskEdit,
-  setViewTask,
-  setEditTask,
-  setViewTaskFailure,
-  setEditTaskFailure,
-} from '@modules/tasks/board/_slices';
+import { dashboardSlice } from '@modules/tasks/board/_slices';
 import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
 import { TaskStatus } from '@modules/tasks/_types';
@@ -31,14 +12,14 @@ interface TasksPage {
 }
 
 export function* handleLoadColumnTasks(
-  action: ReturnType<typeof loadColumnTasks>,
+  action: ReturnType<typeof dashboardSlice.actions.loadColumnTasks>,
 ): Generator<any, void, any> {
   const { status, page, size } = action.payload;
   try {
     const response = yield call(() => fetchTasksByStatus(status, page, size));
     const pageData = response.data as TasksPage;
     yield put(
-      loadColumnTasksSuccess({
+      dashboardSlice.actions.loadColumnTasksSuccess({
         status,
         items: pageData.content ?? [],
         total: pageData.totalElements ?? 0,
@@ -48,19 +29,21 @@ export function* handleLoadColumnTasks(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load column tasks.';
-    yield put(loadColumnTasksFailure({ status, error: message }));
+    yield put(
+      dashboardSlice.actions.loadColumnTasksFailure({ status, error: message }),
+    );
   }
 }
 
 export function* handleLoadColumnTasksNext(
-  action: ReturnType<typeof loadColumnTasksNext>,
+  action: ReturnType<typeof dashboardSlice.actions.loadColumnTasksNext>,
 ): Generator<any, void, any> {
   const { status, page, size } = action.payload;
   try {
     const response = yield call(() => fetchTasksByStatus(status, page, size));
     const pageData = response.data as TasksPage;
     yield put(
-      loadColumnTasksNextSuccess({
+      dashboardSlice.actions.loadColumnTasksNextSuccess({
         status,
         items: pageData.content ?? [],
         total: pageData.totalElements ?? 0,
@@ -70,12 +53,14 @@ export function* handleLoadColumnTasksNext(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load more tasks.';
-    yield put(loadColumnTasksNextFailure({ status, error: message }));
+    yield put(
+      dashboardSlice.actions.loadColumnTasksNextFailure({ status, error: message }),
+    );
   }
 }
 
 export function* handleMoveTask(
-  action: ReturnType<typeof moveTask>,
+  action: ReturnType<typeof dashboardSlice.actions.moveTask>,
 ): Generator<any, void, any> {
   const { taskId, targetStatus } = action.payload;
   try {
@@ -102,17 +87,23 @@ export function* handleMoveTask(
     );
 
     // Confirm the optimistic move and reconcile the target column.
-    yield put(moveTaskSuccess());
-    yield put(loadColumnTasks({ status: targetStatus, page: 1, size: DEFAULT_PAGE_SIZE }));
+    yield put(dashboardSlice.actions.moveTaskSuccess());
+    yield put(
+      dashboardSlice.actions.loadColumnTasks({
+        status: targetStatus,
+        page: 1,
+        size: DEFAULT_PAGE_SIZE,
+      }),
+    );
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to move task.';
-    yield put(moveTaskFailure({ error: message }));
+    yield put(dashboardSlice.actions.moveTaskFailure({ error: message }));
   }
 }
 
 export function* handleCancelTask(
-  action: ReturnType<typeof cancelTask>,
+  action: ReturnType<typeof dashboardSlice.actions.cancelTask>,
 ): Generator<any, void, any> {
   const { taskId, status, task } = action.payload;
   try {
@@ -126,50 +117,59 @@ export function* handleCancelTask(
     );
 
     // Confirm the optimistic removal and reconcile the source column.
-    yield put(cancelTaskSuccess());
-    yield put(loadColumnTasks({ status, page: 1, size: DEFAULT_PAGE_SIZE }));
+    yield put(dashboardSlice.actions.cancelTaskSuccess());
+    yield put(
+      dashboardSlice.actions.loadColumnTasks({ status, page: 1, size: DEFAULT_PAGE_SIZE }),
+    );
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to cancel task.';
-    yield put(cancelTaskFailure({ error: message }));
+    yield put(dashboardSlice.actions.cancelTaskFailure({ error: message }));
   }
 }
 
 export function* handleOpenTaskView(
-  action: ReturnType<typeof openTaskView>,
+  action: ReturnType<typeof dashboardSlice.actions.openTaskView>,
 ): Generator<any, void, any> {
   const id = action.payload;
   try {
     const response = yield call(() => fetchTaskById(id));
-    yield put(setViewTask(response.data));
+    yield put(dashboardSlice.actions.setViewTask(response.data));
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load task details.';
-    yield put(setViewTaskFailure({ taskId: id, error: message }));
+    yield put(
+      dashboardSlice.actions.setViewTaskFailure({ taskId: id, error: message }),
+    );
   }
 }
 
 export function* handleOpenTaskEdit(
-  action: ReturnType<typeof openTaskEdit>,
+  action: ReturnType<typeof dashboardSlice.actions.openTaskEdit>,
 ): Generator<any, void, any> {
   const id = action.payload;
   try {
     const response = yield call(() => fetchTaskById(id));
-    yield put(setEditTask(response.data));
+    yield put(dashboardSlice.actions.setEditTask(response.data));
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load task details.';
-    yield put(setEditTaskFailure({ taskId: id, error: message }));
+    yield put(
+      dashboardSlice.actions.setEditTaskFailure({ taskId: id, error: message }),
+    );
   }
 }
 
 export function* dashboardSaga(): Generator<any, void, any> {
   yield all([
-    takeEvery(loadColumnTasks.type, handleLoadColumnTasks),
-    takeEvery(loadColumnTasksNext.type, handleLoadColumnTasksNext),
-    takeEvery(moveTask.type, handleMoveTask),
-    takeEvery(cancelTask.type, handleCancelTask),
-    takeEvery(openTaskView.type, handleOpenTaskView),
-    takeEvery(openTaskEdit.type, handleOpenTaskEdit),
+    takeEvery(dashboardSlice.actions.loadColumnTasks.type, handleLoadColumnTasks),
+    takeEvery(
+      dashboardSlice.actions.loadColumnTasksNext.type,
+      handleLoadColumnTasksNext,
+    ),
+    takeEvery(dashboardSlice.actions.moveTask.type, handleMoveTask),
+    takeEvery(dashboardSlice.actions.cancelTask.type, handleCancelTask),
+    takeEvery(dashboardSlice.actions.openTaskView.type, handleOpenTaskView),
+    takeEvery(dashboardSlice.actions.openTaskEdit.type, handleOpenTaskEdit),
   ]);
 }

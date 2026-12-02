@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Header, SidePopup, Button, type SidePopupProps } from '@taskwell/ui';
 import { apiClient } from '@api/client';
-import { taskAdded } from '@modules/tasks/_slices';
-import { fetchTaskById } from '@modules/tasks/_slices';
+import { tasksSlice } from '@modules/tasks/_slices';
 import type { TaskDTO } from '@modules/tasks/_types';
 import { toTaskListDTO } from '@modules/tasks/_types';
 import { CreateTaskForm, type CreateTaskValues } from '@modules/tasks/create/CreateTaskForm';
@@ -67,7 +66,7 @@ const TaskCreate = ({
       });
       const created: TaskDTO = response.data;
       onClose();
-      dispatch(taskAdded(toTaskListDTO(created)));
+      dispatch(tasksSlice.actions.taskAdded(toTaskListDTO(created)));
       onRefetch?.();
     } catch (error) {
       const message =
@@ -132,7 +131,7 @@ const TaskView = ({
 
     prevOpenRef.current = open;
     prevTaskIdRef.current = taskId;
-    dispatch(fetchTaskById({ id: taskId }));
+    dispatch(tasksSlice.actions.fetchTaskById({ id: taskId }));
   }, [open, taskId, dispatch]);
 
   const handleClose = useCallback(() => {

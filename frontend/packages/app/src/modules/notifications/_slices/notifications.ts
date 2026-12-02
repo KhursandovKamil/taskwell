@@ -123,18 +123,4 @@ export const notificationsSlice = createSlice({
   },
 });
 
-export const {
-  addNotification,
-  deleteNotification,
-  deleteNotifications,
-  fetchNotifications,
-  fetchNotificationsFailure,
-  fetchNotificationsSuccess,
-  markAsRead,
-  markAsUnread,
-  markBulkAsRead,
-  markBulkAsUnread,
-  setFilters,
-} = notificationsSlice.actions;
 
-export default notificationsSlice.reducer;

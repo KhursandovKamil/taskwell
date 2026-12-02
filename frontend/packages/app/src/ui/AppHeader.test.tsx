@@ -21,7 +21,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { AppHeader } from './AppHeader';
-import notificationsReducer from '@modules/notifications/_slices/notificationsSlice';
+import { notificationsSlice } from '@modules/notifications/_slices';
 
 jest.mock('@taskwell/ui', () => ({
   Button: jest.fn(({ children, onClick, ...props }: any) => (
@@ -39,7 +39,7 @@ jest.mock('./ThemeSwitcher', () => ({
 const makeStore = (unreadCount = 0) =>
   configureStore({
     reducer: {
-      '@notifications/notifications': notificationsReducer,
+      '@notifications/notifications': notificationsSlice.reducer,
     },
     preloadedState: {
       '@notifications/notifications': {

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { markAsRead } from '@modules/notifications/_slices/notificationsSlice';
+import { notificationsSlice } from '@modules/notifications/_slices';
 import { markNotificationRead } from '@modules/notifications/_api';
 import type { RootState } from '@store/store';
 import type { NotificationDTO } from '@modules/notifications/_types';
@@ -25,7 +25,7 @@ export const ToastStack = () => {
     if (dismissedIds.has(id) || exitingIds.has(id)) {
       return;
     }
-    dispatch(markAsRead(id));
+    dispatch(notificationsSlice.actions.markAsRead(id));
     void markNotificationRead(id).catch(() => {});
     setExitingIds((prev) => new Set([...prev, id]));
     setTimeout(() => {

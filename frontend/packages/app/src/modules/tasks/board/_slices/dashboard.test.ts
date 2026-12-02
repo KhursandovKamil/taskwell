@@ -1,14 +1,13 @@
+import { dashboardSlice } from '@modules/tasks/board/_slices';
 import {
   sortTasksByUpdatedOnDesc,
-  dashboardSlice,
   initialDashboardState,
-  cancelTask,
-  cancelTaskSuccess,
-  cancelTaskFailure,
 } from '@modules/tasks/board/_slices/dashboard';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
 import { TaskStatus } from '@modules/tasks/_types';
 import type { DashboardState } from '@modules/tasks/board/_slices/dashboard';
+
+const { cancelTask, cancelTaskSuccess, cancelTaskFailure } = dashboardSlice.actions;
 
 function makeTask(overrides: Partial<TaskListDTO>): TaskListDTO {
   return {

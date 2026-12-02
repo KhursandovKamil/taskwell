@@ -19,6 +19,4 @@ export const websocketSlice = createSlice({
   },
 });
 
-export const { wsError } = websocketSlice.actions;
 
-export default websocketSlice.reducer;

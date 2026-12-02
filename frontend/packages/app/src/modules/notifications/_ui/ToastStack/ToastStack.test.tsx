@@ -4,7 +4,7 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { runSaga } from 'redux-saga';
 import { apiClient } from '@api/client';
-import notificationsSlice, { addNotification } from '@modules/notifications/_slices/notificationsSlice';
+import { notificationsSlice } from '@modules/notifications/_slices';
 import { ToastStack } from './ToastStack';
 import type { NotificationDTO } from '@modules/notifications/_types';
 import type { RootState } from '@store/store';
@@ -44,7 +44,7 @@ const dto = (overrides: Partial<NotificationDTO> = {}): NotificationDTO => ({
 
 const makeStore = (items: NotificationDTO[]) =>
   configureStore({
-    reducer: { '@notifications/notifications': notificationsSlice },
+    reducer: { '@notifications/notifications': notificationsSlice.reducer },
     preloadedState: {
       '@notifications/notifications': {
         items,
@@ -139,7 +139,7 @@ describe('ToastStack', () => {
     renderStack(store);
 
     act(() => {
-      store.dispatch(addNotification(dto({ id: 3, title: 'Third' })));
+      store.dispatch(notificationsSlice.actions.addNotification(dto({ id: 3, title: 'Third' })));
     });
 
     expect(screen.getAllByTestId(/^notification-card-\d+$/)).toHaveLength(3);
