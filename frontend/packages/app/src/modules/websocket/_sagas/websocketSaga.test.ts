@@ -4,6 +4,7 @@ import { call, delay, put, take } from 'redux-saga/effects';
 import { watchWebSocket } from './websocketSaga';
 import { addNotification } from '@modules/notifications/_slices';
 import { wsError } from '@modules/websocket/_slices';
+import { subscribe } from '../_utils/websocketSubscriptions';
 
 jest.mock('redux-saga/effects', () => {
   const actual = jest.requireActual('redux-saga/effects');
@@ -40,6 +41,7 @@ class MockWebSocket {
 let socket: MockWebSocket | null = null;
 let task: any = null;
 const originalWebSocket = (globalThis as any).WebSocket;
+const unsubscriptions: (() => void)[] = [];
 
 beforeEach(() => {
   socket = null;
@@ -61,6 +63,8 @@ afterEach(() => {
   task?.cancel();
   task = null;
   socket = null;
+  unsubscriptions.forEach((unsubscribe) => unsubscribe());
+  unsubscriptions.length = 0;
   mockedDelay.mockClear();
   (globalThis as any).WebSocket = originalWebSocket;
 });
@@ -92,14 +96,20 @@ describe('websocket saga', () => {
     await Promise.resolve();
   });
 
-  it('dispatches addNotification when a new notification arrives', async () => {
+  it('does not dispatch addNotification on a message; notifies registry subscribers instead', async () => {
+    const received: unknown[] = [];
+    const unsubscribe = subscribe(undefined, (data) => {
+      received.push(data);
+    });
+    unsubscriptions.push(unsubscribe);
+
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
     await Promise.resolve();
 
     socket!.receive(JSON.stringify(notification));
-    await waitFor(() =>
-      expect(dispatched).toContainEqual(addNotification(notification)),
-    );
+    await waitFor(() => expect(received).toEqual([notification]));
+
+    expect(dispatched).not.toContainEqual(addNotification(notification));
 
     socket!.closeSocket();
     await Promise.resolve();

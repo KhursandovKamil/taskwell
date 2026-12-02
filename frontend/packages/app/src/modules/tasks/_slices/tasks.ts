@@ -1,7 +1,6 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
 import type {
-  ChecklistItemDTO,
   TaskDTO,
   TaskListDTO,
   TasksQueryParams,

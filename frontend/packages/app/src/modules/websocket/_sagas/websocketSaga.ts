@@ -1,8 +1,7 @@
 import { eventChannel, END } from 'redux-saga';
 import { call, delay, put, take } from 'redux-saga/effects';
 import { wsError } from '@modules/websocket/_slices';
-import { addNotification } from '@modules/notifications/_slices';
-import type { NotificationDTO } from '@modules/notifications/_types';
+import { notify } from '../_utils/websocketSubscriptions';
 
 declare const __WS_BASE_URL: string | undefined;
 
@@ -11,6 +10,18 @@ const WS_CLOSE = 'WS_CLOSE';
 const RECONNECT_BASE_MS = 1000;
 const MAX_RECONNECT_MS = 30000;
 const MAX_RECONNECT_ATTEMPTS = 10;
+
+function extractEvent(message: unknown): string | undefined {
+  if (
+    message &&
+    typeof message === 'object' &&
+    'event' in message &&
+    typeof message.event === 'string'
+  ) {
+    return message.event;
+  }
+  return undefined;
+}
 
 function getWsUrl(): string {
   if (typeof __WS_BASE_URL !== 'undefined') {
@@ -33,7 +44,7 @@ function createNotificationsWSChannel(url: string) {
     const socket = new WebSocket(url);
     socket.onmessage = (event: MessageEvent) => {
       try {
-        emit(JSON.parse(event.data) as NotificationDTO);
+        emit(JSON.parse(event.data));
       } catch (error) {
         emit({ error });
       }
@@ -99,7 +110,8 @@ export function* watchWebSocket(): Generator<any, void, any> {
           break;
         }
         failCount = 0;
-        yield put(addNotification(message));
+        const event = extractEvent(message);
+        notify(event, message);
       }
     } finally {
       yield call([channel, channel.close]);
