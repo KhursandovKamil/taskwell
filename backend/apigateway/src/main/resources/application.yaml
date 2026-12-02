@@ -13,7 +13,7 @@ spring:
             cors-configurations:
               '[/**]':
                 allowedOrigins: "http://localhost:3000"
-                allowedMethods: [GET, POST, PUT, DELETE, OPTIONS]
+                allowedMethods: [GET, POST, PUT, DELETE, PATCH, OPTIONS]
                 allowedHeaders: "*"
                 allowCredentials: true
           routes:
@@ -23,6 +23,13 @@ spring:
                 - name: Path
                   args:
                     pattern: /api/tasks/**
+
+            - id: notification-service-route
+              uri: http://localhost:8082
+              predicates:
+                - name: Path
+                  args:
+                    pattern: /api/notifications/**
 logging:
   level:
     org.springframework.cloud.gateway: INFO
