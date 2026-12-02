@@ -2,7 +2,7 @@ const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { DefinePlugin } = require('@rspack/core');
 
-const APP_ROOT = __dirname; // packages/app
+const APP_ROOT = __dirname; 
 
 const define = {
   'import.meta.env.BASE_API_URL': JSON.stringify(
@@ -64,12 +64,12 @@ module.exports = {
           },
         ],
       },
-      // CSS Modules for *.module.css files: postcss-loader transforms
-      // (tailwind/autoprefixer), css-loader scopes classes and emits a JS module,
-      // style-loader injects the result into <style> tags in the DOM.
-      //
-      // Note: no .module.css files exist in the codebase today; this rule keeps
-      // the convention working if any are added later.
+      
+      
+      
+      
+      
+      
       {
         test: /\.module\.css$/,
         use: [

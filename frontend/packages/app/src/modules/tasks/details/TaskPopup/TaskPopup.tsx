@@ -14,15 +14,15 @@ export type TaskPopupProps = {
   open: boolean;
   onClose: () => void;
   mode: TaskPopupMode;
-  /** View mode only. */
+   
   taskId?: number | null;
-  /** View or edit mode only. */
+   
   task?: TaskDTO | null;
-  /** View or edit mode only. */
+   
   loading?: boolean;
-  /** View or edit mode only. */
+   
   error?: string | null;
-  /** View or edit mode only. */
+   
   onRefetch?: () => void;
 };
 
@@ -111,20 +111,20 @@ const TaskView = ({
 }) => {
   const dispatch = useDispatch();
 
-  // Guard against StrictMode double-invoking the mount effect in dev,
-  // which would cause a duplicate fetchTaskById (2 requests) on row click.
+  
+  
   const prevOpenRef = useRef(false);
   const prevTaskIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!open || taskId == null) {
-      // Reset when closed so reopening the same task refetches.
+      
       prevOpenRef.current = false;
       prevTaskIdRef.current = null;
       return;
     }
 
-    // Skip StrictMode duplicate mount invocation (same open + taskId).
+    
     if (prevOpenRef.current === open && prevTaskIdRef.current === taskId) {
       return;
     }

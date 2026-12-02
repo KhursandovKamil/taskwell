@@ -67,9 +67,9 @@ export function* handleMoveTask(
     const dashboardState = yield select(
       (state: RootState) => state['@dashboard/columns'],
     );
-    // The optimistic move (moveTask reducer) already removed the task from the
-    // source column before the saga runs, so look it up in the target column
-    // where it was optimistically placed.
+    
+    
+    
     const task = dashboardState.columns[targetStatus]?.items.find(
       (t: TaskListDTO) => t.id === taskId,
     );
@@ -77,8 +77,8 @@ export function* handleMoveTask(
       throw new Error('Task not found in target column.');
     }
 
-    // Persist the new status. checklistItems: null leaves existing items
-    // untouched on the server (see TaskService.replaceChecklistItems).
+    
+    
     yield call(() =>
       updateTaskStatus(taskId, targetStatus, {
         name: task.name,
@@ -86,7 +86,7 @@ export function* handleMoveTask(
       }),
     );
 
-    // Confirm the optimistic move and reconcile the target column.
+    
     yield put(dashboardSlice.actions.moveTaskSuccess());
     yield put(
       dashboardSlice.actions.loadColumnTasks({
@@ -107,8 +107,8 @@ export function* handleCancelTask(
 ): Generator<any, void, any> {
   const { taskId, status, task } = action.payload;
   try {
-    // Persist the cancellation. checklistItems: null leaves existing items
-    // untouched on the server (see TaskService.replaceChecklistItems).
+    
+    
     yield call(() =>
       updateTaskStatus(taskId, TaskStatus.CANCELLED, {
         name: task.name,
@@ -116,7 +116,7 @@ export function* handleCancelTask(
       }),
     );
 
-    // Confirm the optimistic removal and reconcile the source column.
+    
     yield put(dashboardSlice.actions.cancelTaskSuccess());
     yield put(
       dashboardSlice.actions.loadColumnTasks({ status, page: 1, size: DEFAULT_PAGE_SIZE }),

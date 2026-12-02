@@ -6,10 +6,7 @@ export interface StatusEntry {
   readonly icon: string;
 }
 
-/**
- * Single source of truth for per-status badge configuration.
- * Keyed by status; includes an `ALL` entry for the "all statuses" filter option.
- */
+ 
 export const statusMap: Record<TaskStatus | 'ALL', StatusEntry> = {
   [TaskStatus.TODO]: { label: 'To do', variant: 'primary', icon: 'circle' },
   [TaskStatus.IN_PROGRESS]: {

@@ -8,54 +8,50 @@ import type { TaskDTO } from '@modules/tasks/_types';
 export interface ColumnTasksState {
   items: TaskListDTO[];
   total: number;
-  page: number; // last loaded page (1-based); 0 means not loaded yet
-  loading: boolean; // initial page load
-  loadingMore: boolean; // next-page load
+  page: number; 
+  loading: boolean; 
+  loadingMore: boolean; 
   error: string | null;
   hasMore: boolean;
 }
 
-/** Transient drag-over UI state shared across columns while a task is dragged. */
+ 
 export interface DragState {
   draggingTaskId: number | null;
   dragSourceStatus: DashboardColumn['status'] | null;
   dragTargetStatus: DashboardColumn['status'] | null;
 }
 
-/** In-flight move operation used for optimistic updates and rollback. */
+ 
 export interface MoveState {
   moving: boolean;
   error: string | null;
-  /** Task as it existed in the source column before the optimistic move. */
+   
   rollbackTask: TaskListDTO | null;
-  /** Original index of the task within the source column. */
+   
   rollbackIndex: number | null;
-  /** Source column status, used to restore the task on rollback. */
+   
   rollbackSourceStatus: DashboardColumn['status'] | null;
-  /** Target column of the in-flight move (for error display). */
+   
   targetStatus: DashboardColumn['status'] | null;
 }
 
-/** In-flight cancel operation used for optimistic removal and rollback. */
+ 
 export interface CancelState {
   cancelLoading: boolean;
   cancelTaskId: number | null;
   error: string | null;
-  /** Task as it existed before optimistic removal, for rollback. */
+   
   rollbackTask: TaskListDTO | null;
-  /** Original index of the task within the source column. */
+   
   rollbackIndex: number | null;
-  /** Source column status, used to restore the task on rollback. */
+   
   rollbackSourceStatus: DashboardColumn['status'] | null;
-  /** Column the cancellation was requested for (for error display). */
+   
   targetStatus: DashboardColumn['status'] | null;
 }
 
-/**
- * Transient task detail state for the view/edit popovers opened from the
- * dashboard. Holds the full `TaskDTO` (with checklist items) fetched on
- * demand via `GET /api/tasks/{id}`.
- */
+ 
 export interface TaskDetailState {
   taskId: number | null;
   task: TaskDTO | null;
@@ -128,14 +124,7 @@ export const initialDashboardState: DashboardState = {
   editTask: { ...initialTaskDetailState },
 };
 
-/**
- * Sorts tasks by `updatedOn` descending (most recent first).
- *
- * Tasks with a missing, `null`, or invalid `updatedOn` are treated as the
- * oldest and sink to the bottom. The sort is stable: tasks with equal
- * timestamps keep their relative order. Returns a new array; the input is
- * never mutated.
- */
+ 
 export function sortTasksByUpdatedOnDesc(items: TaskListDTO[]): TaskListDTO[] {
   return [...items].sort((a, b) => {
     const aTime = a.updatedOn ? new Date(a.updatedOn).getTime() : NaN;
@@ -145,12 +134,12 @@ export function sortTasksByUpdatedOnDesc(items: TaskListDTO[]): TaskListDTO[] {
       return 0;
     }
     if (Number.isNaN(aTime)) {
-      return 1; // a has no usable timestamp -> treat as oldest
+      return 1; 
     }
     if (Number.isNaN(bTime)) {
-      return -1; // b has no usable timestamp -> treat as oldest
+      return -1; 
     }
-    return bTime - aTime; // descending: most recent first
+    return bTime - aTime; 
   });
 }
 
@@ -274,7 +263,7 @@ export const dashboardSlice = createSlice({
     ) => {
       const { taskId, sourceStatus, targetStatus } = action.payload;
 
-      // Same-column drops are not supported (story #12).
+      
       if (sourceStatus === targetStatus) {
         return;
       }
@@ -287,7 +276,7 @@ export const dashboardSlice = createSlice({
 
       const task = sourceColumn.items[taskIndex];
 
-      // Optimistic move: remove from source, prepend to target with new status.
+      
       state.move.moving = true;
       state.move.error = null;
       state.move.targetStatus = targetStatus;
@@ -326,14 +315,14 @@ export const dashboardSlice = createSlice({
         targetStatus,
       } = state.move;
 
-      // Remove the optimistically added task from the target column.
+      
       if (targetStatus != null && rollbackTask) {
         state.columns[targetStatus].items = state.columns[
           targetStatus
         ].items.filter((t) => t.id !== rollbackTask?.id);
       }
 
-      // Restore the task to the source column at its original position.
+      
       if (
         rollbackSourceStatus != null &&
         rollbackTask &&
@@ -371,8 +360,8 @@ export const dashboardSlice = createSlice({
         return;
       }
 
-      // Optimistic remove: the task disappears from the board immediately,
-      // then the PUT confirms the cancellation in the background.
+      
+      
       state.cancel.cancelLoading = true;
       state.cancel.cancelTaskId = taskId;
       state.cancel.error = null;
@@ -409,8 +398,8 @@ export const dashboardSlice = createSlice({
         rollbackSourceStatus,
       } = state.cancel;
 
-      // Rollback: restore the cancelled task to its column at its original
-      // index so the board reflects the true server state.
+      
+      
       if (
         rollbackSourceStatus != null &&
         rollbackTask &&

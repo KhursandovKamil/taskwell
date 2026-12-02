@@ -5,5 +5,5 @@ export enum TaskStatus {
   CANCELLED = 'CANCELLED',
 }
 
-/** Filter option meaning "all statuses". Not a task status itself — kept separate from the enum. */
+ 
 export const ALL_STATUS_FILTER = 'ALL' as const;

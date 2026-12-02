@@ -55,8 +55,8 @@ function takeCallEffect(gen: Generator) {
   return result.value;
 }
 
-// Advances the generator past a SELECT effect, feeding mockState to the
-// selector, and returns the next yielded result (or { done: true }).
+
+
 function takeSelectEffect(gen: Generator, mockState: RootState) {
   const selectResult = gen.next();
   expect(selectResult.done).toBe(false);
@@ -179,12 +179,12 @@ describe('handleMoveTask', () => {
     const mockState = makeMockState();
     const gen = handleMoveTask(moveAction as any);
 
-    // First yield: select (pass mockState back, returns next effect which is CALL)
+    
     const afterSelect = takeSelectEffect(gen, mockState);
     expect(afterSelect.done).toBe(false);
     expect(afterSelect.value.type).toBe('CALL');
 
-    // Resolve the CALL effect
+    
     const callEffect = afterSelect.value;
     putMock.mockResolvedValueOnce({});
     callEffect.payload.fn();
@@ -195,14 +195,14 @@ describe('handleMoveTask', () => {
       checklistItems: null,
     });
 
-    // Third yield: put(moveTaskSuccess())
+    
     const successPut = gen.next().value;
     expect(successPut.type).toBe('PUT');
     expect(successPut.payload.action).toEqual(
       dashboardSlice.actions.moveTaskSuccess(),
     );
 
-    // Fourth yield: put(loadColumnTasks(...))
+    
     const refetchPut = gen.next().value;
     expect(refetchPut.type).toBe('PUT');
     expect(refetchPut.payload.action).toEqual(
@@ -226,7 +226,7 @@ describe('handleMoveTask', () => {
     });
     const gen = handleMoveTask(moveAction as any);
 
-    // select passes mockState, task not found in DONE column -> throw caught -> PUT
+    
     const afterSelect = takeSelectEffect(gen, mockState);
     expect(afterSelect.done).toBe(false);
     expect(afterSelect.value.type).toBe('PUT');
@@ -242,7 +242,7 @@ describe('handleMoveTask', () => {
     const mockState = makeMockState();
     const gen = handleMoveTask(moveAction as any);
 
-    // select passes mockState, task found -> CALL(updateTaskStatus)
+    
     const afterSelect = takeSelectEffect(gen, mockState);
     expect(afterSelect.done).toBe(false);
     expect(afterSelect.value.type).toBe('CALL');

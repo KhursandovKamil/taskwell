@@ -5,7 +5,7 @@ import { ThemeProvider, ThemeContext } from './ThemeProvider';
 import { themeSlice } from '@modules/themes/_slices';
 import type { Theme } from '@modules/themes/_types';
 
-// Mock CSS imports
+
 jest.mock('../../_styles/dark.css', () => {});
 jest.mock('../../_styles/light.css', () => {});
 jest.mock('../../_styles/nord.css', () => {});
@@ -44,7 +44,7 @@ const ContextConsumer = () => (
   </ThemeContext.Consumer>
 );
 
-// Simple reducer that handles setTheme so state actually updates
+
 const themeReducer = (state: any = { themeId: 'dark' }, action: any) => {
   if (action.type === themeSlice.actions.setTheme.type) {
     return { themeId: action.payload };

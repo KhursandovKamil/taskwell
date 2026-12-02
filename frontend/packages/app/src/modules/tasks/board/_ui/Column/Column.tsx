@@ -40,9 +40,9 @@ export const Column = ({ column }: ColumnProps) => {
     (state: RootState) => state['@dashboard/columns'].editTask,
   );
 
-  // Local open state for the view/edit side popups. Kept local (rather than
-  // derived from `viewTask.taskId`) so that hovering a card never opens the
-  // side popup — only clicking View/Edit in the hover popover does.
+  
+  
+  
   const [viewOpen, setViewOpen] = useState(false);
   const [viewPopupTaskId, setViewPopupTaskId] = useState<number | null>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -58,9 +58,9 @@ export const Column = ({ column }: ColumnProps) => {
     setEditOpen(true);
   }, []);
 
-  // Popups render the task held in the dashboard detail state, but only
-  // while it matches the task they were opened for: hovering another card
-  // must not clobber an open popup's data.
+  
+  
+  
   const viewPopupMatch =
     viewPopupTaskId !== null && viewTask.taskId === viewPopupTaskId;
   const editPopupMatch =
@@ -81,8 +81,8 @@ export const Column = ({ column }: ColumnProps) => {
     );
   }, [dispatch, column.status]);
 
-  // A column is a valid drop target only while a task is being dragged from a
-  // different column (story #12) and no move is already in flight.
+  
+  
   const isValidTarget =
     draggingTaskId != null &&
     dragSourceStatus != null &&
@@ -96,15 +96,15 @@ export const Column = ({ column }: ColumnProps) => {
     (move.targetStatus === column.status ? move.error : null) ||
     (cancel.targetStatus === column.status ? cancel.error : null);
 
-  // Guard against StrictMode double-invoking the mount effect in dev,
-  // which would cause a duplicate fetch (2 requests per column) on reload.
+  
+  
   const prevParamsRef = useRef<{
     status: string;
     page: number;
     size: number;
   } | null>(null);
 
-  // Same guard for load-more requests, keyed by the next page to fetch.
+  
   const prevNextParamsRef = useRef<{
     status: string;
     page: number;
@@ -151,7 +151,7 @@ export const Column = ({ column }: ColumnProps) => {
           size: DEFAULT_PAGE_SIZE,
         };
 
-        // Guard against StrictMode/re-entry dispatching the same page twice.
+        
         if (
           prevNextParamsRef.current &&
           prevNextParamsRef.current.status === nextParams.status &&
@@ -174,9 +174,9 @@ export const Column = ({ column }: ColumnProps) => {
     };
   }, [dispatch, column.status, page, loadingMore, hasMore]);
 
-  // Reset drag-over state when a drag ends (cancelled via Escape or dropped
-  // outside any column body). In those cases the column body's own drag-end
-  // handlers never fire, leaving the target highlighted.
+  
+  
+  
   useEffect(() => {
     if (draggingTaskId === null) {
       dispatch(dashboardSlice.actions.setDragTargetStatus(null));
@@ -206,9 +206,9 @@ export const Column = ({ column }: ColumnProps) => {
 
   const handleDragLeave = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
-      // `DragEvent.relatedTarget` is browser-dependent and often null, so rely
-      // on `e.target` containment instead. Only clear the target when the drag
-      // has actually left the column body.
+      
+      
+      
       if (!canDrop) {
         return;
       }
@@ -245,8 +245,8 @@ export const Column = ({ column }: ColumnProps) => {
           targetStatus: column.status,
         }),
       );
-      // Clear the dragging state immediately so the dropped card does not
-      // keep the disabled / smaller visual in the target column.
+      
+      
       dispatch(dashboardSlice.actions.dragEnd());
     },
     [dispatch, column.status, canDrop, dragSourceStatus],

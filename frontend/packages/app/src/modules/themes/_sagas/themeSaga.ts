@@ -19,7 +19,7 @@ export function* handleSetTheme(
   try {
     localStorage.setItem('taskwell-theme', theme.id);
   } catch {
-    // localStorage may be unavailable or blocked (e.g. private browsing).
+    
   }
 }
 

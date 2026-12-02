@@ -12,11 +12,11 @@ export type CreateTaskValues = {
 export type CreateTaskFormProps = {
   onSubmit: (values: CreateTaskValues) => void | Promise<void>;
   submitError?: string | null;
-  /** Pre-fill the form with existing task values (edit mode). */
+   
   initialValues?: CreateTaskValues;
-  /** Status to display read-only in edit mode. */
+   
   status?: string;
-  /** Label for the submit button. */
+   
   submitLabel?: string;
 };
 

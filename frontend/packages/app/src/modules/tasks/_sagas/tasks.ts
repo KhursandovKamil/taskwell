@@ -15,14 +15,14 @@ function* handleFetchTasks(
     const { page, size, sort, name, status, createdOn } = action.payload;
     const sortParam = sort
       ? [sort]
-      : // Default sort: uncompleted tasks first (TODO sorts before DONE),
-        // then by name.
+      : 
+        
         ['status,asc', 'name,asc'];
 
-    // `sort` is sent as repeated query params (`sort=status,asc&sort=name,asc`)
-    // because Spring's `Pageable` resolver reads the `sort` parameter.
-    // axios's default array serialization appends `[]` (`sort[]=...`), which
-    // Spring would ignore, so the params are serialized manually here.
+    
+    
+    
+    
     const searchParams = new URLSearchParams();
 
     searchParams.set('page', String(page - 1));

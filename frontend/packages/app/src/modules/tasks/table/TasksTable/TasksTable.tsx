@@ -86,7 +86,7 @@ function readFilters(): TableFilters {
       };
     }
   } catch {
-    // Corrupt localStorage — fall back to defaults.
+    
   }
   return initialFilters;
 }
@@ -154,7 +154,7 @@ export const TasksTable = () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(filters));
     } catch {
-      // localStorage unavailable — filters won't persist.
+      
     }
   }, [filters]);
 

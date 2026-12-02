@@ -184,7 +184,7 @@ describe('cancelTaskFailure', () => {
     expect(next.columns.TODO.items[1]).toEqual({ ...task, status: 'TODO' });
     expect(next.cancel.cancelLoading).toBe(false);
     expect(next.cancel.error).toBe('Server exploded');
-    // Kept so the column can display the error until the next cancel attempt.
+    
     expect(next.cancel.targetStatus).toBe('TODO');
     expect(next.cancel.rollbackTask).toBeNull();
     expect(next.cancel.rollbackIndex).toBeNull();

@@ -75,8 +75,8 @@ describe('handleCancelTask', () => {
 
     const gen = handleCancelTask(action);
     const callEffect = takeCallEffect(gen);
-    // Invoke the API function (triggers the rejection) and swallow it so it
-    // does not become an unhandled promise rejection in the test run.
+    
+    
     void callEffect.payload.fn().catch(() => {});
 
     const failurePut = gen.throw(new Error('boom')).value;

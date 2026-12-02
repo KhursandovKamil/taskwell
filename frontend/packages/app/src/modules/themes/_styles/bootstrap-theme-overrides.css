@@ -153,10 +153,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   color: var(--ts-color-text, #0f172a) !important;
 }
 
-/* Solarized Dark, Solarized Light and Dracula define --ts-color-border
-   identical to --ts-color-surface, so the default hover background blends
-   into the dropdown menu container. Override with a subtle overlay that
-   always contrasts with the surface. */
+ 
 :is(.theme-solarized-dark, .theme-dracula) .dropdown-item:hover,
 :is(.theme-solarized-dark, .theme-dracula) .dropdown-item:focus {
   background-color: rgba(255, 255, 255, 0.08) !important;

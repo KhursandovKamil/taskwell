@@ -10,11 +10,11 @@ import type { TaskDTO } from '@modules/tasks/_types';
 
 export interface TaskCardProps {
   task: TaskListDTO;
-  /** Status of the column the card currently lives in. */
+   
   columnStatus: TaskStatus;
-  /** Opened when the user clicks "View" in the card's hover popover. */
+   
   onViewTask?(taskId: number): void;
-  /** Opened when the user clicks "Edit" in the card's hover popover. */
+   
   onEditTask?(taskId: number): void;
 }
 
@@ -27,14 +27,14 @@ export const TaskCard = ({
   const dispatch = useDispatch();
   const cardRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
-  // Popover state: whether it is open and where to anchor it (fixed
-  // positioned so it is never clipped by the column's scroll container).
+  
+  
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [anchor, setAnchor] = useState<React.CSSProperties | undefined>(undefined);
 
-  // Close the popover when clicking outside of it. Clicks inside the popover
-  // must not toggle the card, so the popover div stops propagation — see its
-  // onClick handler.
+  
+  
+  
   useEffect(() => {
     if (!popoverOpen) {
       return;
@@ -56,8 +56,8 @@ export const TaskCard = ({
     };
   }, [popoverOpen]);
 
-  // Derived from Redux so the dragged visual feedback can never desync from
-  // the global `draggingTaskId` tracked by the drag slice.
+  
+  
   const isDragging = useSelector(
     (state: RootState) =>
       state['@dashboard/columns'].drag.draggingTaskId === task.id,
@@ -72,9 +72,9 @@ export const TaskCard = ({
   );
   const isCancelling = cancelLoading && cancelTaskId === task.id;
 
-  // Full task details (description, checklist items) for this card, loaded
-  // on demand via the dashboard `viewTask` slice state. Only the card whose
-  // id matches `viewTask.taskId` renders that data.
+  
+  
+  
   const viewTask = useSelector(
     (state: RootState) => state['@dashboard/columns'].viewTask,
   );
@@ -83,7 +83,7 @@ export const TaskCard = ({
   const isLoading = viewTask.taskId === task.id && viewTask.loading;
   const viewError = viewTask.taskId === task.id ? viewTask.error : null;
 
-  // Delete confirmation state (local to this card).
+  
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   const handleDragStart = useCallback(
@@ -99,7 +99,7 @@ export const TaskCard = ({
     dispatch(dashboardSlice.actions.dragEnd());
   }, [dispatch]);
 
-  /** Toggle the hover popover on click and compute its anchor position. */
+   
   const handleCardClick = useCallback(
     (e: React.MouseEvent) => {
       const rect = cardRef.current?.getBoundingClientRect();
@@ -112,8 +112,8 @@ export const TaskCard = ({
       const popoverWidth = 260;
       const estimatedPopoverHeight = 320;
 
-      // Position on the right side of the card, vertically centred.
-      // For the DONE column, position on the left to avoid going off-screen.
+      
+      
       const isDone = columnStatus === TaskStatus.DONE;
       let left: number;
       let top: number;
@@ -134,9 +134,9 @@ export const TaskCard = ({
       const isOpening = !popoverOpen;
       setAnchor({ left, top });
       setPopoverOpen((prev) => !prev);
-      // Load the task details on demand when the popover opens, so clicking
-      // the card triggers the backend request instead of showing a permanent
-      // "Loading task details…" state with no request sent.
+      
+      
+      
       if (isOpening && !taskData && !isLoading) {
         dispatch(dashboardSlice.actions.openTaskView(task.id));
       }
@@ -223,17 +223,14 @@ export const TaskCard = ({
         {isCancelling ? '…' : '×'}
       </button>
 
-      {/* Hover popover with full task details. Anchored fixed next to the
-          card so it is never clipped by the column's overflow container.
-          Shown on click only; positioned on the right (middle of card),
-          or on the left for the DONE column. */}
+      
       <div
         ref={popoverRef}
         data-testid={`task-popover-${task.id}`}
         onClick={(e) => {
-          // Keep clicks inside the popover (title, description, checklist)
-          // from bubbling up to the card's toggle handler, which would
-          // otherwise close the popover.
+          
+          
+          
           e.stopPropagation();
         }}
         className={`

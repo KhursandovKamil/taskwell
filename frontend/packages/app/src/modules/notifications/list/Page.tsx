@@ -41,8 +41,8 @@ export const NotificationsListPage = () => {
     pagination.total === 0 ? 0 : (localPage - 1) * localSize + 1;
   const endIndex = Math.min(localPage * localSize, pagination.total);
 
-  // Single source of truth for fetching: every filter/page/size change funnels
-  // through this effect, so exactly one fetchNotifications dispatch fires per change.
+  
+  
   useEffect(() => {
     dispatch(
       notificationsSlice.actions.fetchNotifications({
