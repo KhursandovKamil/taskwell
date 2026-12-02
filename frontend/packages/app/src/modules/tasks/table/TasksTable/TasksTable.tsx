@@ -660,7 +660,6 @@ export const TasksTable = () => {
           </Button>
         </Modal.Footer>
       </Modal>
-
       {error && (
         <div
           data-testid="tasks-error"
@@ -682,7 +681,6 @@ export const TasksTable = () => {
           </Button>
         </div>
       )}
-
       <div
         data-testid="tasks-table"
         className="overflow-x-auto"
@@ -844,7 +842,6 @@ export const TasksTable = () => {
           </tbody>
         </Table>
       </div>
-
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3">
         <div className="text-sm text-[var(--ts-color-text-muted)]">
           Showing <b>{startIndex}</b> to <b>{endIndex}</b> of <b>{total}</b>{' '}
@@ -899,7 +896,6 @@ export const TasksTable = () => {
           </Button>
         </div>
       </div>
-
       <TaskPopup
         open={viewOpen}
         onClose={closeTaskDetails}
@@ -910,7 +906,6 @@ export const TasksTable = () => {
         error={taskError}
         onRefetch={refetch}
       />
-
       <Modal
         show={deleteConfirmOpen}
         onHide={() => setDeleteConfirmOpen(false)}
@@ -935,7 +930,6 @@ export const TasksTable = () => {
           </Button>
         </Modal.Footer>
       </Modal>
-
       <TaskPopup
         open={editTask != null}
         onClose={() => {
@@ -949,7 +943,6 @@ export const TasksTable = () => {
         error={editError}
         onRefetch={refetch}
       />
-
       {contextMenuOpen && contextMenuTask != null && (
         <ContextMenu
           isOpen={contextMenuOpen}

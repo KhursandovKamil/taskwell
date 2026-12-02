@@ -19,9 +19,11 @@ export function* handleLoadColumnTasks(
   action: ReturnType<typeof dashboardSlice.actions.loadColumnTasks>,
 ): Generator<any, void, any> {
   const { status, page, size } = action.payload;
+
   try {
     const response = yield call(() => fetchTasksByStatus(status, page, size));
     const pageData = response.data as TasksPage;
+
     yield put(
       dashboardSlice.actions.loadColumnTasksSuccess({
         status,
@@ -33,6 +35,7 @@ export function* handleLoadColumnTasks(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load column tasks.';
+
     yield put(
       dashboardSlice.actions.loadColumnTasksFailure({ status, error: message }),
     );
@@ -43,9 +46,11 @@ export function* handleLoadColumnTasksNext(
   action: ReturnType<typeof dashboardSlice.actions.loadColumnTasksNext>,
 ): Generator<any, void, any> {
   const { status, page, size } = action.payload;
+
   try {
     const response = yield call(() => fetchTasksByStatus(status, page, size));
     const pageData = response.data as TasksPage;
+
     yield put(
       dashboardSlice.actions.loadColumnTasksNextSuccess({
         status,
@@ -57,6 +62,7 @@ export function* handleLoadColumnTasksNext(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load more tasks.';
+
     yield put(
       dashboardSlice.actions.loadColumnTasksNextFailure({
         status,
@@ -70,6 +76,7 @@ export function* handleMoveTask(
   action: ReturnType<typeof dashboardSlice.actions.moveTask>,
 ): Generator<any, void, any> {
   const { taskId, targetStatus } = action.payload;
+
   try {
     const dashboardState = yield select(
       (state: RootState) => state['@dashboard/columns'],
@@ -78,6 +85,7 @@ export function* handleMoveTask(
     const task = dashboardState.columns[targetStatus]?.items.find(
       (t: TaskListDTO) => t.id === taskId,
     );
+
     if (!task) {
       throw new Error('Task not found in target column.');
     }
@@ -108,6 +116,7 @@ export function* handleCancelTask(
   action: ReturnType<typeof dashboardSlice.actions.cancelTask>,
 ): Generator<any, void, any> {
   const { taskId, status, task } = action.payload;
+
   try {
     yield call(() =>
       updateTaskStatus(taskId, TaskStatus.CANCELLED, {
@@ -127,6 +136,7 @@ export function* handleCancelTask(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to cancel task.';
+
     yield put(dashboardSlice.actions.cancelTaskFailure({ error: message }));
   }
 }
@@ -135,12 +145,15 @@ export function* handleOpenTaskView(
   action: ReturnType<typeof dashboardSlice.actions.openTaskView>,
 ): Generator<any, void, any> {
   const id = action.payload;
+
   try {
     const response = yield call(() => fetchTaskById(id));
+
     yield put(dashboardSlice.actions.setViewTask(response.data));
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load task details.';
+
     yield put(
       dashboardSlice.actions.setViewTaskFailure({ taskId: id, error: message }),
     );
@@ -151,12 +164,15 @@ export function* handleOpenTaskEdit(
   action: ReturnType<typeof dashboardSlice.actions.openTaskEdit>,
 ): Generator<any, void, any> {
   const id = action.payload;
+
   try {
     const response = yield call(() => fetchTaskById(id));
+
     yield put(dashboardSlice.actions.setEditTask(response.data));
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load task details.';
+
     yield put(
       dashboardSlice.actions.setEditTaskFailure({ taskId: id, error: message }),
     );

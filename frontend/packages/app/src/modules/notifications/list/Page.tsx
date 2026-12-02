@@ -252,7 +252,6 @@ export const NotificationsListPage = () => {
                   </span>
                 )}
               </div>
-
               <div
                 data-testid="notifications-list"
                 className="space-y-2 mt-3"
@@ -261,9 +260,15 @@ export const NotificationsListPage = () => {
                   <div
                     key={notification.id}
                     data-testid={`notification-item-${notification.id}`}
-                    className={`flex items-center gap-3 p-3 border border-[var(--ts-color-border)] rounded bg-[var(--ts-color-surface)] ${
-                      notification.isRead ? 'opacity-60' : ''
-                    }`}
+                    className={`flex
+                      items-center
+                      gap-3
+                      p-3
+                      border
+                      border-[var(--ts-color-border)]
+                      rounded
+                      bg-[var(--ts-color-surface)]
+                      ${notification.isRead ? 'opacity-60' : ''}`}
                   >
                     <input
                       type="checkbox"

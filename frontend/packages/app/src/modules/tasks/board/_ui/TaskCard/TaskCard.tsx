@@ -170,16 +170,24 @@ export const TaskCard = ({
       aria-grabbed={isDragging}
       aria-label={`Drag ${task.name} between columns`}
       className={`
-        flex items-center gap-2 min-w-0
-        px-3 py-2
-        border border-[var(--ts-color-border)]
+        flex
+        items-center
+        gap-2
+        min-w-0
+        px-3
+        py-2
+        border
+        border-[var(--ts-color-border)]
         rounded-md
         bg-[var(--ts-color-surface)]
         text-[var(--ts-color-text)]
         text-sm
-        cursor-grab active:cursor-grabbing
+        cursor-grab
+        active:cursor-grabbing
         select-none
-        transition-all duration-200 ease-out
+        transition-all
+        duration-200
+        ease-out
         ${isDragging ? 'opacity-50 scale-95' : ''}
       `}
     >
@@ -199,13 +207,13 @@ export const TaskCard = ({
           hover:bg-[var(--ts-color-danger)]/10
           rounded
           transition-colors
-          disabled:opacity-50 disabled:cursor-not-allowed
+          disabled:opacity-50
+          disabled:cursor-not-allowed
           ${isCancelling ? 'animate-pulse' : ''}
         `}
       >
         {isCancelling ? '…' : '×'}
       </button>
-
       <div
         ref={popoverRef}
         data-testid={`task-popover-${task.id}`}
@@ -213,16 +221,23 @@ export const TaskCard = ({
           e.stopPropagation();
         }}
         className={`
-          fixed z-50 flex flex-col gap-1
+          fixed
+          z-50
+          flex
+          flex-col
+          gap-1
           rounded-md
-          border border-[var(--ts-color-border)]
+          border
+          border-[var(--ts-color-border)]
           bg-[var(--ts-color-surface)]
           text-[var(--ts-color-text)]
           shadow-lg
           p-3
           text-sm
           w-[260px]
-          transition-all duration-200 ease-out
+          transition-all
+          duration-200
+          ease-out
           ${popoverOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}
         `}
         style={anchor}
@@ -308,7 +323,6 @@ export const TaskCard = ({
           </p>
         )}
       </div>
-
       {deleteConfirmOpen && (
         <Modal
           show={deleteConfirmOpen}

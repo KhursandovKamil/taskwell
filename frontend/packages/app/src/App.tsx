@@ -45,7 +45,6 @@ export const App = () => {
 
         <ToastStack />
         <NotificationsWebSocketListener />
-
         <Routes>
           <Route
             path="/"

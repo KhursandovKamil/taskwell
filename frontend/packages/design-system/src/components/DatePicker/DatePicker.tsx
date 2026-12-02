@@ -24,4 +24,5 @@ export const DatePicker = ({
     />
   </>
 );
+
 DatePicker.displayName = 'DatePicker';

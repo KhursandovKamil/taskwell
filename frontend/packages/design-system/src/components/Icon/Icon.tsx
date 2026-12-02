@@ -20,4 +20,5 @@ export const Icon = ({
     {...rest}
   />
 );
+
 Icon.displayName = 'Icon';

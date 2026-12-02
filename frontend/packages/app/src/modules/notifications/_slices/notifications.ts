@@ -33,6 +33,7 @@ export const initialNotificationsState: NotificationsState = {
 export const notificationsSlice = createSlice({
   name: '@notifications/notifications',
   initialState: initialNotificationsState,
+
   reducers: {
     fetchNotifications: (state, action: PayloadAction<NotificationFilters>) => {
       state.loading = true;
@@ -41,6 +42,7 @@ export const notificationsSlice = createSlice({
       state.pagination.page = action.payload.page;
       state.pagination.size = action.payload.size;
     },
+
     fetchNotificationsSuccess: (
       state,
       action: PayloadAction<{ items: NotificationDTO[]; total: number }>,
@@ -53,16 +55,19 @@ export const notificationsSlice = createSlice({
         (item) => !item.isRead,
       ).length;
     },
+
     fetchNotificationsFailure: (state, action: PayloadAction<string>) => {
       state.loading = false;
       state.error = action.payload;
     },
+
     setFilters: (
       state,
       action: PayloadAction<Partial<NotificationFilters>>,
     ) => {
       state.filters = { ...state.filters, ...action.payload };
     },
+
     markAsRead: (state, action: PayloadAction<number>) => {
       const item = state.items.find((item) => item.id === action.payload);
       if (item && !item.isRead) {
@@ -70,6 +75,7 @@ export const notificationsSlice = createSlice({
         state.unreadCount = Math.max(0, state.unreadCount - 1);
       }
     },
+
     markAsUnread: (state, action: PayloadAction<number>) => {
       const item = state.items.find((item) => item.id === action.payload);
       if (item && item.isRead) {
@@ -77,9 +83,11 @@ export const notificationsSlice = createSlice({
         state.unreadCount += 1;
       }
     },
+
     markBulkAsRead: (state, action: PayloadAction<number[]>) => {
       const ids = new Set(action.payload);
       let count = 0;
+
       for (const item of state.items) {
         if (ids.has(item.id) && !item.isRead) {
           item.isRead = true;
@@ -88,9 +96,11 @@ export const notificationsSlice = createSlice({
       }
       state.unreadCount = Math.max(0, state.unreadCount - count);
     },
+
     markBulkAsUnread: (state, action: PayloadAction<number[]>) => {
       const ids = new Set(action.payload);
       let count = 0;
+
       for (const item of state.items) {
         if (ids.has(item.id) && item.isRead) {
           item.isRead = false;
@@ -99,8 +109,10 @@ export const notificationsSlice = createSlice({
       }
       state.unreadCount += count;
     },
+
     deleteNotification: (state, action: PayloadAction<number>) => {
       const index = state.items.findIndex((item) => item.id === action.payload);
+
       if (index !== -1) {
         if (!state.items[index].isRead) {
           state.unreadCount = Math.max(0, state.unreadCount - 1);
@@ -108,18 +120,25 @@ export const notificationsSlice = createSlice({
         state.items.splice(index, 1);
       }
     },
+
     deleteNotifications: (state, action: PayloadAction<number[]>) => {
       const ids = new Set(action.payload);
       const removed = state.items.filter((item) => ids.has(item.id));
+
       state.items = state.items.filter((item) => !ids.has(item.id));
+
       const unreadRemoved = removed.filter((item) => !item.isRead).length;
+
       state.unreadCount = Math.max(0, state.unreadCount - unreadRemoved);
     },
+
     addNotification: (state, action: PayloadAction<NotificationDTO>) => {
       if (state.items.some((item) => item.id === action.payload.id)) {
         return;
       }
+
       state.items.unshift(action.payload);
+
       if (!action.payload.isRead) {
         state.unreadCount += 1;
       }

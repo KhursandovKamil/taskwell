@@ -9,6 +9,7 @@ interface TasksPage {
 
 export function fetchTasksByStatus(status: string, page: number, size: number) {
   const searchParams = new URLSearchParams();
+
   searchParams.set('page', String(page - 1));
   searchParams.set('size', String(size));
   searchParams.set('status', status);

@@ -24,13 +24,9 @@ export interface DragState {
 export interface MoveState {
   moving: boolean;
   error: string | null;
-
   rollbackTask: TaskListDTO | null;
-
   rollbackIndex: number | null;
-
   rollbackSourceStatus: DashboardColumn['status'] | null;
-
   targetStatus: DashboardColumn['status'] | null;
 }
 
@@ -38,13 +34,9 @@ export interface CancelState {
   cancelLoading: boolean;
   cancelTaskId: number | null;
   error: string | null;
-
   rollbackTask: TaskListDTO | null;
-
   rollbackIndex: number | null;
-
   rollbackSourceStatus: DashboardColumn['status'] | null;
-
   targetStatus: DashboardColumn['status'] | null;
 }
 
@@ -128,12 +120,15 @@ export function sortTasksByUpdatedOnDesc(items: TaskListDTO[]): TaskListDTO[] {
     if (Number.isNaN(aTime) && Number.isNaN(bTime)) {
       return 0;
     }
+
     if (Number.isNaN(aTime)) {
       return 1;
     }
+
     if (Number.isNaN(bTime)) {
       return -1;
     }
+
     return bTime - aTime;
   });
 }
@@ -154,6 +149,7 @@ export const dashboardSlice = createSlice({
       state.columns[status].loading = true;
       state.columns[status].error = null;
     },
+
     loadColumnTasksSuccess: (
       state,
       action: PayloadAction<{
@@ -172,6 +168,7 @@ export const dashboardSlice = createSlice({
       column.page = page;
       column.hasMore = column.items.length < column.total;
     },
+
     loadColumnTasksFailure: (
       state,
       action: PayloadAction<{
@@ -183,6 +180,7 @@ export const dashboardSlice = createSlice({
       state.columns[status].loading = false;
       state.columns[status].error = error;
     },
+
     loadColumnTasksNext: (
       state,
       action: PayloadAction<{
@@ -195,6 +193,7 @@ export const dashboardSlice = createSlice({
       state.columns[status].loadingMore = true;
       state.columns[status].error = null;
     },
+
     loadColumnTasksNextSuccess: (
       state,
       action: PayloadAction<{
@@ -213,6 +212,7 @@ export const dashboardSlice = createSlice({
       column.page = page;
       column.hasMore = column.items.length < column.total;
     },
+
     loadColumnTasksNextFailure: (
       state,
       action: PayloadAction<{
@@ -224,6 +224,7 @@ export const dashboardSlice = createSlice({
       state.columns[status].loadingMore = false;
       state.columns[status].error = error;
     },
+
     dragStart: (
       state,
       action: PayloadAction<{
@@ -237,17 +238,20 @@ export const dashboardSlice = createSlice({
       state.drag.dragTargetStatus = null;
       state.move.error = null;
     },
+
     dragEnd: (state) => {
       state.drag.draggingTaskId = null;
       state.drag.dragSourceStatus = null;
       state.drag.dragTargetStatus = null;
     },
+
     setDragTargetStatus: (
       state,
       action: PayloadAction<DashboardColumn['status'] | null>,
     ) => {
       state.drag.dragTargetStatus = action.payload;
     },
+
     moveTask: (
       state,
       action: PayloadAction<{
@@ -283,6 +287,7 @@ export const dashboardSlice = createSlice({
         status: targetStatus,
       });
     },
+
     moveTaskSuccess: (state) => {
       state.move.moving = false;
       state.move.error = null;
@@ -291,6 +296,7 @@ export const dashboardSlice = createSlice({
       state.move.rollbackIndex = null;
       state.move.rollbackSourceStatus = null;
     },
+
     moveTaskFailure: (
       state,
       action: PayloadAction<{
@@ -336,6 +342,7 @@ export const dashboardSlice = createSlice({
       state.move.rollbackSourceStatus = null;
       state.move.targetStatus = null;
     },
+
     cancelTask: (
       state,
       action: PayloadAction<{
@@ -361,6 +368,7 @@ export const dashboardSlice = createSlice({
 
       column.items.splice(taskIndex, 1);
     },
+
     cancelTaskSuccess: (state) => {
       state.cancel.cancelLoading = false;
       state.cancel.cancelTaskId = null;
@@ -370,6 +378,7 @@ export const dashboardSlice = createSlice({
       state.cancel.rollbackSourceStatus = null;
       state.cancel.targetStatus = null;
     },
+
     cancelTaskFailure: (
       state,
       action: PayloadAction<{
@@ -405,6 +414,7 @@ export const dashboardSlice = createSlice({
       state.cancel.rollbackIndex = null;
       state.cancel.rollbackSourceStatus = null;
     },
+
     openTaskView: (state, action: PayloadAction<number>) => {
       state.viewTask = {
         taskId: action.payload,
@@ -413,6 +423,7 @@ export const dashboardSlice = createSlice({
         error: null,
       };
     },
+
     openTaskEdit: (state, action: PayloadAction<number>) => {
       state.editTask = {
         taskId: action.payload,
@@ -421,22 +432,27 @@ export const dashboardSlice = createSlice({
         error: null,
       };
     },
+
     setViewTask: (state, action: PayloadAction<TaskDTO>) => {
       state.viewTask.task = action.payload;
       state.viewTask.loading = false;
       state.viewTask.error = null;
     },
+
     setEditTask: (state, action: PayloadAction<TaskDTO>) => {
       state.editTask.task = action.payload;
       state.editTask.loading = false;
       state.editTask.error = null;
     },
+
     closeTaskView: (state) => {
       state.viewTask = { ...initialTaskDetailState };
     },
+
     closeTaskEdit: (state) => {
       state.editTask = { ...initialTaskDetailState };
     },
+
     setViewTaskFailure: (
       state,
       action: PayloadAction<{ taskId: number; error: string }>,
@@ -446,6 +462,7 @@ export const dashboardSlice = createSlice({
         state.viewTask.error = action.payload.error;
       }
     },
+
     setEditTaskFailure: (
       state,
       action: PayloadAction<{ taskId: number; error: string }>,

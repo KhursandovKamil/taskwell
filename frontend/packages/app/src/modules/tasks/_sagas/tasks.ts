@@ -40,6 +40,7 @@ function* handleFetchTasks(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load tasks.';
+
     yield put(tasksSlice.actions.fetchTasksFailure(message));
   }
 }
@@ -52,10 +53,12 @@ function* handleFetchTaskById(
     const response = yield call(() =>
       apiClient.get<TaskDTO>(`/api/tasks/${id}`),
     );
+
     yield put(tasksSlice.actions.fetchTaskByIdSuccess(response.data));
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load task details.';
+
     yield put(tasksSlice.actions.fetchTaskByIdFailure(message));
   }
 }

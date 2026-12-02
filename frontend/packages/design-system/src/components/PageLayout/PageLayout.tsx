@@ -13,4 +13,5 @@ export const PageLayout = ({ header, children }: PageLayoutProps) => (
     <main className="flex-1 overflow-y-auto p-4">{children}</main>
   </div>
 );
+
 PageLayout.displayName = 'PageLayout';

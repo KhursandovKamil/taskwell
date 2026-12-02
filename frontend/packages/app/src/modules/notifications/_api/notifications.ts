@@ -13,11 +13,14 @@ export interface NotificationPageParams {
 
 export function fetchNotifications(params: NotificationPageParams) {
   const searchParams = new URLSearchParams();
+
   searchParams.set('page', String(params.page - 1));
   searchParams.set('size', String(params.size));
+
   if (params.isRead !== null) {
     searchParams.set('isRead', String(params.isRead));
   }
+
   return apiClient.get<NotificationsPage>('/api/notifications', {
     params: searchParams,
   });
@@ -29,6 +32,7 @@ export function markNotificationRead(id: number) {
 
 export function markNotificationsRead(ids: number[]) {
   const body: BulkNotificationRequest = { ids };
+
   return apiClient.patch<void, BulkNotificationRequest>(
     '/api/notifications/bulk/read',
     body,
@@ -37,6 +41,7 @@ export function markNotificationsRead(ids: number[]) {
 
 export function markNotificationsUnread(ids: number[]) {
   const body: BulkNotificationRequest = { ids };
+
   return apiClient.patch<void, BulkNotificationRequest>(
     '/api/notifications/bulk/unread',
     body,
@@ -45,6 +50,7 @@ export function markNotificationsUnread(ids: number[]) {
 
 export function deleteNotifications(ids: number[]) {
   const body: BulkNotificationRequest = { ids };
+
   return apiClient.patch<void, BulkNotificationRequest>(
     '/api/notifications/bulk/delete',
     body,

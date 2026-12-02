@@ -64,4 +64,5 @@ export const SidePopup = ({
     </>
   );
 };
+
 SidePopup.displayName = 'SidePopup';

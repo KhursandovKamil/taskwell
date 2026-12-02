@@ -1,4 +1,9 @@
 import '@testing-library/jest-dom';
+import { render, screen, cleanup } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import { AppHeader } from './AppHeader';
+import { notificationsSlice } from '@modules/notifications/_slices';
 
 jest.mock('react-router-dom', () => ({
   useNavigate: jest.fn(),
@@ -16,12 +21,6 @@ jest.mock('../modules/themes/_styles/solarized-light.css', () => {});
 jest.mock('../modules/themes/_styles/dracula.css', () => {});
 jest.mock('../modules/themes/_styles/rose-pine-moon.css', () => {});
 jest.mock('../modules/themes/_styles/bootstrap-theme-overrides.css', () => {});
-
-import { render, screen, cleanup } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
-import { AppHeader } from './AppHeader';
-import { notificationsSlice } from '@modules/notifications/_slices';
 
 jest.mock('@taskwell/ui', () => ({
   Button: jest.fn(({ children, onClick, ...props }: any) => (

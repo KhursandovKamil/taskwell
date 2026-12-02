@@ -13,7 +13,7 @@ The websocket module establishes and maintains a connection to the Taskwell noti
 
 ## Required environment variable
 
-- `WEBSOCKET_BASE_URL` — the base URL of the WebSocket server. It is **required**, there is **no fallback**. `getWsUrl()` throws `Error('WEBSOCKET_BASE_URL environment variable is required')` when it is missing. The full socket URL is `WEBSOCKET_BASE_URL + '/api/notifications/ws'`.
+- `WEBSOCKET_BASE_URL` — the base URL of the WebSocket server. It is **required**, there is **no fallback**. `getWsUrl()` returns the env value directly. The full socket URL is `WEBSOCKET_BASE_URL + '/api/notifications/ws'`.
 
 The variable is injected at build time via `rspack.config.js` (DefinePlugin/env) and must be defined in `.env`.
 

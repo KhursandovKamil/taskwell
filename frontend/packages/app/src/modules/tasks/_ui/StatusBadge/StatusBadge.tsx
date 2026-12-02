@@ -4,6 +4,7 @@ import { statusLabel, statusVariant, statusIcon } from './_utils/statusHelpers';
 
 export const StatusBadge = ({ status }: StatusBadgeProps) => {
   const isAll = status === 'ALL';
+
   return (
     <Badge bg={isAll ? 'secondary' : statusVariant(status)}>
       {!isAll && (

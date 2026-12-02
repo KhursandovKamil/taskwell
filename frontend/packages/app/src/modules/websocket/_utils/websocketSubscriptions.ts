@@ -9,16 +9,19 @@ export function subscribe(
 ): () => void {
   if (eventName === undefined) {
     globalSubscribers.add(handler);
+
     return () => {
       globalSubscribers.delete(handler);
     };
   }
 
   let handlers = namedSubscribers.get(eventName);
+
   if (!handlers) {
     handlers = new Set();
     namedSubscribers.set(eventName, handlers);
   }
+
   handlers.add(handler);
 
   return () => {
@@ -32,6 +35,7 @@ export function subscribe(
 export function notify(eventName: string | undefined, data: unknown): void {
   if (eventName !== undefined) {
     const handlers = namedSubscribers.get(eventName);
+
     if (handlers) {
       for (const handler of handlers) {
         try {

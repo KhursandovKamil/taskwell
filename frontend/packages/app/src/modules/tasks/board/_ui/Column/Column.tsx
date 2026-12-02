@@ -231,14 +231,19 @@ export const Column = ({ column }: ColumnProps) => {
     <>
       <div
         className={`
-        flex flex-col flex-1 min-w-[240px] rounded-lg
-        bg-[var(--ts-color-surface)] text-[var(--ts-color-text)]
-        ${
-          isDragOver
-            ? 'border-2 border-[var(--ts-color-primary)] shadow-[0_0_0_2px_var(--ts-color-primary)]'
-            : 'border border-[var(--ts-color-border)]'
-        }
-      `}
+          flex
+          flex-col
+          flex-1
+          min-w-[240px]
+          rounded-lg
+          bg-[var(--ts-color-surface)]
+          text-[var(--ts-color-text)]
+          ${
+            isDragOver
+              ? 'border-2 border-[var(--ts-color-primary)] shadow-[0_0_0_2px_var(--ts-color-primary)]'
+              : 'border border-[var(--ts-color-border)]'
+          }
+        `}
         data-testid={`dashboard-column-${column.status}`}
       >
         <header className="flex-shrink-0 flex items-center justify-between gap-2 px-3 py-2.5 border-b border-[var(--ts-color-border)] bg-[var(--ts-color-surface)] text-[var(--ts-color-text)]">

@@ -6,11 +6,13 @@ export function* handleFetchNotifications(
   action: ReturnType<typeof notificationsSlice.actions.fetchNotifications>,
 ): Generator<any, void, any> {
   const { isRead, page, size } = action.payload;
+
   try {
     const response = yield call(() =>
       fetchNotificationsApi({ isRead, page, size }),
     );
     const pageData = response.data;
+
     yield put(
       notificationsSlice.actions.fetchNotificationsSuccess({
         items: pageData.content ?? [],
@@ -20,6 +22,7 @@ export function* handleFetchNotifications(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load notifications.';
+
     yield put(notificationsSlice.actions.fetchNotificationsFailure(message));
   }
 }

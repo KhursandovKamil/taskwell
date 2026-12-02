@@ -25,9 +25,11 @@ export const ToastStack = () => {
     if (dismissedIds.has(id) || exitingIds.has(id)) {
       return;
     }
+
     dispatch(notificationsSlice.actions.markAsRead(id));
     void markNotificationRead(id).catch(() => {});
     setExitingIds((prev) => new Set([...prev, id]));
+
     setTimeout(() => {
       setDismissedIds((prev) => {
         const next = new Set(prev);

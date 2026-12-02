@@ -19,22 +19,17 @@ function extractEvent(message: unknown): string | undefined {
   ) {
     return message.event;
   }
+
   return undefined;
 }
 
 function getWsUrl(): string {
-  const url =
-    typeof import.meta !== 'undefined'
-      ? (import.meta as unknown as { env?: Record<string, string | undefined> })
-          .env?.WEBSOCKET_BASE_URL
-      : undefined;
-  if (!url) {
-    throw new Error('WEBSOCKET_BASE_URL environment variable is required');
-  }
-  return url;
+  return (
+    import.meta as unknown as { env?: Record<string, string | undefined> }
+  ).env?.WEBSOCKET_BASE_URL as string;
 }
 
-function createNotificationsWSChannel(url: string) {
+function createEventChannel(url: string) {
   return eventChannel<any>((emit) => {
     if (typeof WebSocket === 'undefined') {
       emit(END);
@@ -42,6 +37,7 @@ function createNotificationsWSChannel(url: string) {
     }
 
     const socket = new WebSocket(url);
+
     socket.onmessage = (event: MessageEvent) => {
       try {
         emit(JSON.parse(event.data));
@@ -55,6 +51,7 @@ function createNotificationsWSChannel(url: string) {
     socket.onclose = (event: CloseEvent) => {
       emit({ type: WS_CLOSE, code: event.code, reason: event.reason });
     };
+
     return () => {
       socket.close();
     };
@@ -70,18 +67,25 @@ export function* watchWebSocket(): Generator<any, void, any> {
 
   let backoffMs = RECONNECT_BASE_MS;
   let failCount = 0;
+
   while (true) {
     let channel;
+
     try {
-      channel = yield call(createNotificationsWSChannel, url);
+      channel = yield call(createEventChannel, url);
     } catch {
       yield put(websocketSlice.actions.wsError('WebSocket connection error.'));
+
       failCount += 1;
+
       if (failCount >= MAX_RECONNECT_ATTEMPTS) {
         return;
       }
+
       yield delay(backoffMs);
+
       backoffMs = Math.min(backoffMs * 2, MAX_RECONNECT_MS);
+
       continue;
     }
 
@@ -89,11 +93,14 @@ export function* watchWebSocket(): Generator<any, void, any> {
     try {
       while (true) {
         const message = yield take(channel);
+
         if (message && typeof message === 'object' && 'error' in message) {
           yield put(
             websocketSlice.actions.wsError('WebSocket connection error.'),
           );
+
           failCount += 1;
+
           if (failCount >= MAX_RECONNECT_ATTEMPTS) {
             yield put(
               websocketSlice.actions.wsError(
@@ -102,16 +109,20 @@ export function* watchWebSocket(): Generator<any, void, any> {
             );
             return;
           }
+
           shouldReconnect = true;
           break;
         }
+
         if (
           message &&
           typeof message === 'object' &&
           message.type === WS_CLOSE
         ) {
           const { code, reason } = message;
+
           failCount += 1;
+
           if (failCount >= MAX_RECONNECT_ATTEMPTS) {
             yield put(
               websocketSlice.actions.wsError(
@@ -120,11 +131,15 @@ export function* watchWebSocket(): Generator<any, void, any> {
             );
             return;
           }
+
           shouldReconnect = true;
+
           break;
         }
+
         failCount = 0;
         const event = extractEvent(message);
+
         notify(event, message);
       }
     } finally {
@@ -133,17 +148,20 @@ export function* watchWebSocket(): Generator<any, void, any> {
 
     if (!shouldReconnect) {
       failCount += 1;
+
       if (failCount >= MAX_RECONNECT_ATTEMPTS) {
         yield put(
           websocketSlice.actions.wsError(
             'WebSocket connection failed: stopping reconnection.',
           ),
         );
+
         return;
       }
     }
 
     yield delay(backoffMs);
+
     backoffMs = Math.min(backoffMs * 2, MAX_RECONNECT_MS);
   }
 }
