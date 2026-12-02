@@ -4,6 +4,7 @@ import { dashboardSlices } from '@modules/tasks/board/_slices';
 import { notificationsSlices } from '@modules/notifications/_slices';
 import { tasksSlices } from '@modules/tasks/_slices';
 import { themesSlices } from '@modules/themes/_slices';
+import { websocketSlices } from '@modules/websocket/_slices';
 import { rootSaga } from '@sagas/rootSaga';
 
 const sagaMiddleware = createSagaMiddleware();
@@ -14,6 +15,7 @@ export const store = configureStore({
     ...tasksSlices,
     ...themesSlices,
     ...notificationsSlices,
+    ...websocketSlices,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({ thunk: false, serializableCheck: false }).concat(sagaMiddleware),

@@ -1,6 +1,7 @@
 import { eventChannel, END } from 'redux-saga';
 import { call, delay, put, take } from 'redux-saga/effects';
-import { addNotification, wsError } from '@modules/notifications/_slices';
+import { wsError } from '@modules/websocket/_slices';
+import { addNotification } from '@modules/notifications/_slices';
 import type { NotificationDTO } from '@modules/notifications/_types';
 
 declare const __WS_BASE_URL: string | undefined;
@@ -11,7 +12,7 @@ const RECONNECT_BASE_MS = 1000;
 const MAX_RECONNECT_MS = 30000;
 const MAX_RECONNECT_ATTEMPTS = 10;
 
-function getNotificationsWSUrl(): string {
+function getWsUrl(): string {
   if (typeof __WS_BASE_URL !== 'undefined') {
     return __WS_BASE_URL;
   }
@@ -49,8 +50,8 @@ function createNotificationsWSChannel(url: string) {
   });
 }
 
-export function* watchNotificationsWS(): Generator<any, void, any> {
-  const url = getNotificationsWSUrl() + WS_PATH;
+export function* watchWebSocket(): Generator<any, void, any> {
+  const url = getWsUrl() + WS_PATH;
 
   if (typeof WebSocket === 'undefined') {
     return;

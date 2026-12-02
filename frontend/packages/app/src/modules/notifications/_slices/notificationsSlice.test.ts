@@ -9,7 +9,6 @@ import notificationsReducer, {
   markBulkAsRead,
   markBulkAsUnread,
   setFilters,
-  wsError,
 } from './notificationsSlice';
 import type { NotificationDTO } from '@modules/notifications/_types';
 
@@ -198,8 +197,4 @@ describe('notifications slice', () => {
     expect(state.filters).toEqual({ isRead: true, page: 1, size: 20 });
   });
 
-  it('wsError sets the error', () => {
-    const state = notificationsReducer(undefined, wsError('Socket closed'));
-    expect(state.error).toBe('Socket closed');
-  });
 });

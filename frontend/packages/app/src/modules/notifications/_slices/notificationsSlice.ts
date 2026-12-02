@@ -120,9 +120,6 @@ export const notificationsSlice = createSlice({
         state.unreadCount += 1;
       }
     },
-    wsError: (state, action: PayloadAction<string>) => {
-      state.error = action.payload;
-    },
   },
 });
 
@@ -138,7 +135,6 @@ export const {
   markBulkAsRead,
   markBulkAsUnread,
   setFilters,
-  wsError,
 } = notificationsSlice.actions;
 
 export default notificationsSlice.reducer;

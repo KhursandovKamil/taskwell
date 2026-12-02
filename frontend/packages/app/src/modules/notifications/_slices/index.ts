@@ -10,7 +10,6 @@ import notificationsReducer, {
   markBulkAsRead,
   markBulkAsUnread,
   setFilters,
-  wsError,
 } from './notificationsSlice';
 export type { NotificationsState } from './notificationsSlice';
 export type { NotificationFilters } from '../_types';
@@ -26,7 +25,6 @@ export {
   markBulkAsRead,
   markBulkAsUnread,
   setFilters,
-  wsError,
 };
 
 export const notificationsSlices = {

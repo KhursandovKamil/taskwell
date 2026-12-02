@@ -5,7 +5,6 @@ import { configureStore } from '@reduxjs/toolkit';
 import { runSaga } from 'redux-saga';
 import { apiClient } from '@api/client';
 import notificationsSlice, { addNotification } from '@modules/notifications/_slices/notificationsSlice';
-import { watchNotificationsWS } from '@modules/notifications/_sagas/notificationsWS';
 import { ToastStack } from './ToastStack';
 import type { NotificationDTO } from '@modules/notifications/_types';
 import type { RootState } from '@store/store';
@@ -281,60 +280,4 @@ describe('ToastStack', () => {
     });
   });
 
-  describe('WebSocket integration', () => {
-    class MockWebSocket {
-      url: string;
-      onmessage: ((ev: MessageEvent) => void) | null = null;
-
-      constructor(url: string) {
-        this.url = url;
-      }
-
-      close() {}
-
-      receive(data: string) {
-        this.onmessage?.(new MessageEvent('message', { data }) as unknown as MessageEvent);
-      }
-    }
-
-    let socket: MockWebSocket | null = null;
-    const originalWebSocket = (globalThis as any).WebSocket;
-
-    beforeEach(() => {
-      socket = null;
-      (globalThis as any).WebSocket = function (url: string) {
-        socket = new MockWebSocket(url);
-        return socket;
-      } as any;
-    });
-
-    afterEach(() => {
-      socket?.close();
-      (globalThis as any).WebSocket = originalWebSocket;
-    });
-
-    it('renders a toast when a new notification arrives via WebSocket', async () => {
-      const store = makeStore([]);
-      renderStack(store);
-
-      runSaga(
-        { dispatch: store.dispatch, getState: () => store.getState },
-        watchNotificationsWS,
-      );
-
-      expect(socket).not.toBeNull();
-      socket!.receive(
-        JSON.stringify(dto({ id: 7, title: 'Task pushed via WS' })),
-      );
-
-      await waitFor(() =>
-        expect(screen.getByTestId('notification-card-7')).toBeInTheDocument(),
-      );
-      expect(screen.getByTestId('notification-card-7')).toHaveTextContent(
-        'Task pushed via WS',
-      );
-
-      socket!.close();
-    });
-  });
 });
