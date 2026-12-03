@@ -24,6 +24,15 @@ spring:
                   args:
                     pattern: /api/tasks/**
 
+            - id: websocket-service-route
+              uri: ws://localhost:8083
+              predicates:
+                - name: Path
+                  args:
+                    pattern: /api/notifications/ws
+              filters:
+                - RewritePath=^/api/notifications/ws, /notifications
+
             - id: notification-service-route
               uri: http://localhost:8082
               predicates:
