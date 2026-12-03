@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 public class NotificationKafkaConsumer {
 
     private static final String TOPIC = "notifications";
-
     private final NotificationService notificationService;
 
     public NotificationKafkaConsumer(NotificationService notificationService) {
@@ -25,7 +24,9 @@ public class NotificationKafkaConsumer {
             log.warn("Received null notification event from topic {}; skipping", TOPIC);
             return;
         }
+
         log.info("Consumed notification event from topic {}: {}", TOPIC, event);
+
         NotificationEvent notificationEvent =
                 new NotificationEvent(
                         event.entityType(),
@@ -33,6 +34,7 @@ public class NotificationKafkaConsumer {
                         event.title(),
                         event.message(),
                         event.url());
+
         notificationService.createFromEvent(notificationEvent);
     }
 }

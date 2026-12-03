@@ -4,7 +4,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
- * Kafka event published on the `notifications` topic by task-service on task CUD.
+ * Kafka event published on the `notifications` topic by task-service on task
+ * CUD.
  * Consumed by notification-service NotificationKafkaConsumer.
  * Mirrors the producer payload so the consumer can deserialize it without the
  * task-service classes on its classpath.
