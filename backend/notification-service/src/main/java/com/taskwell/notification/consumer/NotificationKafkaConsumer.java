@@ -3,15 +3,13 @@ package com.taskwell.notification.consumer;
 import com.taskwell.notification.dto.NotificationEvent;
 import com.taskwell.notification.service.NotificationService;
 import com.taskwell.task.kafka.TaskNotificationEvent;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 public class NotificationKafkaConsumer {
-
-    private static final Logger log = LoggerFactory.getLogger(NotificationKafkaConsumer.class);
 
     private static final String TOPIC = "notifications";
 
