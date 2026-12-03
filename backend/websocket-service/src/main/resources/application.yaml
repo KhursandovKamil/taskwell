@@ -1,5 +1,27 @@
 spring:
   application:
     name: websocket-service
+  kafka:
+    consumer:
+      bootstrap-servers: localhost:9092
+      group-id: websocket-service
+      auto-offset-reset: latest
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring:
+          deserializer:
+            key:
+              delegate:
+                class: org.apache.kafka.common.serialization.StringDeserializer
+            value:
+              delegate:
+                class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+          json:
+            trusted:
+              packages: com.taskwell.websocket
+            value:
+              default:
+                type: com.taskwell.websocket.dto.NotificationEvent
 server:
   port: 8083
