@@ -89,6 +89,16 @@ services:
     networks:
       - taskwell
 
+  websocket-service:
+    build:
+      context: .
+      dockerfile: websocket-service/Dockerfile
+    container_name: websocket-service
+    ports:
+      - "8083:8083"
+    networks:
+      - taskwell
+
 networks:
   taskwell:
     driver: bridge

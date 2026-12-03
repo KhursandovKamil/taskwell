@@ -115,6 +115,7 @@
                 <module>apigateway</module>
                 <module>task-service</module>
                 <module>notification-service</module>
+                <module>websocket-service</module>
             </modules>
             <build>
                 <defaultGoal>clean install</defaultGoal>
