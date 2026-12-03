@@ -299,7 +299,6 @@ export const Column = ({ column }: ColumnProps) => {
           )}
         </div>
       </div>
-
       <TaskPopup
         open={viewOpen}
         onClose={() => setViewOpen(false)}

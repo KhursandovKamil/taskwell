@@ -486,7 +486,6 @@ export const TasksTable = () => {
           </Button>
         </div>
       </div>
-
       <div className="flex flex-col sm:flex-row items-center gap-3 border-b border-[var(--ts-color-border)] pb-2">
         <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
           <label className="text-xs font-medium text-[var(--ts-color-text-muted)] hidden sm:block">
@@ -549,7 +548,6 @@ export const TasksTable = () => {
           </Dropdown>
         </div>
       </div>
-
       <Modal
         show={filterModalOpen}
         onHide={() => setFilterModalOpen(false)}

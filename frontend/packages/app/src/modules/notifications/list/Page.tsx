@@ -182,7 +182,6 @@ export const NotificationsListPage = () => {
           Total count: {pagination.total}
         </span>
       </div>
-
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--ts-color-border)] pb-2">
         {FILTERS.map((filter) => (
           <Button
