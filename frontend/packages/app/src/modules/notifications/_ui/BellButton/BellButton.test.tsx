@@ -11,6 +11,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { BellButton } from './BellButton';
 import { notificationsSlice } from '@modules/notifications/_slices';
 import type { NotificationDTO } from '@modules/notifications/_types';
+import { useNavigate } from 'react-router-dom';
 
 jest.mock('@taskwell/ui', () => ({
   Icon: jest.fn(({ name, title }: any) => (
@@ -25,8 +26,6 @@ jest.mock('@taskwell/ui', () => ({
 jest.mock('react-router-dom', () => ({
   useNavigate: jest.fn(),
 }));
-
-import { useNavigate } from 'react-router-dom';
 
 const navigate = jest.fn();
 (useNavigate as jest.Mock).mockImplementation(() => navigate);

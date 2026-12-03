@@ -1,5 +1,4 @@
 import { useContext } from 'react';
-
 import { ThemeContext } from '@modules/themes/_ui/ThemeProvider';
 import type { ThemeContextValue } from '@modules/themes/_types';
 
