@@ -3,19 +3,17 @@ package com.taskwell.notification.controller;
 import com.taskwell.notification.dto.BulkNotificationRequest;
 import com.taskwell.notification.dto.NotificationDTO;
 import com.taskwell.notification.service.NotificationService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/notifications")
 public class NotificationController {
-
-    private static final Logger log = LoggerFactory.getLogger(NotificationController.class);
 
     private final NotificationService notificationService;
 

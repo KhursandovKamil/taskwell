@@ -8,8 +8,7 @@ import com.taskwell.task.service.TaskService;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.LocalDate;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -29,11 +28,10 @@ import org.springframework.web.bind.annotation.RestController;
  * All endpoints are audited automatically by the AOP aspect;
  * this controller contains no logging code.
  */
+@Slf4j
 @RestController
 @RequestMapping("/api/tasks")
 public class TaskController {
-
-    private static final Logger log = LoggerFactory.getLogger(TaskController.class);
 
     private final TaskService taskService;
 
