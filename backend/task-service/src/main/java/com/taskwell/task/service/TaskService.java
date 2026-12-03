@@ -27,7 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class TaskService {
 
     private static final String DEFAULT_STATUS = "TODO";
-
     private final TaskRepository taskRepository;
     private final TaskEntityMapper mapper;
 
@@ -40,6 +39,7 @@ public class TaskService {
     public Page<TaskListDTO> findTasks(
             String name, String status, LocalDate createdOn, Pageable pageable) {
         Pageable sortPageable = pageable;
+
         if (sortPageable.getSort().isUnsorted()) {
             sortPageable =
                     org.springframework.data.domain.PageRequest.of(
@@ -49,20 +49,24 @@ public class TaskService {
         }
 
         Specification<Task> spec = (root, query, criteriaBuilder) -> criteriaBuilder.conjunction();
+
         if (name != null && !name.isBlank()) {
             String pattern = "%" + name.toLowerCase() + "%";
+
             spec =
                     spec.and(
                             (root, query, criteriaBuilder) ->
                                     criteriaBuilder.like(
                                             criteriaBuilder.lower(root.get("name")), pattern));
         }
+
         if (status != null && !status.isBlank()) {
             spec =
                     spec.and(
                             (root, query, criteriaBuilder) ->
                                     criteriaBuilder.equal(root.get("status"), status));
         }
+
         if (createdOn != null) {
             LocalDateTime start = createdOn.atStartOfDay();
             LocalDateTime end = start.plusDays(1);
@@ -78,21 +82,26 @@ public class TaskService {
     @Transactional
     public TaskDTO createTask(TaskCreateDTO createDTO) {
         Task task = mapper.toEntity(createDTO);
+
         task.setStatus(DEFAULT_STATUS);
 
         List<ChecklistItem> items = new ArrayList<>();
+
         if (createDTO.checklistItems() != null) {
             for (String title : createDTO.checklistItems()) {
                 ChecklistItem item = new ChecklistItem();
+
                 item.setTitle(title);
                 item.setCompleted(false);
                 item.setTask(task);
                 items.add(item);
             }
         }
+
         task.setChecklistItems(items);
 
         Task saved = taskRepository.save(task);
+
         return mapper.toDTO(saved);
     }
 
@@ -110,26 +119,33 @@ public class TaskService {
                             mapper.updateEntity(updateDTO, task);
                             replaceChecklistItems(task, updateDTO.checklistItems());
                             Task saved = taskRepository.save(task);
+
                             return mapper.toDTO(saved);
                         });
     }
 
     /**
      * Replaces the task's checklist items when the update payload carries them.
-     * A {@code null} list leaves existing items untouched; an empty list clears them.
+     * A {@code null} list leaves existing items untouched; an empty list clears
+     * them.
      * New items are created uncompleted, matching create-task semantics.
      * The managed collection is mutated in place (same instance) so Hibernate's
-     * dirty checking removes deleted items (orphanRemoval = true) and inserts new ones;
+     * dirty checking removes deleted items (orphanRemoval = true) and inserts new
+     * ones;
      * replacing the collection instance would break orphan deletion.
      */
     private void replaceChecklistItems(Task task, List<String> titles) {
         if (titles == null) {
             return;
         }
+
         List<ChecklistItem> current = task.getChecklistItems();
+
         current.clear();
+
         for (String title : titles) {
             ChecklistItem item = new ChecklistItem();
+
             item.setTitle(title);
             item.setCompleted(false);
             item.setTask(task);
