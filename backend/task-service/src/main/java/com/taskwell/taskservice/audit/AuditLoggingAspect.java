@@ -18,8 +18,10 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Global, controller-unaware audit logging aspect.
- * Intercepts every controller method in task-service and writes one audit_log row per call:
- * method, request URL, request payload, status, inserted_on. The response body is never logged.
+ * Intercepts every controller method in task-service and writes one audit_log
+ * row per call:
+ * method, request URL, request payload, status, inserted_on. The response body
+ * is never logged.
  */
 @Aspect
 @Component
@@ -59,17 +61,21 @@ public class AuditLoggingAspect {
 
     private String extractPayload(Object[] args) {
         List<Object> safeArgs = new ArrayList<>();
+
         for (Object arg : args) {
             if (arg == null) {
                 continue;
             }
+
             if (arg instanceof ServletRequest
                     || arg instanceof ServletResponse
                     || arg instanceof Principal) {
                 continue;
             }
+
             safeArgs.add(arg);
         }
+
         try {
             return objectMapper.writeValueAsString(safeArgs);
         } catch (Exception e) {

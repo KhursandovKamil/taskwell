@@ -18,16 +18,19 @@ public class TaskEventProducer {
 
     public void sendTaskCreated(TaskNotificationEvent event) {
         log.info("Publishing task.created to topic {}: {}", TOPIC, event);
+
         kafkaTemplate.send(TOPIC, event);
     }
 
     public void sendTaskUpdated(TaskNotificationEvent event) {
         log.info("Publishing task.updated to topic {}: {}", TOPIC, event);
+
         kafkaTemplate.send(TOPIC, event);
     }
 
     public void sendTaskDeleted(TaskNotificationEvent event) {
         log.info("Publishing task.deleted to topic {}: {}", TOPIC, event);
+
         kafkaTemplate.send(TOPIC, event);
     }
 }

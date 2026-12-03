@@ -52,6 +52,7 @@ public class TaskController {
     @PostMapping
     public ResponseEntity<TaskDTO> create(@Valid @RequestBody TaskCreateDTO createDTO) {
         TaskDTO created = taskService.createTask(createDTO);
+
         return ResponseEntity.created(URI.create("/api/tasks/" + created.id())).body(created);
     }
 

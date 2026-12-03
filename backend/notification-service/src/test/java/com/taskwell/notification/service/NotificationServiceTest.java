@@ -60,7 +60,7 @@ class NotificationServiceTest {
     void findNotificationsFilteredByReadReturnsMatchingPage() {
         Pageable pageable = PageRequest.of(0, 20);
 
-        when(repository.findAllByOrderByIsReadDescUpdatedOnDesc(true, pageable))
+        when(repository.findAllByOrderByIsReadAscUpdatedOnDesc(true, pageable))
                 .thenReturn(List.of(notification));
         when(repository.countByIsRead(true)).thenReturn(1L);
         when(mapper.toDTOs(List.of(notification))).thenReturn(List.of(expectedDto()));
@@ -69,7 +69,7 @@ class NotificationServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.getTotalElements()).isEqualTo(1L);
-        verify(repository).findAllByOrderByIsReadDescUpdatedOnDesc(true, pageable);
+        verify(repository).findAllByOrderByIsReadAscUpdatedOnDesc(true, pageable);
         verify(repository).countByIsRead(true);
     }
 

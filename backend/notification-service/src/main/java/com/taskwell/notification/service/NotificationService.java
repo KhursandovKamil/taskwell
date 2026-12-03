@@ -29,10 +29,13 @@ public class NotificationService {
     public Page<NotificationDTO> findNotifications(Boolean isRead, Pageable pageable) {
         if (isRead != null) {
             List<NotificationDTO> content =
-                    mapper.toDTOs(repository.findByIsReadOrderByCreatedOnDesc(isRead, pageable));
+                    mapper.toDTOs(
+                            repository.findAllByOrderByIsReadAscUpdatedOnDesc(isRead, pageable));
             long total = repository.countByIsRead(isRead);
+
             return new PageImpl<>(content, pageable, total);
         }
+
         return repository.findAll(pageable).map(mapper::toDTO);
     }
 
@@ -65,17 +68,22 @@ public class NotificationService {
     @Transactional
     public NotificationDTO createFromEvent(NotificationEvent event) {
         Notification notification = mapper.toEntity(event);
+
         notification.setRead(false);
+
         Notification saved = repository.save(notification);
+
         log.info("Persisted notification {} for event {}", saved.getId(), event);
         return mapper.toDTO(saved);
     }
 
     private void bulkUpdateIsRead(List<Long> ids, boolean isRead) {
         List<Notification> notifications = repository.findAllById(ids);
+
         for (Notification notification : notifications) {
             notification.setRead(isRead);
         }
+
         repository.saveAll(notifications);
     }
 }

@@ -26,6 +26,7 @@ public class NotificationController {
             @RequestParam(required = false) Boolean isRead,
             @PageableDefault(size = 20) Pageable pageable) {
         log.debug("Fetching notifications: isRead={} pageable={}", isRead, pageable);
+
         return notificationService.findNotifications(isRead, pageable);
     }
 
@@ -40,18 +41,21 @@ public class NotificationController {
     @PatchMapping("/bulk/read")
     public ResponseEntity<Void> bulkRead(@RequestBody BulkNotificationRequest request) {
         notificationService.bulkRead(request.ids());
+
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/bulk/unread")
     public ResponseEntity<Void> bulkUnread(@RequestBody BulkNotificationRequest request) {
         notificationService.bulkUnread(request.ids());
+
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/bulk/delete")
     public ResponseEntity<Void> bulkDelete(@RequestBody BulkNotificationRequest request) {
         notificationService.bulkDelete(request.ids());
+
         return ResponseEntity.noContent().build();
     }
 }
