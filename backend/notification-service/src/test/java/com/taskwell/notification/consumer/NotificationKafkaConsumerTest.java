@@ -6,7 +6,6 @@ import static org.mockito.Mockito.verify;
 
 import com.taskwell.notification.dto.NotificationEvent;
 import com.taskwell.notification.service.NotificationService;
-import com.taskwell.task.kafka.TaskNotificationEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,28 +25,13 @@ class NotificationKafkaConsumerTest {
     }
 
     @Test
-    void consumeShouldMapTaskEventAndDelegateToNotificationService() {
-        TaskNotificationEvent event =
-                new TaskNotificationEvent(
-                        "task",
-                        10L,
-                        "Task created",
-                        "created",
-                        "/tasks/10"
-                );
+    void consumeShouldPersistNotificationEventDirectly() {
+        NotificationEvent event =
+                new NotificationEvent("task", 10L, "Task created", "created", "/tasks/10");
 
         consumer.consume(event);
 
-        verify(notificationService)
-                .createFromEvent(
-                        new NotificationEvent(
-                                "task",
-                                10L,
-                                "Task created",
-                                "created",
-                                "/tasks/10"
-                        )
-                );
+        verify(notificationService).createFromEvent(event);
     }
 
     @Test

@@ -26,12 +26,12 @@ spring:
               delegate:
                 class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
               trusted:
-                packages: com.taskwell.task.kafka
+                packages: com.taskwell.notification
           json:
             trusted:
-              packages: com.taskwell.task.kafka
+              packages: com.taskwell.notification
             value:
               default:
-                type: com.taskwell.task.kafka.TaskNotificationEvent
+                type: com.taskwell.notification.dto.NotificationEvent
 server:
   port: 8082
