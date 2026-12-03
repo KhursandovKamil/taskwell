@@ -34,11 +34,8 @@ import org.springframework.test.web.servlet.MockMvc;
 class TaskEventAspectTest {
 
     @Autowired private MockMvc mockMvc;
-
     @Autowired private JdbcTemplate jdbcTemplate;
-
     @Autowired private TaskRepository taskRepository;
-
     @Autowired private TaskEventProducer taskEventProducer;
 
     @BeforeEach
@@ -90,7 +87,6 @@ class TaskEventAspectTest {
     @Test
     void updateTaskEmitsTaskUpdatedEvent() throws Exception {
         Long taskId = taskRepository.save(newTask("Existing task", "desc", "TODO")).getId();
-
         String body =
                 """
                 {
@@ -112,7 +108,6 @@ class TaskEventAspectTest {
     @Test
     void updateTaskDoesNotEmitCreateOrDeleteEvent() throws Exception {
         Long taskId = taskRepository.save(newTask("Existing task", "desc", "TODO")).getId();
-
         String body =
                 """
                 {
@@ -169,9 +164,11 @@ class TaskEventAspectTest {
 
     private com.taskwell.task.entity.Task newTask(String name, String description, String status) {
         com.taskwell.task.entity.Task task = new com.taskwell.task.entity.Task();
+
         task.setName(name);
         task.setDescription(description);
         task.setStatus(status);
+
         return taskRepository.save(task);
     }
 

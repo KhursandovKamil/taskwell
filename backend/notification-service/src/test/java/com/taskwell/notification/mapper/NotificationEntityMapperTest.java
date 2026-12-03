@@ -17,6 +17,7 @@ class NotificationEntityMapperTest {
     void toDTOShouldMapAllFields() {
         Notification entity =
                 new Notification("task", 42L, "Task created", "Task 'x' was created", "/tasks/42");
+
         entity.setId(7L);
         entity.setRead(true);
 
@@ -64,7 +65,6 @@ class NotificationEntityMapperTest {
     void toEntityShouldMapEventFields() {
         NotificationEvent event =
                 new NotificationEvent("task", 99L, "Task updated", "updated", "/tasks/99");
-
         Notification entity = mapper.toEntity(event);
 
         assertThat(entity.getEntityType()).isEqualTo("task");
@@ -83,7 +83,6 @@ class NotificationEntityMapperTest {
     @Test
     void toEntityWithNullMessageAndUrl() {
         NotificationEvent event = new NotificationEvent("task", 5L, "T", null, null);
-
         Notification entity = mapper.toEntity(event);
 
         assertThat(entity.getMessage()).isNull();

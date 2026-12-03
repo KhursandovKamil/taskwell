@@ -45,15 +45,10 @@ import org.springframework.transaction.annotation.Transactional;
 class TaskControllerTest {
 
     @Autowired private MockMvc mockMvc;
-
     @Autowired private JdbcTemplate jdbcTemplate;
-
     @Autowired private TaskRepository taskRepository;
-
     @Autowired private ChecklistItemRepository checklistItemRepository;
-
     @Autowired private AuditLogRepository auditLogRepository;
-
     @PersistenceContext private EntityManager entityManager;
 
     /**
@@ -81,6 +76,7 @@ class TaskControllerTest {
         auditLogRepository.deleteAll();
 
         Task task = new Task();
+
         task.setName("Existing task");
         task.setDescription("existing description");
         task.setStatus("TODO");
@@ -99,6 +95,7 @@ class TaskControllerTest {
                 auditLogRepository.findByRequestUrl("/api/tasks").stream()
                         .filter(log -> "GET".equals(log.getMethod()))
                         .toList();
+
         assertThat(getLogs).isNotEmpty();
         assertThat(getLogs.get(0).getStatus()).isEqualTo(200);
         assertThat(getLogs.get(0).getInsertedOn()).isNotNull();
@@ -107,6 +104,7 @@ class TaskControllerTest {
     @Test
     void shouldSortAndFilterTasks() throws Exception {
         Task another = new Task();
+
         another.setName("Other task");
         another.setDescription("d");
         another.setStatus("DONE");
@@ -212,7 +210,6 @@ class TaskControllerTest {
     @Test
     void shouldUpdateTask() throws Exception {
         Task saved = taskRepository.findAll().get(0);
-
         String body =
                 """
                 {
@@ -240,7 +237,6 @@ class TaskControllerTest {
     @Test
     void shouldUpdateTaskChecklistItems() throws Exception {
         Task saved = taskRepository.findAll().get(0);
-
         String body =
                 """
                 {
@@ -343,7 +339,6 @@ class TaskControllerTest {
     @Test
     void shouldRejectUpdateWithBlankName() throws Exception {
         Task saved = taskRepository.findAll().get(0);
-
         String body =
                 """
                 {

@@ -19,9 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 class TaskRepositoryTest {
 
     @Autowired private JdbcTemplate jdbcTemplate;
-
     @Autowired private TaskRepository taskRepository;
-
     @Autowired private ChecklistItemRepository checklistItemRepository;
 
     @BeforeEach
@@ -35,16 +33,19 @@ class TaskRepositoryTest {
     @Test
     void shouldSaveTaskWithChecklistItems() {
         Task task = new Task();
+
         task.setName("Task");
         task.setDescription("description");
         task.setStatus("TODO");
 
         ChecklistItem item1 = new ChecklistItem();
+
         item1.setTitle("first");
         item1.setCompleted(false);
         item1.setTask(task);
 
         ChecklistItem item2 = new ChecklistItem();
+
         item2.setTitle("second");
         item2.setCompleted(true);
         item2.setTask(task);
@@ -52,9 +53,11 @@ class TaskRepositoryTest {
         task.setChecklistItems(List.of(item1, item2));
 
         Task saved = taskRepository.save(task);
+
         assertThat(saved.getId()).isNotNull();
 
         Task found = taskRepository.findById(saved.getId()).orElseThrow();
+
         assertThat(found.getName()).isEqualTo("Task");
         assertThat(found.getChecklistItems()).hasSize(2);
         assertThat(found.getChecklistItems().get(0).getTitle()).isEqualTo("first");
@@ -64,10 +67,12 @@ class TaskRepositoryTest {
     @Test
     void shouldDeleteTaskAndCascadeChecklistItems() {
         Task task = new Task();
+
         task.setName("Task");
         task.setStatus("TODO");
 
         ChecklistItem item = new ChecklistItem();
+
         item.setTitle("item");
         item.setCompleted(false);
         item.setTask(task);

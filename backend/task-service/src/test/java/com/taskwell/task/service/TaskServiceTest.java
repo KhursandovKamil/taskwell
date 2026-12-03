@@ -33,11 +33,8 @@ import org.springframework.data.jpa.domain.Specification;
 class TaskServiceTest {
 
     @Mock private TaskRepository taskRepository;
-
     @Mock private TaskEntityMapper mapper;
-
     @InjectMocks private TaskService taskService;
-
     private Task task;
 
     @BeforeEach
@@ -52,14 +49,18 @@ class TaskServiceTest {
     @Test
     void createTaskShouldPersistTaskWithChecklistItems() {
         TaskCreateDTO createDTO = new TaskCreateDTO("New task", "desc", List.of("a", "b"));
-
         Task taskWithItems = new Task();
+
         taskWithItems.setName("New task");
         taskWithItems.setDescription("desc");
+
         ChecklistItem itemA = new ChecklistItem();
+
         itemA.setTitle("a");
         itemA.setCompleted(false);
+
         ChecklistItem itemB = new ChecklistItem();
+
         itemB.setTitle("b");
         itemB.setCompleted(false);
         taskWithItems.setChecklistItems(List.of(itemA, itemB));
@@ -158,7 +159,6 @@ class TaskServiceTest {
                 .updateEntity(any(TaskUpdateDTO.class), any(Task.class));
 
         TaskUpdateDTO updateDTO = new TaskUpdateDTO("Renamed", "new desc", "DONE", null);
-
         Optional<TaskDTO> result = taskService.update(1L, updateDTO);
 
         assertThat(result).isPresent();
@@ -170,6 +170,7 @@ class TaskServiceTest {
     @Test
     void updateShouldReplaceChecklistItems() {
         ChecklistItem existing = new ChecklistItem();
+
         existing.setId(7L);
         existing.setTitle("old item");
         existing.setCompleted(false);
@@ -258,6 +259,7 @@ class TaskServiceTest {
     @Test
     void findTasksShouldDelegateToRepositoryWithSpecificationAndPageable() {
         Page<Task> emptyPage = new PageImpl<>(List.of(), PageRequest.of(0, 20), 0);
+
         when(taskRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(emptyPage);
 

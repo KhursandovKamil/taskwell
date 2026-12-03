@@ -16,6 +16,7 @@ public final class MigrationUtil {
     public static void apply(JdbcTemplate jdbcTemplate, String file) throws Exception {
         ClassPathResource resource = new ClassPathResource("db/migration/" + file);
         String sql = new String(resource.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+
         jdbcTemplate.execute(sql);
     }
 }

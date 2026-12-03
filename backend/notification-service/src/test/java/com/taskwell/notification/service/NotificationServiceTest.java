@@ -27,11 +27,8 @@ import org.springframework.data.domain.Pageable;
 class NotificationServiceTest {
 
     @Mock private NotificationRepository repository;
-
     @Mock private NotificationEntityMapper mapper;
-
     @InjectMocks private NotificationService notificationService;
-
     private Notification notification;
 
     @BeforeEach
@@ -39,6 +36,7 @@ class NotificationServiceTest {
         notification =
                 new Notification(
                         "task", 101L, "Task created", "Task 'x' was created", "/tasks/101");
+
         notification.setId(1L);
     }
 
@@ -46,6 +44,7 @@ class NotificationServiceTest {
     void findNotificationsWithoutFilterReturnsAllPage() {
         Pageable pageable = PageRequest.of(0, 20);
         Page<Notification> page = new PageImpl<>(List.of(notification), pageable, 1);
+
         when(repository.findAll(pageable)).thenReturn(page);
         when(mapper.toDTO(notification)).thenReturn(expectedDto());
 
@@ -60,7 +59,8 @@ class NotificationServiceTest {
     @Test
     void findNotificationsFilteredByReadReturnsMatchingPage() {
         Pageable pageable = PageRequest.of(0, 20);
-        when(repository.findByIsReadOrderByCreatedOnDesc(true, pageable))
+
+        when(repository.findAllByOrderByIsReadDescUpdatedOnDesc(true, pageable))
                 .thenReturn(List.of(notification));
         when(repository.countByIsRead(true)).thenReturn(1L);
         when(mapper.toDTOs(List.of(notification))).thenReturn(List.of(expectedDto()));
@@ -69,7 +69,7 @@ class NotificationServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.getTotalElements()).isEqualTo(1L);
-        verify(repository).findByIsReadOrderByCreatedOnDesc(true, pageable);
+        verify(repository).findAllByOrderByIsReadDescUpdatedOnDesc(true, pageable);
         verify(repository).countByIsRead(true);
     }
 
@@ -128,6 +128,7 @@ class NotificationServiceTest {
         NotificationEvent event =
                 new NotificationEvent(
                         "task", 201L, "Task created", "Task 'x' was created", "/tasks/201");
+
         when(mapper.toEntity(event)).thenReturn(notification);
         when(repository.save(notification)).thenReturn(notification);
         when(mapper.toDTO(notification)).thenReturn(expectedDto());
@@ -144,6 +145,7 @@ class NotificationServiceTest {
         Notification n = new Notification("task", 3L, "Task deleted", null, null);
         n.setId(3L);
         NotificationEvent event = new NotificationEvent("task", 3L, "Task deleted", null, null);
+
         when(mapper.toEntity(event)).thenReturn(n);
         when(repository.save(n)).thenReturn(n);
         when(mapper.toDTO(n))

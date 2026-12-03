@@ -28,13 +28,26 @@ class NotificationKafkaConsumerTest {
     @Test
     void consumeShouldMapTaskEventAndDelegateToNotificationService() {
         TaskNotificationEvent event =
-                new TaskNotificationEvent("task", 10L, "Task created", "created", "/tasks/10");
+                new TaskNotificationEvent(
+                        "task",
+                        10L,
+                        "Task created",
+                        "created",
+                        "/tasks/10"
+                );
 
         consumer.consume(event);
 
         verify(notificationService)
                 .createFromEvent(
-                        new NotificationEvent("task", 10L, "Task created", "created", "/tasks/10"));
+                        new NotificationEvent(
+                                "task",
+                                10L,
+                                "Task created",
+                                "created",
+                                "/tasks/10"
+                        )
+                );
     }
 
     @Test

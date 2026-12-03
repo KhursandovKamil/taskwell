@@ -28,9 +28,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class NotificationControllerTest {
 
     @Autowired private MockMvc mockMvc;
-
     @Autowired private JdbcTemplate jdbcTemplate;
-
     @Autowired private NotificationRepository notificationRepository;
 
     @BeforeEach
@@ -68,8 +66,8 @@ class NotificationControllerTest {
                                         "Task 'Old task' was deleted",
                                         "/tasks/103"))
                         .getId();
-
         LocalDateTime now = LocalDateTime.now();
+
         jdbcTemplate.update(
                 "UPDATE notifications SET inserted_on = ?, updated_on = ? WHERE id = ?",
                 now.minusMinutes(2),
@@ -162,7 +160,6 @@ class NotificationControllerTest {
                         .limit(2)
                         .map(Notification::getId)
                         .toList();
-
         String body =
                 """
                 {
@@ -190,6 +187,7 @@ class NotificationControllerTest {
                         .limit(2)
                         .map(Notification::getId)
                         .toList();
+
         ids.forEach(
                 id ->
                         notificationRepository
@@ -227,7 +225,6 @@ class NotificationControllerTest {
                         .limit(2)
                         .map(Notification::getId)
                         .toList();
-
         String body =
                 """
                 {

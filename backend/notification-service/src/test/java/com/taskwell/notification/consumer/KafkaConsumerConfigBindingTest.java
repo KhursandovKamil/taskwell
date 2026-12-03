@@ -32,7 +32,6 @@ class KafkaConsumerConfigBindingTest {
     void keyAndValueDeserializerBindToErrorHandlingDeserializer() {
         Map<String, Object> properties = loadMainApplicationYaml();
         Binder binder = new Binder(new MapConfigurationPropertySource(properties));
-
         Class<?> keyDeserializer =
                 binder.bind("spring.kafka.consumer.key-deserializer", Bindable.of(Class.class))
                         .get();
@@ -67,6 +66,7 @@ class KafkaConsumerConfigBindingTest {
         Properties properties = factory.getObject();
         Map<String, Object> map = new HashMap<>();
         properties.forEach((key, value) -> map.put(String.valueOf(key), value));
+
         return map;
     }
 }

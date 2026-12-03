@@ -27,9 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class AuditLoggingAspectTest {
 
     @Autowired private MockMvc mockMvc;
-
     @Autowired private AuditLogRepository auditLogRepository;
-
     @Autowired private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
@@ -40,6 +38,7 @@ class AuditLoggingAspectTest {
         ClassPathResource migration =
                 new ClassPathResource("db/migration/V3__create_audit_log_table.sql");
         String sql = new String(migration.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+
         jdbcTemplate.execute(sql);
         auditLogRepository.deleteAll();
     }
@@ -49,9 +48,11 @@ class AuditLoggingAspectTest {
         mockMvc.perform(get("/tasks/smoke")).andExpect(status().isOk());
 
         List<AuditLog> logs = auditLogRepository.findAll();
+
         assertThat(logs).hasSize(1);
 
         AuditLog log = logs.get(0);
+
         assertThat(log.getMethod()).isEqualTo("GET");
         assertThat(log.getRequestUrl()).isEqualTo("/tasks/smoke");
         assertThat(log.getStatus()).isEqualTo(200);
@@ -63,6 +64,7 @@ class AuditLoggingAspectTest {
         mockMvc.perform(get("/tasks/ping")).andExpect(status().isOk());
 
         List<AuditLog> logs = auditLogRepository.findAll();
+
         assertThat(logs).hasSize(1);
         assertThat(logs.get(0).getRequestUrl()).isEqualTo("/tasks/ping");
     }

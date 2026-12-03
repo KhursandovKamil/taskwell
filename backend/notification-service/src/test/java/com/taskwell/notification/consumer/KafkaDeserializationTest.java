@@ -26,7 +26,6 @@ import tools.jackson.databind.json.JsonMapper;
 class KafkaDeserializationTest {
 
     private static final String TOPIC = "notifications";
-
     private static final Map<String, Object> CONFIGS =
             Map.of(
                     "spring.json.value.default.type",
@@ -36,7 +35,9 @@ class KafkaDeserializationTest {
 
     private ErrorHandlingDeserializer<TaskNotificationEvent> valueDeserializer() {
         JacksonJsonDeserializer<TaskNotificationEvent> delegate = new JacksonJsonDeserializer<>();
+
         delegate.configure(CONFIGS, false);
+
         return new ErrorHandlingDeserializer<>(delegate);
     }
 
@@ -46,7 +47,6 @@ class KafkaDeserializationTest {
                 new TaskNotificationEvent(
                         "task", 42L, "Fix the bug", "Assigned to you", "/tasks/42");
         byte[] json = jsonBytes(expected);
-
         TaskNotificationEvent actual =
                 valueDeserializer().deserialize(TOPIC, new RecordHeaders(), json);
 
@@ -61,7 +61,6 @@ class KafkaDeserializationTest {
     @Test
     void shouldReturnNullInsteadOfThrowingForMalformedRecord() {
         ErrorHandlingDeserializer<TaskNotificationEvent> deserializer = valueDeserializer();
-
         TaskNotificationEvent actual =
                 deserializer.deserialize(TOPIC, new RecordHeaders(), "{ not valid json".getBytes());
 
