@@ -10,25 +10,25 @@ public class TaskEventProducer {
 
     private static final String TOPIC = "notifications";
 
-    private final KafkaTemplate<String, TaskNotificationEvent> kafkaTemplate;
+    private final KafkaTemplate<String, NotificationEvent> kafkaTemplate;
 
-    public TaskEventProducer(KafkaTemplate<String, TaskNotificationEvent> kafkaTemplate) {
+    public TaskEventProducer(KafkaTemplate<String, NotificationEvent> kafkaTemplate) {
         this.kafkaTemplate = kafkaTemplate;
     }
 
-    public void sendTaskCreated(TaskNotificationEvent event) {
+    public void sendTaskCreated(NotificationEvent event) {
         log.info("Publishing task.created to topic {}: {}", TOPIC, event);
 
         kafkaTemplate.send(TOPIC, event);
     }
 
-    public void sendTaskUpdated(TaskNotificationEvent event) {
+    public void sendTaskUpdated(NotificationEvent event) {
         log.info("Publishing task.updated to topic {}: {}", TOPIC, event);
 
         kafkaTemplate.send(TOPIC, event);
     }
 
-    public void sendTaskDeleted(TaskNotificationEvent event) {
+    public void sendTaskDeleted(NotificationEvent event) {
         log.info("Publishing task.deleted to topic {}: {}", TOPIC, event);
 
         kafkaTemplate.send(TOPIC, event);

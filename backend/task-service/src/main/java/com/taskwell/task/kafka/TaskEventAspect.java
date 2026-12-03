@@ -46,8 +46,8 @@ public class TaskEventAspect {
             TaskDTO taskDTO = extractTaskDto(result);
 
             if (taskDTO != null && taskDTO.id() != null) {
-                TaskNotificationEvent event =
-                        new TaskNotificationEvent(
+                NotificationEvent event =
+                        new NotificationEvent(
                                 "task",
                                 taskDTO.id(),
                                 taskDTO.name(),
@@ -69,8 +69,8 @@ public class TaskEventAspect {
             TaskDTO taskDTO = extractTaskDto(result);
 
             if (taskDTO != null && taskDTO.id() != null) {
-                TaskNotificationEvent event =
-                        new TaskNotificationEvent(
+                NotificationEvent event =
+                        new NotificationEvent(
                                 "task",
                                 taskDTO.id(),
                                 taskDTO.name(),
@@ -90,8 +90,8 @@ public class TaskEventAspect {
         Object result = joinPoint.proceed();
 
         if (taskId != null && isSuccess(result)) {
-            TaskNotificationEvent event =
-                    new TaskNotificationEvent("task", taskId, null, null, "/api/tasks/" + taskId);
+            NotificationEvent event =
+                    new NotificationEvent("task", taskId, null, null, "/api/tasks/" + taskId);
             producer.sendTaskDeleted(event);
         }
 

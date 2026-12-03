@@ -64,7 +64,7 @@ class TaskEventAspectTest {
         mockMvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
 
-        verify(taskEventProducer).sendTaskCreated(any());
+        verify(taskEventProducer).sendTaskCreated(any(NotificationEvent.class));
     }
 
     @Test
@@ -80,8 +80,8 @@ class TaskEventAspectTest {
         mockMvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
 
-        verify(taskEventProducer, never()).sendTaskUpdated(any());
-        verify(taskEventProducer, never()).sendTaskDeleted(any());
+        verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationEvent.class));
+        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationEvent.class));
     }
 
     @Test
@@ -102,7 +102,7 @@ class TaskEventAspectTest {
                                 .content(body))
                 .andExpect(status().isOk());
 
-        verify(taskEventProducer).sendTaskUpdated(any());
+        verify(taskEventProducer).sendTaskUpdated(any(NotificationEvent.class));
     }
 
     @Test
@@ -123,8 +123,8 @@ class TaskEventAspectTest {
                                 .content(body))
                 .andExpect(status().isOk());
 
-        verify(taskEventProducer, never()).sendTaskCreated(any());
-        verify(taskEventProducer, never()).sendTaskDeleted(any());
+        verify(taskEventProducer, never()).sendTaskCreated(any(NotificationEvent.class));
+        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationEvent.class));
     }
 
     @Test
@@ -133,7 +133,7 @@ class TaskEventAspectTest {
 
         mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
 
-        verify(taskEventProducer).sendTaskDeleted(any());
+        verify(taskEventProducer).sendTaskDeleted(any(NotificationEvent.class));
     }
 
     @Test
@@ -142,24 +142,24 @@ class TaskEventAspectTest {
 
         mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
 
-        verify(taskEventProducer, never()).sendTaskCreated(any());
-        verify(taskEventProducer, never()).sendTaskUpdated(any());
+        verify(taskEventProducer, never()).sendTaskCreated(any(NotificationEvent.class));
+        verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationEvent.class));
     }
 
     @Test
     void deleteNonExistentTaskDoesNotEmitEvent() throws Exception {
         mockMvc.perform(delete("/api/tasks/{id}", 999L)).andExpect(status().isNotFound());
 
-        verify(taskEventProducer, never()).sendTaskDeleted(any());
+        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationEvent.class));
     }
 
     @Test
     void getTasksDoesNotEmitAnyEvent() throws Exception {
         mockMvc.perform(get("/api/tasks")).andExpect(status().isOk());
 
-        verify(taskEventProducer, never()).sendTaskCreated(any());
-        verify(taskEventProducer, never()).sendTaskUpdated(any());
-        verify(taskEventProducer, never()).sendTaskDeleted(any());
+        verify(taskEventProducer, never()).sendTaskCreated(any(NotificationEvent.class));
+        verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationEvent.class));
+        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationEvent.class));
     }
 
     private com.taskwell.task.entity.Task newTask(String name, String description, String status) {
