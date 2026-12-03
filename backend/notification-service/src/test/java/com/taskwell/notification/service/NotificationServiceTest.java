@@ -5,6 +5,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.taskwell.notification.controller.ReadStatus;
 import com.taskwell.notification.dto.NotificationDTO;
 import com.taskwell.notification.dto.NotificationEvent;
 import com.taskwell.notification.entity.Notification;
@@ -45,7 +46,7 @@ class NotificationServiceTest {
         Pageable pageable = PageRequest.of(0, 20);
         Page<Notification> page = new PageImpl<>(List.of(notification), pageable, 1);
 
-        when(repository.findAll(pageable)).thenReturn(page);
+        when(repository.findAllByOrderByIsReadAscUpdatedOnDesc(pageable)).thenReturn(page);
         when(mapper.toDTO(notification)).thenReturn(expectedDto());
 
         Page<NotificationDTO> result = notificationService.findNotifications(null, pageable);
@@ -53,24 +54,23 @@ class NotificationServiceTest {
         assertThat(result).hasSize(1);
         assertThat(result.getTotalElements()).isEqualTo(1);
         assertThat(result.getContent().get(0).title()).isEqualTo("Task created");
-        verify(repository).findAll(pageable);
+        verify(repository).findAllByOrderByIsReadAscUpdatedOnDesc(pageable);
     }
 
     @Test
     void findNotificationsFilteredByReadReturnsMatchingPage() {
         Pageable pageable = PageRequest.of(0, 20);
+        Page<Notification> page = new PageImpl<>(List.of(notification), pageable, 1);
 
-        when(repository.findAllByOrderByIsReadAscUpdatedOnDesc(true, pageable))
-                .thenReturn(List.of(notification));
-        when(repository.countByIsRead(true)).thenReturn(1L);
-        when(mapper.toDTOs(List.of(notification))).thenReturn(List.of(expectedDto()));
+        when(repository.findByIsReadOrderByUpdatedOnDesc(true, pageable)).thenReturn(page);
+        when(mapper.toDTO(notification)).thenReturn(expectedDto());
 
-        Page<NotificationDTO> result = notificationService.findNotifications(true, pageable);
+        Page<NotificationDTO> result =
+                notificationService.findNotifications(ReadStatus.READ, pageable);
 
         assertThat(result).hasSize(1);
         assertThat(result.getTotalElements()).isEqualTo(1L);
-        verify(repository).findAllByOrderByIsReadAscUpdatedOnDesc(true, pageable);
-        verify(repository).countByIsRead(true);
+        verify(repository).findByIsReadOrderByUpdatedOnDesc(true, pageable);
     }
 
     @Test

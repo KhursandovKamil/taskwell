@@ -1,5 +1,6 @@
 package com.taskwell.notification.service;
 
+import com.taskwell.notification.controller.ReadStatus;
 import com.taskwell.notification.dto.NotificationDTO;
 import com.taskwell.notification.dto.NotificationEvent;
 import com.taskwell.notification.entity.Notification;
@@ -8,7 +9,6 @@ import java.util.List;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,17 +26,14 @@ public class NotificationService {
     }
 
     @Transactional(readOnly = true)
-    public Page<NotificationDTO> findNotifications(Boolean isRead, Pageable pageable) {
-        if (isRead != null) {
-            List<NotificationDTO> content =
-                    mapper.toDTOs(
-                            repository.findAllByOrderByIsReadAscUpdatedOnDesc(isRead, pageable));
-            long total = repository.countByIsRead(isRead);
+    public Page<NotificationDTO> findNotifications(ReadStatus readStatus, Pageable pageable) {
+        Page<Notification> page =
+                readStatus == null
+                        ? repository.findAllByOrderByIsReadAscUpdatedOnDesc(pageable)
+                        : repository.findByIsReadOrderByUpdatedOnDesc(
+                                readStatus == ReadStatus.READ, pageable);
 
-            return new PageImpl<>(content, pageable, total);
-        }
-
-        return repository.findAll(pageable).map(mapper::toDTO);
+        return page.map(mapper::toDTO);
     }
 
     @Transactional

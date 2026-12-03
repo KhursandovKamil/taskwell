@@ -23,11 +23,11 @@ public class NotificationController {
 
     @GetMapping
     public Page<NotificationDTO> findAll(
-            @RequestParam(required = false) Boolean isRead,
+            @RequestParam(required = false) ReadStatus readStatus,
             @PageableDefault(size = 20) Pageable pageable) {
-        log.debug("Fetching notifications: isRead={} pageable={}", isRead, pageable);
+        log.debug("Fetching notifications: readStatus={} pageable={}", readStatus, pageable);
 
-        return notificationService.findNotifications(isRead, pageable);
+        return notificationService.findNotifications(readStatus, pageable);
     }
 
     @PatchMapping("/{id}/read")

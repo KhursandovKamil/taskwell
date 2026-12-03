@@ -18,7 +18,7 @@ export function fetchNotifications(params: NotificationPageParams) {
   searchParams.set('size', String(params.size));
 
   if (params.isRead !== null) {
-    searchParams.set('isRead', String(params.isRead));
+    searchParams.set('readStatus', params.isRead ? 'READ' : 'UNREAD');
   }
 
   return apiClient.get<NotificationsPage>('/api/notifications', {
