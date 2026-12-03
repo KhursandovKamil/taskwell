@@ -1,4 +1,4 @@
-package com.taskwell.websocket.dto;
+package com.taskwell.common.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

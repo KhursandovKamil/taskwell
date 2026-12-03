@@ -1,8 +1,8 @@
 package com.taskwell.notification.service;
 
+import com.taskwell.common.dto.NotificationEvent;
 import com.taskwell.notification.controller.ReadStatus;
 import com.taskwell.notification.dto.NotificationDTO;
-import com.taskwell.notification.dto.NotificationEvent;
 import com.taskwell.notification.entity.Notification;
 import com.taskwell.notification.repository.NotificationRepository;
 import java.util.List;

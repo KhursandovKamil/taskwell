@@ -1,6 +1,6 @@
 package com.taskwell.websocket.listener;
 
-import com.taskwell.websocket.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationEvent;
 import com.taskwell.websocket.handler.NotificationWebSocketHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;

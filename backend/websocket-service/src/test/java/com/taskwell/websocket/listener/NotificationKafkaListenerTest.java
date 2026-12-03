@@ -8,7 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.taskwell.websocket.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationEvent;
 import com.taskwell.websocket.handler.NotificationWebSocketHandler;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;

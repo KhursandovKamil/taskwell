@@ -1,6 +1,6 @@
 package com.taskwell.notification.consumer;
 
-import com.taskwell.notification.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationEvent;
 import com.taskwell.notification.service.NotificationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;

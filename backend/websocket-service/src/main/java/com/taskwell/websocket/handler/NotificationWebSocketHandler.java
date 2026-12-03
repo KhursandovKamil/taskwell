@@ -1,6 +1,6 @@
 package com.taskwell.websocket.handler;
 
-import com.taskwell.websocket.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationEvent;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;

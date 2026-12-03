@@ -3,7 +3,7 @@ package com.taskwell.notification.consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
-import com.taskwell.notification.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationEvent;
 import java.util.Map;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.junit.jupiter.api.Test;

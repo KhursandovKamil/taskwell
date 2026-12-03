@@ -150,5 +150,15 @@
                 <defaultGoal>clean spring-boot:run</defaultGoal>
             </build>
         </profile>
+        <profile>
+            <id>websocket-service</id>
+            <modules>
+                <module>common</module>
+                <module>websocket-service</module>
+            </modules>
+            <build>
+                <defaultGoal>clean spring-boot:run</defaultGoal>
+            </build>
+        </profile>
     </profiles>
 </project>

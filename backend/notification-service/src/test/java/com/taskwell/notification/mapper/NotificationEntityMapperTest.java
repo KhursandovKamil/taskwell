@@ -2,8 +2,8 @@ package com.taskwell.notification.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.taskwell.common.dto.NotificationEvent;
 import com.taskwell.notification.dto.NotificationDTO;
-import com.taskwell.notification.dto.NotificationEvent;
 import com.taskwell.notification.entity.Notification;
 import com.taskwell.notification.service.NotificationEntityMapperImpl;
 import java.util.List;

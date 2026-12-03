@@ -1,5 +1,6 @@
 package com.taskwell.task.kafka;
 
+import com.taskwell.common.dto.NotificationEvent;
 import com.taskwell.common.dto.TaskDTO;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;

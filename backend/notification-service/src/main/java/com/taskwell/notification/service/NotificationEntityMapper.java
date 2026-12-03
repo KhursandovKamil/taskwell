@@ -1,7 +1,7 @@
 package com.taskwell.notification.service;
 
+import com.taskwell.common.dto.NotificationEvent;
 import com.taskwell.notification.dto.NotificationDTO;
-import com.taskwell.notification.dto.NotificationEvent;
 import com.taskwell.notification.entity.Notification;
 import java.util.List;
 import org.mapstruct.Mapper;

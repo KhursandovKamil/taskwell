@@ -19,9 +19,9 @@ spring:
                 class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
           json:
             trusted:
-              packages: com.taskwell.websocket
+              packages: com.taskwell.common
             value:
               default:
-                type: com.taskwell.websocket.dto.NotificationEvent
+                type: com.taskwell.common.dto.NotificationEvent
 server:
   port: 8083
