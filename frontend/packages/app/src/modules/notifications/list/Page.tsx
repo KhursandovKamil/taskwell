@@ -179,7 +179,7 @@ export const NotificationsListPage = () => {
           Notifications
         </Header>
         <span className="text-sm text-[var(--ts-color-text-muted)]">
-          {unreadCount} unread
+          Total count: {pagination.total}
         </span>
       </div>
 
