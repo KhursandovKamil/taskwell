@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { notificationsSlice } from '@modules/notifications/_slices';
 import { markNotificationRead } from '@modules/notifications/_api';
 import type { RootState } from '@store/store';
-import type { NotificationDTO } from '@modules/notifications/_types';
+import type { NotificationEvent } from '@modules/websocket/_types';
 import { NotificationCard } from '../NotificationCard';
 import { MAX_TOASTS, TOAST_EXIT_MS } from '@modules/notifications/_consts';
 

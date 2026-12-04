@@ -12,7 +12,7 @@ import { apiClient } from '@api/client';
 import { NotificationsListPage } from './Page';
 import { notificationsSlice } from '@modules/notifications/_slices';
 import type { RootState } from '@store/store';
-import type { NotificationDTO } from '@modules/notifications/_types';
+import type { NotificationEvent } from '@modules/websocket/_types';
 import { notificationsSaga } from '@modules/notifications/_sagas/notificationsSaga';
 
 jest.mock('@api/client', () => ({
@@ -21,7 +21,7 @@ jest.mock('@api/client', () => ({
 
 jest.mock('@modules/notifications/_ui/NotificationCard', () => ({
   NotificationCard: jest.fn(
-    ({ notification }: { notification: NotificationDTO }) => (
+    ({ notification }: { notification: NotificationEvent }) => (
       <div
         data-testid="mock-notification-card"
         data-id={String(notification.id)}
@@ -65,7 +65,9 @@ function lastParams(): URLSearchParams {
   return config.params as URLSearchParams;
 }
 
-const dto = (overrides: Partial<NotificationDTO> = {}): NotificationDTO => ({
+const dto = (
+  overrides: Partial<NotificationEvent> = {},
+): NotificationEvent => ({
   id: 1,
   entityType: 'task',
   entityId: 42,
@@ -79,7 +81,7 @@ const dto = (overrides: Partial<NotificationDTO> = {}): NotificationDTO => ({
 });
 
 const defaultState = {
-  items: [] as NotificationDTO[],
+  items: [] as NotificationEvent[],
   pagination: { page: 1, size: 20, total: 0 },
   filters: { isRead: null, page: 1, size: 20 },
   loading: false,

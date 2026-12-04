@@ -3,7 +3,7 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { notificationsSlice } from '@modules/notifications/_slices';
 import { notify } from '@modules/websocket/_utils';
-import { NotificationsWebSocketListener } from './NotificationsWebSocketListener';
+import { WebSocketListener } from './WebSocketListener';
 
 const createStore = () =>
   configureStore({
@@ -12,7 +12,7 @@ const createStore = () =>
     },
   });
 
-describe('NotificationsWebSocketListener', () => {
+describe('WebSocketListener', () => {
   it('dispatches addNotification for notification-like messages', () => {
     const store = createStore();
     const notification = {
@@ -29,7 +29,7 @@ describe('NotificationsWebSocketListener', () => {
 
     render(
       <Provider store={store}>
-        <NotificationsWebSocketListener />
+        <WebSocketListener />
       </Provider>,
     );
 
@@ -45,7 +45,7 @@ describe('NotificationsWebSocketListener', () => {
 
     render(
       <Provider store={store}>
-        <NotificationsWebSocketListener />
+        <WebSocketListener />
       </Provider>,
     );
 

@@ -9,7 +9,7 @@ import {
 } from '@testing-library/react';
 import { NotificationCard } from './NotificationCard';
 import { useTheme } from '@modules/themes/_hooks/useTheme';
-import type { NotificationDTO } from '@modules/notifications/_types';
+import type { NotificationEvent } from '@modules/websocket/_types';
 
 jest.mock('@taskwell/ui', () => ({
   Icon: jest.fn(({ name, title }: any) => (
@@ -27,7 +27,9 @@ jest.mock('@modules/themes/_hooks/useTheme', () => ({
 
 const useThemeMock = useTheme as jest.Mock;
 
-const dto = (overrides: Partial<NotificationDTO> = {}): NotificationDTO => ({
+const dto = (
+  overrides: Partial<NotificationEvent> = {},
+): NotificationEvent => ({
   id: 1,
   entityType: 'task',
   entityId: 42,

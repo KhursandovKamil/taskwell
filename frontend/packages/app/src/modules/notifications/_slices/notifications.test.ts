@@ -1,7 +1,9 @@
-import type { NotificationDTO } from '@modules/notifications/_types';
+import type { NotificationEvent } from '@modules/websocket/_types';
 import { notificationsSlice } from '@modules/notifications/_slices';
 
-const dto = (overrides: Partial<NotificationDTO> = {}): NotificationDTO => ({
+const dto = (
+  overrides: Partial<NotificationEvent> = {},
+): NotificationEvent => ({
   id: 1,
   entityType: 'task',
   entityId: 42,

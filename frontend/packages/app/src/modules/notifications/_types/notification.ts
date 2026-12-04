@@ -1,21 +1,11 @@
-export interface NotificationDTO {
-  id: number;
-  entityType: string;
-  entityId: number;
-  isRead: boolean;
-  insertedOn: string;
-  updatedOn: string;
-  title: string;
-  message?: string;
-  url?: string;
-}
+import type { NotificationEvent } from '@modules/websocket/_types';
 
 export interface BulkNotificationRequest {
   ids: number[];
 }
 
 export interface NotificationsPage {
-  content: NotificationDTO[];
+  content: NotificationEvent[];
   totalElements: number;
 }
 

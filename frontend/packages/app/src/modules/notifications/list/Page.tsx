@@ -10,7 +10,7 @@ import {
 } from '@modules/notifications/_api';
 import { NotificationCard } from '@modules/notifications/_ui/NotificationCard';
 import type { RootState } from '@store/store';
-import type { NotificationDTO } from '@modules/notifications/_types';
+import type { NotificationEvent } from '@modules/websocket/_types';
 import { PAGE_SIZE_OPTIONS } from '@consts/pagination';
 
 type FilterValue = boolean | null;
@@ -82,7 +82,7 @@ export const NotificationsListPage = () => {
     }
   }, [items, selectedIds.size]);
 
-  const handleToggleRead = async (notification: NotificationDTO) => {
+  const handleToggleRead = async (notification: NotificationEvent) => {
     const next = !notification.isRead;
     if (next) {
       dispatch(notificationsSlice.actions.markAsRead(notification.id));

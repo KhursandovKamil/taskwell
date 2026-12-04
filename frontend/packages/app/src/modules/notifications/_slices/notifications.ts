@@ -1,9 +1,7 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
-import type {
-  NotificationDTO,
-  NotificationFilters,
-} from '@modules/notifications/_types';
+import type { NotificationFilters } from '@modules/notifications/_types';
+import type { NotificationEvent } from '@modules/websocket/_types';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 
 export interface NotificationsPagination {
@@ -13,7 +11,7 @@ export interface NotificationsPagination {
 }
 
 export interface NotificationsState {
-  items: NotificationDTO[];
+  items: NotificationEvent[];
   pagination: NotificationsPagination;
   filters: NotificationFilters;
   loading: boolean;
@@ -45,7 +43,7 @@ export const notificationsSlice = createSlice({
 
     fetchNotificationsSuccess: (
       state,
-      action: PayloadAction<{ items: NotificationDTO[]; total: number }>,
+      action: PayloadAction<{ items: NotificationEvent[]; total: number }>,
     ) => {
       state.loading = false;
       state.error = null;
@@ -132,7 +130,7 @@ export const notificationsSlice = createSlice({
       state.unreadCount = Math.max(0, state.unreadCount - unreadRemoved);
     },
 
-    addNotification: (state, action: PayloadAction<NotificationDTO>) => {
+    addNotification: (state, action: PayloadAction<NotificationEvent>) => {
       if (state.items.some((item) => item.id === action.payload.id)) {
         return;
       }

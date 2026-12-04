@@ -10,7 +10,7 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { BellButton } from './BellButton';
 import { notificationsSlice } from '@modules/notifications/_slices';
-import type { NotificationDTO } from '@modules/notifications/_types';
+import type { NotificationEvent } from '@modules/websocket/_types';
 import { useNavigate } from 'react-router-dom';
 
 jest.mock('@taskwell/ui', () => ({
@@ -47,7 +47,9 @@ const makeStore = (unreadCount = 0) =>
     },
   });
 
-const dto = (overrides: Partial<NotificationDTO> = {}): NotificationDTO => ({
+const dto = (
+  overrides: Partial<NotificationEvent> = {},
+): NotificationEvent => ({
   id: 1,
   entityType: 'task',
   entityId: 42,

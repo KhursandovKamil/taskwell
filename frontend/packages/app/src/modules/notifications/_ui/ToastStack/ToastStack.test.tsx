@@ -14,7 +14,7 @@ import { runSaga } from 'redux-saga';
 import { apiClient } from '@api/client';
 import { notificationsSlice } from '@modules/notifications/_slices';
 import { ToastStack } from './ToastStack';
-import type { NotificationDTO } from '@modules/notifications/_types';
+import type { NotificationEvent } from '@modules/websocket/_types';
 import type { RootState } from '@store/store';
 
 jest.mock('@taskwell/ui', () => ({
@@ -41,7 +41,9 @@ jest.mock('@api/client', () => ({
 
 const patchMock = apiClient.patch as jest.Mock;
 
-const dto = (overrides: Partial<NotificationDTO> = {}): NotificationDTO => ({
+const dto = (
+  overrides: Partial<NotificationEvent> = {},
+): NotificationEvent => ({
   id: 1,
   entityType: 'task',
   entityId: 42,
@@ -54,7 +56,7 @@ const dto = (overrides: Partial<NotificationDTO> = {}): NotificationDTO => ({
   ...overrides,
 });
 
-const makeStore = (items: NotificationDTO[]) =>
+const makeStore = (items: NotificationEvent[]) =>
   configureStore({
     reducer: { '@notifications/notifications': notificationsSlice.reducer },
     preloadedState: {

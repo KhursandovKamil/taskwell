@@ -1,7 +1,7 @@
-import type { NotificationDTO } from './notification';
+import type { NotificationEvent } from '@modules/websocket/_types';
 
 export interface NotificationCardProps {
-  notification: NotificationDTO;
+  notification: NotificationEvent;
   isSuspended?: boolean;
   exiting?: boolean;
   onClose?: (id: number) => void;

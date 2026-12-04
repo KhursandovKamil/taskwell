@@ -1,9 +1,9 @@
 import { apiClient } from '@api/client';
 import type {
   BulkNotificationRequest,
-  NotificationDTO,
   NotificationsPage,
 } from '@modules/notifications/_types';
+import type { NotificationEvent } from '@modules/websocket/_types';
 
 export interface NotificationPageParams {
   isRead: boolean | null;
@@ -27,7 +27,7 @@ export function fetchNotifications(params: NotificationPageParams) {
 }
 
 export function markNotificationRead(id: number) {
-  return apiClient.patch<NotificationDTO>(`/api/notifications/${id}/read`);
+  return apiClient.patch<NotificationEvent>(`/api/notifications/${id}/read`);
 }
 
 export function markNotificationsRead(ids: number[]) {
