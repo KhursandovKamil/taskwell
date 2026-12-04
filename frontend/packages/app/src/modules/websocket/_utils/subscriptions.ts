@@ -26,6 +26,7 @@ export function subscribe(
 
   return () => {
     handlers.delete(handler);
+
     if (handlers.size === 0) {
       namedSubscribers.delete(eventName);
     }
@@ -40,7 +41,9 @@ export function notify(eventName: string | undefined, data: unknown): void {
       for (const handler of handlers) {
         try {
           handler(data);
-        } catch {}
+        } catch (e) {
+          console.error('subscriptions: notify 1 > error', e);
+        }
       }
     }
   }
@@ -48,6 +51,8 @@ export function notify(eventName: string | undefined, data: unknown): void {
   for (const handler of globalSubscribers) {
     try {
       handler(data);
-    } catch {}
+    } catch (e) {
+      console.error('subscriptions: notify 2 > error', e);
+    }
   }
 }

@@ -5,16 +5,14 @@ import {
   fireEvent,
   render,
   screen,
-  waitFor,
   within,
 } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
-import { runSaga } from 'redux-saga';
 import { apiClient } from '@api/client';
 import { notificationsSlice } from '@modules/notifications/_slices';
 import { ToastStack } from './ToastStack';
-import type { NotificationEvent } from '@modules/websocket/_types';
+import type { NotificationEvent } from '@modules/notifications/_types';
 import type { RootState } from '@store/store';
 
 jest.mock('@taskwell/ui', () => ({
@@ -44,15 +42,11 @@ const patchMock = apiClient.patch as jest.Mock;
 const dto = (
   overrides: Partial<NotificationEvent> = {},
 ): NotificationEvent => ({
-  id: 1,
+  id: 42,
   entityType: 'task',
   entityId: 42,
   isRead: false,
-  insertedOn: '2026-12-01T08:00:00Z',
-  updatedOn: '2026-12-01T08:00:00Z',
-  title: 'Task name',
-  message: 'Task description',
-  url: '/api/tasks/42',
+  eventName: 'created',
   ...overrides,
 });
 
@@ -96,8 +90,8 @@ afterEach(() => {
 describe('ToastStack', () => {
   it('renders one card per notification with title and entity id', () => {
     const store = makeStore([
-      dto({ id: 1, title: 'Task one created' }),
-      dto({ id: 2, title: 'Task two updated' }),
+      dto({ id: 1, entityId: 1, eventName: 'created' }),
+      dto({ id: 2, entityId: 2, eventName: 'updated' }),
     ]);
     renderStack(store);
 
@@ -114,8 +108,8 @@ describe('ToastStack', () => {
 
   it('keeps the newest notification on top of the stack', () => {
     const store = makeStore([
-      dto({ id: 2, title: 'Newer' }),
-      dto({ id: 1, title: 'Older' }),
+      dto({ id: 2, entityId: 2 }),
+      dto({ id: 1, entityId: 1 }),
     ]);
     renderStack(store);
 
@@ -123,14 +117,17 @@ describe('ToastStack', () => {
     const cards = Array.from(stack.children).map((child) =>
       child.getAttribute('data-testid'),
     );
+
     expect(cards).toEqual(['notification-card-1', 'notification-card-2']);
-    expect(stack.lastElementChild).toHaveTextContent('Newer');
+    expect(stack.lastElementChild).toHaveTextContent(
+      'Task #1 created successfully.',
+    );
   });
 
   it('caps the rendered stack at 5 toasts, dropping the oldest', () => {
     const store = makeStore(
       Array.from({ length: 6 }, (_, index) =>
-        dto({ id: index + 1, title: `Task ${index + 1}` }),
+        dto({ id: index + 1, entityId: index + 1 }),
       ),
     );
     renderStack(store);
@@ -139,21 +136,21 @@ describe('ToastStack', () => {
     expect(screen.getByTestId('notification-card-1')).toBeInTheDocument();
     expect(screen.queryByTestId('notification-card-6')).toBeNull();
     const stack = screen.getByTestId('toast-stack');
-    expect(stack.lastElementChild).toHaveTextContent('Task 1');
+    expect(stack.lastElementChild).toHaveTextContent(
+      'Task #1 created successfully.',
+    );
   });
 
   it('inserts a newly added notification on top of the stack', () => {
     const store = makeStore([
-      dto({ id: 1, title: 'First' }),
-      dto({ id: 2, title: 'Second' }),
+      dto({ id: 1, entityId: 1 }),
+      dto({ id: 2, entityId: 2 }),
     ]);
     renderStack(store);
 
     act(() => {
       store.dispatch(
-        notificationsSlice.actions.addNotification(
-          dto({ id: 3, title: 'Third' }),
-        ),
+        notificationsSlice.actions.addNotification(dto({ id: 3, entityId: 3 })),
       );
     });
 
@@ -175,7 +172,7 @@ describe('ToastStack', () => {
     });
 
     it('auto-closes a card after 2 seconds and marks it as read', () => {
-      const store = makeStore([dto({ id: 1, isRead: false })]);
+      const store = makeStore([dto({ id: 1, entityId: 1, isRead: false })]);
       renderStack(store);
 
       expect(screen.getByTestId('notification-card-1')).toBeInTheDocument();
@@ -189,7 +186,7 @@ describe('ToastStack', () => {
       expect(screen.queryByTestId('notification-card-1')).toBeNull();
 
       const state = getState(store);
-      const item = state.items.find((item) => item.id === 1);
+      const item = state.items.find((item) => item.entityId === 1);
       expect(item?.isRead).toBe(true);
       expect(state.unreadCount).toBe(0);
       expect(patchMock).toHaveBeenCalledTimes(1);
@@ -197,7 +194,7 @@ describe('ToastStack', () => {
     });
 
     it('marks the card as read and removes it on X click', () => {
-      const store = makeStore([dto({ id: 1, isRead: false })]);
+      const store = makeStore([dto({ id: 1, entityId: 1, isRead: false })]);
       renderStack(store);
 
       const card = screen.getByTestId('notification-card-1');
@@ -210,29 +207,31 @@ describe('ToastStack', () => {
       expect(screen.queryByTestId('notification-card-1')).toBeNull();
 
       const state = getState(store);
-      expect(state.items.find((item) => item.id === 1)?.isRead).toBe(true);
+      expect(state.items.find((item) => item.entityId === 1)?.isRead).toBe(
+        true,
+      );
       expect(patchMock).toHaveBeenCalledTimes(1);
       expect(patchMock).toHaveBeenCalledWith('/api/notifications/1/read');
     });
 
     it('dismisses the card even when the read API call fails', () => {
       patchMock.mockRejectedValue(new Error('gateway down'));
-      const store = makeStore([dto({ id: 1 })]);
+      const store = makeStore([dto({ id: 1, entityId: 1 })]);
       renderStack(store);
 
       act(() => jest.advanceTimersByTime(2000));
       act(() => jest.advanceTimersByTime(300));
       expect(screen.queryByTestId('notification-card-1')).toBeNull();
 
-      expect(getState(store).items.find((item) => item.id === 1)?.isRead).toBe(
-        true,
-      );
+      expect(
+        getState(store).items.find((item) => item.entityId === 1)?.isRead,
+      ).toBe(true);
     });
 
     it('suspends all auto-close timers while the stack is hovered', () => {
       const store = makeStore([
-        dto({ id: 1, title: 'First' }),
-        dto({ id: 2, title: 'Second' }),
+        dto({ id: 1, entityId: 1 }),
+        dto({ id: 2, entityId: 2 }),
       ]);
       renderStack(store);
 
@@ -249,7 +248,7 @@ describe('ToastStack', () => {
     });
 
     it('resumes each timer with its remaining time after mouse leave', () => {
-      const store = makeStore([dto({ id: 1 })]);
+      const store = makeStore([dto({ id: 1, entityId: 1 })]);
       renderStack(store);
 
       act(() => jest.advanceTimersByTime(500));
@@ -270,8 +269,8 @@ describe('ToastStack', () => {
 
     it('dismissing one toast does not restart the other cards timers', () => {
       const store = makeStore([
-        dto({ id: 1, title: 'First' }),
-        dto({ id: 2, title: 'Second' }),
+        dto({ id: 1, entityId: 1 }),
+        dto({ id: 2, entityId: 2 }),
       ]);
       renderStack(store);
 

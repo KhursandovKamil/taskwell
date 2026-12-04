@@ -1,6 +1,6 @@
 # Notification Service
 
-Owns `notifications_db`, exposes a REST API, and consumes `NotificationEvent` messages from the Kafka topic `notifications` (published by task-service on `task.created` / `task.updated` / `task.deleted`).
+Owns `notifications_db`, exposes a REST API, and consumes `NotificationCreateDTO` messages from the Kafka topic `new_notifications` (published by task-service on `task.created` / `task.updated` / `task.deleted`).
 
 ## Build & run
 
@@ -63,7 +63,7 @@ curl -X PATCH http://localhost:8082/notifications/bulk/delete  -H 'Content-Type:
 ## Kafka contract
 
 - Topic: `notifications`
-- Message type: `com.taskwell.notification.dto.NotificationEvent` (`entityType`, `entityId`, `title`, `message`, `url`)
+- Message type: `com.taskwell.common.dto.NotificationCreateDTO` (`entityType`, `entityId`, `eventName`)
 - On consume, a `Notification` row is created with `isRead = false`.
 
 ## Docker

@@ -1,10 +1,10 @@
 import { waitFor } from '@testing-library/react';
 import { runSaga } from 'redux-saga';
-import { call, delay, put, take } from 'redux-saga/effects';
+import { delay } from 'redux-saga/effects';
 import { watchWebSocket } from './websocketSaga';
 import { notificationsSlice } from '@modules/notifications/_slices';
 import { websocketSlice } from '@modules/websocket/_slices';
-import { subscribe } from '../_utils/websocketSubscriptions';
+import { subscribe } from '../_utils/subscriptions';
 
 jest.mock('redux-saga/effects', () => {
   const actual = jest.requireActual('redux-saga/effects');
@@ -50,13 +50,17 @@ const unsubscriptions: (() => void)[] = [];
 beforeEach(() => {
   socket = null;
   dispatched.length = 0;
+
   mockedDelay.mockClear();
+
   delete (globalThis as any).__WS_BASE_URL;
+
   Object.defineProperty(window, 'location', {
     writable: true,
     configurable: true,
     value: { protocol: 'http:', host: 'localhost:8080' },
   });
+
   (globalThis as any).WebSocket = function (url: string) {
     socket = new MockWebSocket(url);
     return socket;
@@ -69,6 +73,7 @@ afterEach(() => {
   socket = null;
   unsubscriptions.forEach((unsubscribe) => unsubscribe());
   unsubscriptions.length = 0;
+
   mockedDelay.mockClear();
   (globalThis as any).WebSocket = originalWebSocket;
 });
@@ -78,25 +83,24 @@ const dispatch = (action: any) => {
   dispatched.push(action);
 };
 
-const notification = {
-  id: 1,
+const websocketMessage = {
+  id: 42,
   entityType: 'task',
   entityId: 42,
+  eventName: 'created',
   isRead: false,
-  insertedOn: '2026-12-01T08:00:00Z',
-  updatedOn: '2026-12-01T08:00:00Z',
-  title: 'Task name',
-  message: 'Task description',
-  url: '/api/tasks/42',
 };
 
 describe('websocket saga', () => {
   it('connects to WS_BASE_URL plus the notifications WS path', async () => {
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
+
     await Promise.resolve();
+
     expect(socket).not.toBeNull();
     expect(socket!.url).toBe('ws://localhost:8080/api/notifications/ws');
     socket!.closeSocket();
+
     await Promise.resolve();
   });
 
@@ -105,30 +109,32 @@ describe('websocket saga', () => {
     const unsubscribe = subscribe(undefined, (data) => {
       received.push(data);
     });
+
     unsubscriptions.push(unsubscribe);
 
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
     await Promise.resolve();
 
-    socket!.receive(JSON.stringify(notification));
-    await waitFor(() => expect(received).toEqual([notification]));
+    socket!.receive(JSON.stringify(websocketMessage));
+
+    await waitFor(() => expect(received).toEqual([websocketMessage]));
 
     expect(dispatched).not.toContainEqual(
-      notificationsSlice.actions.addNotification(notification),
+      notificationsSlice.actions.addNotification(websocketMessage),
     );
 
     socket!.closeSocket();
     await Promise.resolve();
   });
 
-  it('dispatches wsError when the socket errors', async () => {
+  it('dispatches error when the socket errors', async () => {
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
     await Promise.resolve();
 
     socket!.fail();
     await waitFor(() =>
       expect(dispatched).toContainEqual(
-        websocketSlice.actions.wsError('WebSocket connection error.'),
+        websocketSlice.actions.failure('WebSocket connection error.'),
       ),
     );
 
@@ -136,14 +142,14 @@ describe('websocket saga', () => {
     await Promise.resolve();
   });
 
-  it('dispatches wsError when a message is not valid JSON', async () => {
+  it('dispatches error when a message is not valid JSON', async () => {
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
     await Promise.resolve();
 
     socket!.receive('not-json');
     await waitFor(() =>
       expect(dispatched).toContainEqual(
-        websocketSlice.actions.wsError('WebSocket connection error.'),
+        websocketSlice.actions.failure('WebSocket connection error.'),
       ),
     );
 
@@ -153,6 +159,7 @@ describe('websocket saga', () => {
 
   it('does not crash when WebSocket is unavailable', async () => {
     delete (globalThis as any).WebSocket;
+
     try {
       await runSaga(
         { dispatch, getState: () => ({}) },
@@ -164,6 +171,7 @@ describe('websocket saga', () => {
         return socket;
       } as any;
     }
+
     expect(dispatched).toEqual([]);
   });
 
@@ -171,17 +179,23 @@ describe('websocket saga', () => {
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
     await Promise.resolve();
     const firstSocket = socket;
+
     expect(firstSocket).not.toBeNull();
 
     firstSocket!.closeSocket();
+
     await waitFor(() => expect(socket).not.toBe(firstSocket));
+
     expect(socket).not.toBeNull();
     expect(socket!.url).toBe('ws://localhost:8080/api/notifications/ws');
     expect(mockedDelay).toHaveBeenCalledWith(1000);
 
     const secondSocket = socket;
+
     secondSocket!.closeSocket();
+
     await waitFor(() => expect(socket).not.toBe(secondSocket));
+
     expect(mockedDelay).toHaveBeenLastCalledWith(2000);
   });
 
@@ -192,9 +206,10 @@ describe('websocket saga', () => {
     } as any;
 
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
+
     await waitFor(() =>
       expect(dispatched).toContainEqual(
-        websocketSlice.actions.wsError('WebSocket connection error.'),
+        websocketSlice.actions.failure('WebSocket connection error.'),
       ),
     );
 
@@ -205,41 +220,51 @@ describe('websocket saga', () => {
 
   it('reconnects with a new socket when the socket errors', async () => {
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
+
     await Promise.resolve();
+
     const firstSocket = socket;
+
     expect(firstSocket).not.toBeNull();
 
     firstSocket!.fail();
+
     await waitFor(() => expect(socket).not.toBe(firstSocket));
+
     expect(socket).not.toBeNull();
     expect(socket!.url).toBe('ws://localhost:8080/api/notifications/ws');
     expect(mockedDelay).toHaveBeenCalledWith(1000);
 
     socket!.closeSocket();
+
     await Promise.resolve();
   });
 
   it('stops reconnecting after 10 consecutive failures', async () => {
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
+
     await Promise.resolve();
 
     for (let i = 1; i <= 9; i++) {
       const previous = socket;
       socket!.fail();
+
       await waitFor(() => expect(socket).not.toBe(previous));
     }
 
     const lastSocket = socket;
     socket!.fail();
+
     await waitFor(() =>
       expect(dispatched).toContainEqual(
-        websocketSlice.actions.wsError(
+        websocketSlice.actions.failure(
           'WebSocket connection failed: stopping reconnection.',
         ),
       ),
     );
 
     expect(socket).toBe(lastSocket);
+
     task.cancel();
     task = null;
   });
@@ -252,10 +277,13 @@ describe('websocket saga', () => {
     });
 
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
+
     await Promise.resolve();
+
     expect(socket).not.toBeNull();
     expect(socket!.url).toBe('wss://example.com/api/notifications/ws');
     socket!.closeSocket();
+
     await Promise.resolve();
   });
 
@@ -263,14 +291,17 @@ describe('websocket saga', () => {
     (globalThis as any).__WS_BASE_URL = 'ws://custom-host:9090';
 
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
+
     await Promise.resolve();
+
     expect(socket).not.toBeNull();
     expect(socket!.url).toBe('ws://custom-host:9090/api/notifications/ws');
     socket!.closeSocket();
+
     await Promise.resolve();
   });
 
-  it('surfaces close code and reason in the final wsError after max attempts', async () => {
+  it('surfaces close code and reason in the final error after max attempts', async () => {
     task = runSaga({ dispatch, getState: () => ({}) }, watchWebSocket);
     await Promise.resolve();
 
@@ -283,9 +314,10 @@ describe('websocket saga', () => {
     }
 
     const lastSocket = socket;
+
     await waitFor(() =>
       expect(dispatched).toContainEqual(
-        websocketSlice.actions.wsError(
+        websocketSlice.actions.failure(
           'WebSocket connection failed (code 1006): abnormal closure Stopping reconnection.',
         ),
       ),
@@ -302,6 +334,7 @@ describe('websocket saga', () => {
         payload: expect.stringContaining('abnormal closure'),
       }),
     );
+
     task.cancel();
     task = null;
   });

@@ -9,7 +9,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.taskwell.common.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationDTO;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -37,8 +37,7 @@ class NotificationWebSocketHandlerTest {
         handler.afterConnectionEstablished(session);
         handler.afterConnectionClosed(session, CloseStatus.NORMAL);
 
-        handler.broadcast(
-                new NotificationEvent("task", 1L, "Task updated", "Status changed", "/tasks/1"));
+        handler.broadcast(new NotificationDTO(1L, "task", 1L, "updated", false, null, null));
 
         verify(session, never()).sendMessage(any());
     }
@@ -51,8 +50,7 @@ class NotificationWebSocketHandlerTest {
         handler.afterConnectionEstablished(session1);
         handler.afterConnectionEstablished(session2);
 
-        NotificationEvent event =
-                new NotificationEvent("task", 7L, "Task deleted", "Removed", "/tasks/7");
+        NotificationDTO event = new NotificationDTO(7L, "task", 7L, "deleted", false, null, null);
         String expectedPayload = jsonOf(event);
 
         handler.broadcast(event);
@@ -74,28 +72,29 @@ class NotificationWebSocketHandlerTest {
         NotificationWebSocketHandler handler = new NotificationWebSocketHandler(new ObjectMapper());
         WebSocketSession first = openSession();
         handler.afterConnectionEstablished(first);
-        handler.broadcast(new NotificationEvent("task", 1L, "First", "message", "/u"));
+        handler.broadcast(new NotificationDTO(1L, "task", 1L, "created", false, null, null));
 
         WebSocketSession second = openSession();
+
         handler.afterConnectionEstablished(second);
-        handler.broadcast(new NotificationEvent("task", 2L, "Second", "message", "/u"));
+        handler.broadcast(new NotificationDTO(2L, "task", 2L, "created", false, null, null));
 
         verify(first, times(2)).sendMessage(any(TextMessage.class));
         verify(second, times(1)).sendMessage(any(TextMessage.class));
 
         ArgumentCaptor<TextMessage> secondCaptor = forClass(TextMessage.class);
+
         verify(second, times(1)).sendMessage(secondCaptor.capture());
         assertThat(secondCaptor.getAllValues())
                 .extracting(TextMessage::getPayload)
-                .noneMatch(payload -> payload.contains("First"));
+                .noneMatch(payload -> payload.contains("created"));
     }
 
     @Test
     void broadcastWithNoConnectedSessionsDoesNothing() throws Exception {
         NotificationWebSocketHandler handler = new NotificationWebSocketHandler(new ObjectMapper());
 
-        handler.broadcast(
-                new NotificationEvent("task", 1L, "Task created", "New task", "/tasks/1"));
+        handler.broadcast(new NotificationDTO(1L, "task", 1L, "created", false, null, null));
     }
 
     private static WebSocketSession openSession() {
@@ -104,7 +103,7 @@ class NotificationWebSocketHandlerTest {
         return session;
     }
 
-    private static String jsonOf(NotificationEvent event) {
+    private static String jsonOf(NotificationDTO event) {
         try {
             return new ObjectMapper().writeValueAsString(event);
         } catch (Exception e) {

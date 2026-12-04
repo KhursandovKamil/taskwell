@@ -1,7 +1,15 @@
-import type { NotificationEvent } from '@modules/websocket/_types';
-
 export interface BulkNotificationRequest {
   ids: number[];
+}
+
+export interface NotificationEvent {
+  id: number;
+  insertedOn: string;
+  updatedOn: string;
+  entityType: string;
+  entityId: number;
+  eventName: string;
+  isRead: boolean;
 }
 
 export interface NotificationsPage {

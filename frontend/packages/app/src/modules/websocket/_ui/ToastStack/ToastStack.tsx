@@ -1,46 +1,49 @@
 import { useCallback, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { notificationsSlice } from '@modules/notifications/_slices';
-import { markNotificationRead } from '@modules/notifications/_api';
-import type { RootState } from '@store/store';
-import type { NotificationEvent } from '@modules/websocket/_types';
-import { NotificationCard } from '../NotificationCard';
-import { MAX_TOASTS, TOAST_EXIT_MS } from '@modules/notifications/_consts';
+import { WebsocketMessageCard } from '@modules/websocket/_ui';
+import { MAX_TOASTS, TOAST_EXIT_MS } from '@modules/websocket/_consts';
+import { websocketSlice } from '@modules/websocket/_slices';
 
 export const ToastStack = () => {
   const dispatch = useDispatch();
-  const items = useSelector(
-    (state: RootState) => state['@notifications/notifications'].items,
-  );
+  const items = useSelector(websocketSlice.selectors.messages);
   const [dismissedIds, setDismissedIds] = useState<Set<number>>(new Set());
   const [exitingIds, setExitingIds] = useState<Set<number>>(new Set());
   const [isHovered, setIsHovered] = useState(false);
+
+  console.log('ToastStack items', items);
 
   const visible = items
     .filter((item) => !dismissedIds.has(item.id))
     .slice(0, MAX_TOASTS);
 
   const onCloseRef = useRef<(id: number) => void>(() => undefined);
+
   onCloseRef.current = (id: number) => {
     if (dismissedIds.has(id) || exitingIds.has(id)) {
       return;
     }
 
-    dispatch(notificationsSlice.actions.markAsRead(id));
-    void markNotificationRead(id).catch(() => {});
     setExitingIds((prev) => new Set([...prev, id]));
 
     setTimeout(() => {
       setDismissedIds((prev) => {
         const next = new Set(prev);
+
         next.add(id);
+
         return next;
       });
     }, TOAST_EXIT_MS);
   };
 
-  const handleClose = useCallback((id: number) => {
+  const handleClose = useCallback((id: number, isManualClose: boolean) => {
     onCloseRef.current(id);
+
+    if (isManualClose) {
+      dispatch(notificationsSlice.actions.markAsRead(id));
+    }
   }, []);
 
   const handleMouseEnter = useCallback(() => setIsHovered(true), []);
@@ -53,17 +56,15 @@ export const ToastStack = () => {
       onMouseLeave={handleMouseLeave}
       className="fixed bottom-6 right-6 z-[60] flex flex-col-reverse gap-2 pointer-events-auto"
     >
-      {visible.reverse().map((notification) => (
-        <NotificationCard
-          key={notification.id}
-          notification={notification}
+      {visible.reverse().map((message) => (
+        <WebsocketMessageCard
+          key={message.id}
+          message={message}
           isSuspended={isHovered}
-          exiting={exitingIds.has(notification.id)}
+          exiting={exitingIds.has(message.id)}
           onClose={handleClose}
         />
       ))}
     </div>
   );
 };
-
-ToastStack.displayName = 'ToastStack';

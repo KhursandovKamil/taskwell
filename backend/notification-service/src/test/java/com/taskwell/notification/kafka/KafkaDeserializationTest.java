@@ -1,8 +1,8 @@
-package com.taskwell.notification.consumer;
+package com.taskwell.notification.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.taskwell.common.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationCreateDTO;
 import java.util.Map;
 import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.junit.jupiter.api.Test;
@@ -12,16 +12,16 @@ import tools.jackson.databind.json.JsonMapper;
 
 class KafkaDeserializationTest {
 
-    private static final String TOPIC = "notifications";
+    private static final String TOPIC = "new_notifications";
     private static final Map<String, Object> CONFIGS =
             Map.of(
                     "spring.json.value.default.type",
-                    NotificationEvent.class.getName(),
+                    NotificationCreateDTO.class.getName(),
                     "spring.json.trusted.packages",
                     "com.taskwell.notification");
 
-    private ErrorHandlingDeserializer<NotificationEvent> valueDeserializer() {
-        JacksonJsonDeserializer<NotificationEvent> delegate = new JacksonJsonDeserializer<>();
+    private ErrorHandlingDeserializer<NotificationCreateDTO> valueDeserializer() {
+        JacksonJsonDeserializer<NotificationCreateDTO> delegate = new JacksonJsonDeserializer<>();
 
         delegate.configure(CONFIGS, false);
 
@@ -29,31 +29,28 @@ class KafkaDeserializationTest {
     }
 
     @Test
-    void shouldDeserializeValidNotificationEvent() {
-        NotificationEvent expected =
-                new NotificationEvent("task", 42L, "Fix the bug", "Assigned to you", "/tasks/42");
+    void shouldDeserializeValidNotificationCreateDTO() {
+        NotificationCreateDTO expected = new NotificationCreateDTO("task", 42L, "created");
         byte[] json = jsonBytes(expected);
-        NotificationEvent actual =
+        NotificationCreateDTO actual =
                 valueDeserializer().deserialize(TOPIC, new RecordHeaders(), json);
 
         assertThat(actual).isNotNull();
         assertThat(actual.entityType()).isEqualTo(expected.entityType());
         assertThat(actual.entityId()).isEqualTo(expected.entityId());
-        assertThat(actual.title()).isEqualTo(expected.title());
-        assertThat(actual.message()).isEqualTo(expected.message());
-        assertThat(actual.url()).isEqualTo(expected.url());
+        assertThat(actual.eventName()).isEqualTo(expected.eventName());
     }
 
     @Test
     void shouldReturnNullInsteadOfThrowingForMalformedRecord() {
-        ErrorHandlingDeserializer<NotificationEvent> deserializer = valueDeserializer();
-        NotificationEvent actual =
+        ErrorHandlingDeserializer<NotificationCreateDTO> deserializer = valueDeserializer();
+        NotificationCreateDTO actual =
                 deserializer.deserialize(TOPIC, new RecordHeaders(), "{ not valid json".getBytes());
 
         assertThat(actual).isNull();
     }
 
-    private static byte[] jsonBytes(NotificationEvent event) {
+    private static byte[] jsonBytes(NotificationCreateDTO event) {
         try {
             return new JsonMapper().writeValueAsBytes(event);
         } catch (Exception e) {

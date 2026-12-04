@@ -1,10 +1,10 @@
-package com.taskwell.notification.consumer;
+package com.taskwell.notification.kafka;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import com.taskwell.common.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationCreateDTO;
 import com.taskwell.notification.service.NotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,9 +25,8 @@ class NotificationKafkaConsumerTest {
     }
 
     @Test
-    void consumeShouldPersistNotificationEventDirectly() {
-        NotificationEvent event =
-                new NotificationEvent("task", 10L, "Task created", "created", "/tasks/10");
+    void consumeShouldPersistNotificationCreateDtoDirectly() {
+        NotificationCreateDTO event = new NotificationCreateDTO("task", 10L, "created");
 
         consumer.consume(event);
 

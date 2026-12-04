@@ -1,2 +1,2 @@
-export { notify, subscribe } from './websocketSubscriptions';
-export type { WebSocketEventHandler } from './websocketSubscriptions';
+export { notify, subscribe } from './subscriptions';
+export type { WebSocketEventHandler } from './subscriptions';

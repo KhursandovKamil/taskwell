@@ -4,7 +4,7 @@ import { Routes, Route } from 'react-router-dom';
 import { PageLayout } from '@taskwell/ui';
 import { AppHeader } from '@ui/AppHeader';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
-import { ToastStack } from '@modules/notifications/_ui';
+import { ToastStack } from '@modules/websocket/_ui';
 import { useWebSocketListener } from '@modules/websocket/_hooks/useWebSocketListener';
 import { DashboardBoard } from '@modules/tasks/board';
 import { TasksTable } from '@modules/tasks/table/TasksTable';
@@ -46,6 +46,7 @@ export const App = () => {
         />
 
         <ToastStack />
+
         <Routes>
           <Route
             path="/"

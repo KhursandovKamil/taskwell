@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.taskwell.common.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationCreateDTO;
 import com.taskwell.task.TaskServiceApplication;
 import com.taskwell.task.repository.TaskRepository;
 import com.taskwell.task.test.MigrationUtil;
@@ -65,7 +65,7 @@ class TaskEventAspectTest {
         mockMvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
 
-        verify(taskEventProducer).sendTaskCreated(any(NotificationEvent.class));
+        verify(taskEventProducer).sendTaskCreated(any(NotificationCreateDTO.class));
     }
 
     @Test
@@ -81,8 +81,8 @@ class TaskEventAspectTest {
         mockMvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
 
-        verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationEvent.class));
-        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationEvent.class));
+        verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationCreateDTO.class));
+        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationCreateDTO.class));
     }
 
     @Test
@@ -103,7 +103,7 @@ class TaskEventAspectTest {
                                 .content(body))
                 .andExpect(status().isOk());
 
-        verify(taskEventProducer).sendTaskUpdated(any(NotificationEvent.class));
+        verify(taskEventProducer).sendTaskUpdated(any(NotificationCreateDTO.class));
     }
 
     @Test
@@ -124,8 +124,8 @@ class TaskEventAspectTest {
                                 .content(body))
                 .andExpect(status().isOk());
 
-        verify(taskEventProducer, never()).sendTaskCreated(any(NotificationEvent.class));
-        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationEvent.class));
+        verify(taskEventProducer, never()).sendTaskCreated(any(NotificationCreateDTO.class));
+        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationCreateDTO.class));
     }
 
     @Test
@@ -134,7 +134,7 @@ class TaskEventAspectTest {
 
         mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
 
-        verify(taskEventProducer).sendTaskDeleted(any(NotificationEvent.class));
+        verify(taskEventProducer).sendTaskDeleted(any(NotificationCreateDTO.class));
     }
 
     @Test
@@ -143,24 +143,24 @@ class TaskEventAspectTest {
 
         mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
 
-        verify(taskEventProducer, never()).sendTaskCreated(any(NotificationEvent.class));
-        verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationEvent.class));
+        verify(taskEventProducer, never()).sendTaskCreated(any(NotificationCreateDTO.class));
+        verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationCreateDTO.class));
     }
 
     @Test
     void deleteNonExistentTaskDoesNotEmitEvent() throws Exception {
         mockMvc.perform(delete("/api/tasks/{id}", 999L)).andExpect(status().isNotFound());
 
-        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationEvent.class));
+        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationCreateDTO.class));
     }
 
     @Test
     void getTasksDoesNotEmitAnyEvent() throws Exception {
         mockMvc.perform(get("/api/tasks")).andExpect(status().isOk());
 
-        verify(taskEventProducer, never()).sendTaskCreated(any(NotificationEvent.class));
-        verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationEvent.class));
-        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationEvent.class));
+        verify(taskEventProducer, never()).sendTaskCreated(any(NotificationCreateDTO.class));
+        verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationCreateDTO.class));
+        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationCreateDTO.class));
     }
 
     private com.taskwell.task.entity.Task newTask(String name, String description, String status) {

@@ -13,15 +13,20 @@ spring:
           deserializer:
             key:
               delegate:
-                class: org.apache.kafka.common.serialization.StringDeserializer
+                class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
             value:
               delegate:
-                class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+                # class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+                class: com.taskwell.common.kafka.EmptyAwareJsonDeserializer
           json:
             trusted:
               packages: com.taskwell.common
             value:
               default:
-                type: com.taskwell.common.dto.NotificationEvent
+                type: com.taskwell.common.dto.NotificationDTO
 server:
   port: 8083
+
+app:
+  websocket:
+    allowed-origins: ${FRONTEND_ORIGIN:http://localhost:3000}

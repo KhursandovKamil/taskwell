@@ -1,6 +1,6 @@
 package com.taskwell.websocket.handler;
 
-import com.taskwell.common.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationDTO;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -36,15 +36,23 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
         log.info("WebSocket session closed: {} (status={})", session.getId(), status);
     }
 
-    public void broadcast(NotificationEvent event) {
+    public void broadcast(NotificationDTO event) {
         if (sessions.isEmpty()) {
+            log.info("broadcase: sessions.isEmpty()");
             return;
         }
+
         String payload = serialize(event);
+
         if (payload == null) {
+            log.info("broadcase: payload is null");
             return;
         }
+
+        log.info("broadcase: payload", payload);
+
         TextMessage message = new TextMessage(payload);
+
         for (WebSocketSession session : sessions) {
             if (session.isOpen()) {
                 send(session, message);
@@ -52,8 +60,10 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
-    private String serialize(NotificationEvent event) {
+    private String serialize(NotificationDTO event) {
         try {
+            log.info("serialize: event", event);
+
             return objectMapper.writeValueAsString(event);
         } catch (JacksonException e) {
             log.error("Failed to serialize notification event: {}", event, e);
@@ -63,6 +73,8 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
 
     private void send(WebSocketSession session, TextMessage message) {
         try {
+            log.info("send: message", message);
+
             session.sendMessage(message);
         } catch (IOException e) {
             log.warn("Failed to send notification to session {}", session.getId(), e);

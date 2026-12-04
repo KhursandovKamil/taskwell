@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { notify } from '../_utils/websocketSubscriptions';
+import { notify } from '../_utils/subscriptions';
 import { useWebSocketEvent } from './useWebSocketEvent';
 
 function EventCounter({

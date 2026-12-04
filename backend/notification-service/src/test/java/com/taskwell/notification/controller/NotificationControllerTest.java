@@ -37,35 +37,11 @@ class NotificationControllerTest {
         MigrationUtil.apply(jdbcTemplate, "V1__create_notifications_table.sql");
 
         Long createdId =
-                notificationRepository
-                        .save(
-                                new Notification(
-                                        "task",
-                                        101L,
-                                        "Task created",
-                                        "Task 'Write spec' was created",
-                                        "/tasks/101"))
-                        .getId();
+                notificationRepository.save(new Notification("task", 101L, "created")).getId();
         Long updatedId =
-                notificationRepository
-                        .save(
-                                new Notification(
-                                        "task",
-                                        102L,
-                                        "Task updated",
-                                        "Task 'Write spec' was updated",
-                                        "/tasks/102"))
-                        .getId();
+                notificationRepository.save(new Notification("task", 102L, "updated")).getId();
         Long deletedId =
-                notificationRepository
-                        .save(
-                                new Notification(
-                                        "task",
-                                        103L,
-                                        "Task deleted",
-                                        "Task 'Old task' was deleted",
-                                        "/tasks/103"))
-                        .getId();
+                notificationRepository.save(new Notification("task", 103L, "deleted")).getId();
         LocalDateTime now = LocalDateTime.now();
 
         jdbcTemplate.update(
@@ -92,11 +68,11 @@ class NotificationControllerTest {
                 .andExpect(jsonPath("$.totalElements").value(3))
                 .andExpect(jsonPath("$.content").isArray())
                 .andExpect(jsonPath("$.content.length()").value(2))
-                .andExpect(jsonPath("$.content[0].title").value("Task deleted"))
+                .andExpect(jsonPath("$.content[0].eventName").value("deleted"))
                 .andExpect(jsonPath("$.content[0].isRead").value(false))
                 .andExpect(jsonPath("$.content[0].entityType").value("task"))
                 .andExpect(jsonPath("$.content[0].url").value("/tasks/103"))
-                .andExpect(jsonPath("$.content[1].title").value("Task updated"));
+                .andExpect(jsonPath("$.content[1].eventName").value("updated"));
     }
 
     @Test
@@ -105,13 +81,13 @@ class NotificationControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(3))
                 .andExpect(jsonPath("$.content.length()").value(1))
-                .andExpect(jsonPath("$.content[0].title").value("Task updated"));
+                .andExpect(jsonPath("$.content[0].eventName").value("updated"));
     }
 
     @Test
     void shouldFilterByReadState() throws Exception {
         notificationRepository.findAll().stream()
-                .filter(n -> "Task deleted".equals(n.getTitle()))
+                .filter(n -> "deleted".equals(n.getEventName()))
                 .findFirst()
                 .ifPresent(
                         n -> {
@@ -122,19 +98,19 @@ class NotificationControllerTest {
         mockMvc.perform(get("/api/notifications?isRead=true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1))
-                .andExpect(jsonPath("$.content[0].title").value("Task deleted"));
+                .andExpect(jsonPath("$.content[0].eventName").value("deleted"));
 
         mockMvc.perform(get("/api/notifications?isRead=false"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2))
-                .andExpect(jsonPath("$.content[0].title").value("Task updated"));
+                .andExpect(jsonPath("$.content[0].eventName").value("updated"));
     }
 
     @Test
     void shouldMarkNotificationAsRead() throws Exception {
         Long id =
                 notificationRepository.findAll().stream()
-                        .filter(n -> "Task created".equals(n.getTitle()))
+                        .filter(n -> "created".equals(n.getEventName()))
                         .findFirst()
                         .orElseThrow()
                         .getId();

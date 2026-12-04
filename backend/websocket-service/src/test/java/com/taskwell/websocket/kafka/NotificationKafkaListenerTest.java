@@ -1,4 +1,4 @@
-package com.taskwell.websocket.listener;
+package com.taskwell.websocket.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -8,7 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.taskwell.common.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationDTO;
 import com.taskwell.websocket.handler.NotificationWebSocketHandler;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -29,8 +29,7 @@ class NotificationKafkaListenerTest {
         webSocketHandler.afterConnectionEstablished(session1);
         webSocketHandler.afterConnectionEstablished(session2);
 
-        NotificationEvent event =
-                new NotificationEvent("task", 42L, "Task updated", "Status changed", "/tasks/42");
+        var event = new NotificationDTO(42L, "task", 42L, "updated", false, null, null);
 
         listener.consume(event);
 
@@ -47,8 +46,7 @@ class NotificationKafkaListenerTest {
         WebSocketSession session = openSession();
         webSocketHandler.afterConnectionEstablished(session);
 
-        NotificationEvent event =
-                new NotificationEvent("task", 7L, "Task deleted", "Removed", "/tasks/7");
+        var event = new NotificationDTO(7L, "task", 7L, "deleted", false, null, null);
         String expectedPayload = jsonOf(event);
 
         listener.consume(event);
@@ -78,7 +76,7 @@ class NotificationKafkaListenerTest {
                 new NotificationWebSocketHandler(new ObjectMapper());
         NotificationKafkaListener listener = new NotificationKafkaListener(webSocketHandler);
 
-        listener.consume(new NotificationEvent("task", 1L, "Task created", "New task", "/tasks/1"));
+        listener.consume(new NotificationDTO(1L, "task", 1L, "created", false, null, null));
     }
 
     private static WebSocketSession openSession() {
@@ -87,7 +85,7 @@ class NotificationKafkaListenerTest {
         return session;
     }
 
-    private static String jsonOf(NotificationEvent event) {
+    private static String jsonOf(NotificationDTO event) {
         try {
             return new ObjectMapper().writeValueAsString(event);
         } catch (Exception e) {

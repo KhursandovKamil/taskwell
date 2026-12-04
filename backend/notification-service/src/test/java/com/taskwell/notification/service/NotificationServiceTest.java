@@ -5,9 +5,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.taskwell.common.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationCreateDTO;
+import com.taskwell.common.dto.NotificationDTO;
 import com.taskwell.notification.controller.ReadStatus;
-import com.taskwell.notification.dto.NotificationDTO;
 import com.taskwell.notification.entity.Notification;
 import com.taskwell.notification.repository.NotificationRepository;
 import java.time.LocalDateTime;
@@ -34,9 +34,7 @@ class NotificationServiceTest {
 
     @BeforeEach
     void setUp() {
-        notification =
-                new Notification(
-                        "task", 101L, "Task created", "Task 'x' was created", "/tasks/101");
+        notification = new Notification("task", 101L, "created");
 
         notification.setId(1L);
     }
@@ -53,7 +51,7 @@ class NotificationServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.getTotalElements()).isEqualTo(1);
-        assertThat(result.getContent().get(0).title()).isEqualTo("Task created");
+        assertThat(result.getContent().get(0).eventName()).isEqualTo("created");
         verify(repository).findAllByOrderByIsReadAscUpdatedOnDesc(pageable);
     }
 
@@ -125,9 +123,7 @@ class NotificationServiceTest {
 
     @Test
     void createFromEventShouldPersistUnreadNotification() {
-        NotificationEvent event =
-                new NotificationEvent(
-                        "task", 201L, "Task created", "Task 'x' was created", "/tasks/201");
+        NotificationCreateDTO event = new NotificationCreateDTO("task", 201L, "created");
 
         when(mapper.toEntity(event)).thenReturn(notification);
         when(repository.save(notification)).thenReturn(notification);
@@ -136,39 +132,32 @@ class NotificationServiceTest {
         NotificationDTO result = notificationService.createFromEvent(event);
 
         assertThat(notification.isRead()).isFalse();
-        assertThat(result.title()).isEqualTo("Task created");
+        assertThat(result.eventName()).isEqualTo("created");
         verify(repository).save(notification);
     }
 
     @Test
-    void createFromEventWithNullMessageAndUrl() {
-        Notification n = new Notification("task", 3L, "Task deleted", null, null);
+    void createFromEvent() {
+        Notification n = new Notification("task", 3L, "deleted");
         n.setId(3L);
-        NotificationEvent event = new NotificationEvent("task", 3L, "Task deleted", null, null);
+        NotificationCreateDTO event = new NotificationCreateDTO("task", 3L, "deleted");
 
         when(mapper.toEntity(event)).thenReturn(n);
         when(repository.save(n)).thenReturn(n);
         when(mapper.toDTO(n))
-                .thenReturn(
-                        new NotificationDTO(
-                                3L, "task", 3L, false, null, null, "Task deleted", null, null));
+                .thenReturn(new NotificationDTO(3L, "task", 3L, "deleted", false, null, null));
 
         NotificationDTO result = notificationService.createFromEvent(event);
 
-        assertThat(result.message()).isNull();
-        assertThat(result.url()).isNull();
+        assertThat(result.entityId()).isEqualTo(3L);
+        assertThat(result.entityType()).isEqualTo("task");
+        assertThat(result.eventName()).isEqualTo("deleted");
+        assertThat(result.isRead()).isTrue();
     }
 
     private NotificationDTO expectedDto() {
-        return new NotificationDTO(
-                1L,
-                "task",
-                101L,
-                false,
-                LocalDateTime.now(),
-                LocalDateTime.now(),
-                "Task created",
-                "Task 'x' was created",
-                "/tasks/101");
+        var now = LocalDateTime.now();
+
+        return new NotificationDTO(1L, "task", 101L, "created", false, now, now);
     }
 }

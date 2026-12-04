@@ -1,4 +1,4 @@
-package com.taskwell.notification.consumer;
+package com.taskwell.notification.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

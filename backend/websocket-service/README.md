@@ -1,7 +1,7 @@
 # WebSocket Service
 
 Lightweight Spring Boot service on port 8083 with no database dependency.
-Consumes `NotificationEvent` messages from the Kafka topic `notifications`
+Consumes `NotificationDTO` messages from the Kafka topic `notifications`
 and pushes them to connected WebSocket clients (consumer logic added in ticket 04).
 
 ## Build & run

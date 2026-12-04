@@ -1,6 +1,6 @@
 package com.taskwell.task.kafka;
 
-import com.taskwell.common.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationCreateDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
@@ -9,27 +9,27 @@ import org.springframework.stereotype.Service;
 @Service
 public class TaskEventProducer {
 
-    private static final String TOPIC = "notifications";
+    private static final String TOPIC = "new_notifications";
 
-    private final KafkaTemplate<String, NotificationEvent> kafkaTemplate;
+    private final KafkaTemplate<String, NotificationCreateDTO> kafkaTemplate;
 
-    public TaskEventProducer(KafkaTemplate<String, NotificationEvent> kafkaTemplate) {
+    public TaskEventProducer(KafkaTemplate<String, NotificationCreateDTO> kafkaTemplate) {
         this.kafkaTemplate = kafkaTemplate;
     }
 
-    public void sendTaskCreated(NotificationEvent event) {
+    public void sendTaskCreated(NotificationCreateDTO event) {
         log.info("Publishing task.created to topic {}: {}", TOPIC, event);
 
         kafkaTemplate.send(TOPIC, event);
     }
 
-    public void sendTaskUpdated(NotificationEvent event) {
+    public void sendTaskUpdated(NotificationCreateDTO event) {
         log.info("Publishing task.updated to topic {}: {}", TOPIC, event);
 
         kafkaTemplate.send(TOPIC, event);
     }
 
-    public void sendTaskDeleted(NotificationEvent event) {
+    public void sendTaskDeleted(NotificationCreateDTO event) {
         log.info("Publishing task.deleted to topic {}: {}", TOPIC, event);
 
         kafkaTemplate.send(TOPIC, event);

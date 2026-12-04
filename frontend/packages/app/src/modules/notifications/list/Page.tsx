@@ -10,7 +10,7 @@ import {
 } from '@modules/notifications/_api';
 import { NotificationCard } from '@modules/notifications/_ui/NotificationCard';
 import type { RootState } from '@store/store';
-import type { NotificationEvent } from '@modules/websocket/_types';
+import type { NotificationEvent } from '@modules/notifications/_types';
 import { PAGE_SIZE_OPTIONS } from '@consts/pagination';
 
 type FilterValue = boolean | null;
@@ -23,8 +23,9 @@ const FILTERS: { value: FilterValue; label: string }[] = [
 
 export const NotificationsListPage = () => {
   const dispatch = useDispatch();
-  const { items, pagination, filters, loading, error, unreadCount } =
-    useSelector((state: RootState) => state['@notifications/notifications']);
+  const { items, pagination, filters, loading, error } = useSelector(
+    (state: RootState) => state['@notifications/notifications'],
+  );
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [localFilter, setLocalFilter] = useState<FilterValue>(filters.isRead);
   const [localPage, setLocalPage] = useState(pagination.page);

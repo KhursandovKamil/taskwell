@@ -23,27 +23,18 @@ public class Notification extends BaseEntity {
     @Column(name = "entity_id", nullable = false)
     private Long entityId;
 
+    @Column(name = "event_name", nullable = false, length = 50)
+    private String eventName;
+
     @Column(name = "is_read", nullable = false)
     private boolean isRead;
 
-    @Column(name = "title", nullable = false, length = 255)
-    private String title;
-
-    @Column(name = "message", length = 1000)
-    private String message;
-
-    @Column(name = "url", length = 1000)
-    private String url;
-
     public Notification() {}
 
-    public Notification(
-            String entityType, Long entityId, String title, String message, String url) {
+    public Notification(String entityType, Long entityId, String eventName) {
         this.entityType = entityType;
         this.entityId = entityId;
-        this.title = title;
-        this.message = message;
-        this.url = url;
+        this.eventName = eventName;
         this.isRead = false;
     }
 
@@ -71,27 +62,11 @@ public class Notification extends BaseEntity {
         isRead = read;
     }
 
-    public String getTitle() {
-        return title;
+    public String getEventName() {
+        return eventName;
     }
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public String getUrl() {
-        return url;
-    }
-
-    public void setUrl(String url) {
-        this.url = url;
+    public void setEventName(String eventName) {
+        this.eventName = eventName;
     }
 }

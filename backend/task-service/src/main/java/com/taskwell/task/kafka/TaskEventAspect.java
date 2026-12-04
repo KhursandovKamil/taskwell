@@ -1,17 +1,20 @@
 package com.taskwell.task.kafka;
 
-import com.taskwell.common.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationCreateDTO;
 import com.taskwell.common.dto.TaskDTO;
+import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
-import org.aspectj.lang.annotation.Pointcut;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Aspect
 @Component
 public class TaskEventAspect {
+
+    private static final String TASK_ENTITY = "task";
 
     private final TaskEventProducer producer;
 
@@ -19,96 +22,80 @@ public class TaskEventAspect {
         this.producer = producer;
     }
 
-    @Pointcut(
-            "within(com.taskwell.task.controller..*) && @target(org.springframework.web.bind.annotation.RestController)")
-    public void taskControllerMethods() {}
+    @Around("@annotation(emitsTaskEvent)")
+    public Object emitTaskEvent(ProceedingJoinPoint joinPoint, EmitsTaskEvent emitsTaskEvent)
+            throws Throwable {
+        TaskEventType eventType = emitsTaskEvent.value();
 
-    @Pointcut("@annotation(org.springframework.web.bind.annotation.PostMapping)")
-    public void createMethods() {}
+        // For DELETE the id is only available from the arguments, so capture it before
+        // proceeding
+        Long taskIdFromArgs =
+                eventType == TaskEventType.DELETED ? extractTaskId(joinPoint.getArgs()) : null;
 
-    @Pointcut("@annotation(org.springframework.web.bind.annotation.PutMapping)")
-    public void updateMethods() {}
-
-    @Pointcut("@annotation(org.springframework.web.bind.annotation.DeleteMapping)")
-    public void deleteMethods() {}
-
-    @Around("taskControllerMethods() && createMethods()")
-    public Object emitTaskCreated(ProceedingJoinPoint joinPoint) throws Throwable {
         Object result = joinPoint.proceed();
 
-        if (isSuccess(result)) {
-            TaskDTO taskDTO = extractTaskDto(result);
+        if (!isSuccess(result)) {
+            return result;
+        }
 
-            if (taskDTO != null && taskDTO.id() != null) {
-                NotificationEvent event =
-                        new NotificationEvent(
-                                "task",
-                                taskDTO.id(),
-                                taskDTO.name(),
-                                taskDTO.description(),
-                                "/api/tasks/" + taskDTO.id());
-
-                producer.sendTaskCreated(event);
-            }
+        try {
+            publish(eventType, result, taskIdFromArgs);
+        } catch (Exception e) {
+            // Notification failures must not break the API response
+            log.error("Failed to publish task event {}", eventType, e);
         }
 
         return result;
     }
 
-    @Around("taskControllerMethods() && updateMethods()")
-    public Object emitTaskUpdated(ProceedingJoinPoint joinPoint) throws Throwable {
-        Object result = joinPoint.proceed();
-
-        if (isSuccess(result)) {
-            TaskDTO taskDTO = extractTaskDto(result);
-
-            if (taskDTO != null && taskDTO.id() != null) {
-                NotificationEvent event =
-                        new NotificationEvent(
-                                "task",
-                                taskDTO.id(),
-                                taskDTO.name(),
-                                taskDTO.description(),
-                                "/api/tasks/" + taskDTO.id());
-
-                producer.sendTaskUpdated(event);
+    private void publish(TaskEventType eventType, Object result, Long taskIdFromArgs) {
+        switch (eventType) {
+            case CREATED -> {
+                NotificationCreateDTO event =
+                        buildNotificationCreateDtoFromResult(result, "created");
+                if (event != null) {
+                    this.producer.sendTaskCreated(event);
+                }
+            }
+            case UPDATED -> {
+                NotificationCreateDTO event =
+                        buildNotificationCreateDtoFromResult(result, "updated");
+                if (event != null) {
+                    this.producer.sendTaskUpdated(event);
+                }
+            }
+            case DELETED -> {
+                if (taskIdFromArgs != null) {
+                    this.producer.sendTaskDeleted(
+                            new NotificationCreateDTO(TASK_ENTITY, taskIdFromArgs, "deleted"));
+                }
             }
         }
-
-        return result;
     }
 
-    @Around("taskControllerMethods() && deleteMethods()")
-    public Object emitTaskDeleted(ProceedingJoinPoint joinPoint) throws Throwable {
-        Long taskId = extractTaskId(joinPoint.getArgs());
-        Object result = joinPoint.proceed();
+    private NotificationCreateDTO buildNotificationCreateDtoFromResult(
+            Object result, String eventName) {
+        TaskDTO taskDTO = extractTaskDto(result);
 
-        if (taskId != null && isSuccess(result)) {
-            NotificationEvent event =
-                    new NotificationEvent("task", taskId, null, null, "/api/tasks/" + taskId);
-            producer.sendTaskDeleted(event);
+        if (taskDTO == null || taskDTO.id() == null) {
+            return null;
         }
 
-        return result;
+        return new NotificationCreateDTO(TASK_ENTITY, taskDTO.id(), eventName);
     }
 
     private boolean isSuccess(Object result) {
         if (result instanceof ResponseEntity<?> responseEntity) {
-            var statusCode = responseEntity.getStatusCode();
-
-            return statusCode != null && statusCode.is2xxSuccessful();
+            return responseEntity.getStatusCode().is2xxSuccessful();
         }
 
         return false;
     }
 
     private TaskDTO extractTaskDto(Object result) {
-        if (result instanceof ResponseEntity<?> responseEntity) {
-            Object body = responseEntity.getBody();
-
-            if (body instanceof TaskDTO taskDTO) {
-                return taskDTO;
-            }
+        if (result instanceof ResponseEntity<?> responseEntity
+                && responseEntity.getBody() instanceof TaskDTO taskDTO) {
+            return taskDTO;
         }
 
         return null;

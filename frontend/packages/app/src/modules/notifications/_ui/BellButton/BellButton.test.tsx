@@ -10,7 +10,7 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { BellButton } from './BellButton';
 import { notificationsSlice } from '@modules/notifications/_slices';
-import type { NotificationEvent } from '@modules/websocket/_types';
+import type { NotificationEvent } from '@modules/notifications/_types';
 import { useNavigate } from 'react-router-dom';
 
 jest.mock('@taskwell/ui', () => ({

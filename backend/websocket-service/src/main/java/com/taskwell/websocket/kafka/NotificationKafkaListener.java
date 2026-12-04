@@ -1,9 +1,10 @@
-package com.taskwell.websocket.listener;
+package com.taskwell.websocket.kafka;
 
-import com.taskwell.common.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationDTO;
 import com.taskwell.websocket.handler.NotificationWebSocketHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -18,11 +19,12 @@ public class NotificationKafkaListener {
     }
 
     @KafkaListener(topics = TOPIC)
-    public void consume(NotificationEvent event) {
+    public void consume(@Payload(required = false) NotificationDTO event) {
         if (event == null) {
             log.warn("Received null notification event from topic {}; skipping", TOPIC);
             return;
         }
+
         log.info("Consumed notification event from topic {}: {}", TOPIC, event);
         webSocketHandler.broadcast(event);
     }

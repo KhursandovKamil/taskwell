@@ -9,10 +9,13 @@ spring:
     gateway:
       server:
         webflux:
+          websocket:
+            allowed-origins:
+              - ${FRONTEND_ORIGIN:http://localhost:3000}
           globalcors:
             cors-configurations:
               '[/**]':
-                allowedOrigins: "http://localhost:3000"
+                allowedOrigins: "${FRONTEND_ORIGIN:http://localhost:3000}"
                 allowedMethods: [GET, POST, PUT, DELETE, PATCH, OPTIONS]
                 allowedHeaders: "*"
                 allowCredentials: true

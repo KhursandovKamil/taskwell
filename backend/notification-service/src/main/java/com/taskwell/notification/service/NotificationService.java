@@ -1,12 +1,14 @@
 package com.taskwell.notification.service;
 
-import com.taskwell.common.dto.NotificationEvent;
+import com.taskwell.common.dto.NotificationCreateDTO;
+import com.taskwell.common.dto.NotificationDTO;
 import com.taskwell.notification.controller.ReadStatus;
-import com.taskwell.notification.dto.NotificationDTO;
 import com.taskwell.notification.entity.Notification;
+import com.taskwell.notification.kafka.NotificationDTOProducer;
 import com.taskwell.notification.repository.NotificationRepository;
 import java.util.List;
 import java.util.Optional;
+import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -15,15 +17,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
+@AllArgsConstructor
 public class NotificationService {
 
     private final NotificationRepository repository;
     private final NotificationEntityMapper mapper;
-
-    public NotificationService(NotificationRepository repository, NotificationEntityMapper mapper) {
-        this.repository = repository;
-        this.mapper = mapper;
-    }
+    private final NotificationDTOProducer producer;
 
     @Transactional(readOnly = true)
     public Page<NotificationDTO> findNotifications(ReadStatus readStatus, Pageable pageable) {
@@ -63,7 +62,7 @@ public class NotificationService {
     }
 
     @Transactional
-    public NotificationDTO createFromEvent(NotificationEvent event) {
+    public NotificationDTO createFromEvent(NotificationCreateDTO event) {
         Notification notification = mapper.toEntity(event);
 
         notification.setRead(false);
@@ -71,7 +70,12 @@ public class NotificationService {
         Notification saved = repository.save(notification);
 
         log.info("Persisted notification {} for event {}", saved.getId(), event);
-        return mapper.toDTO(saved);
+
+        var dto = this.mapper.toDTO(saved);
+
+        this.producer.sendNotification(dto);
+
+        return dto;
     }
 
     private void bulkUpdateIsRead(List<Long> ids, boolean isRead) {

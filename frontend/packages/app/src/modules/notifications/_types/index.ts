@@ -3,5 +3,5 @@ export type {
   NotificationFilters,
   NotificationsPage,
 } from './notification';
-export type { NotificationEvent } from '@modules/websocket/_types';
+export type { NotificationEvent } from './notification';
 export type { NotificationCardProps, EventType } from './NotificationCard';

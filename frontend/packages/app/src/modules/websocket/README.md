@@ -24,7 +24,7 @@ The `watchWebSocket` saga reconnects with exponential backoff:
 - Base delay: `RECONNECT_BASE_MS` = 1000 ms (1s)
 - Each failed attempt doubles the delay: 1s, 2s, 4s, 8s, …
 - The delay is capped at `MAX_RECONNECT_MS` = 30000 ms (30s)
-- After `MAX_RECONNECT_ATTEMPTS` = 10 consecutive failures, the saga stops and persists a final error via `websocketSlice.actions.wsError`.
+- After `MAX_RECONNECT_ATTEMPTS` = 10 consecutive failures, the saga stops and persists a final error via `websocketSlice.actions.failure`.
 
 ## How it wires into the app
 
@@ -40,5 +40,5 @@ src/modules/websocket/
   _hooks/useWebSocketEvent.ts  # React hook around the event subscriber registry
   _sagas/websocketSaga.ts   # watchWebSocket saga (connection, reconnection, message dispatch)
   _slices/websocket.ts   # websocketSlice + WebsocketState
-  _utils/websocketSubscriptions.ts  # named + global event subscriber registry
+  _utils/subscriptions.ts  # named + global event subscriber registry
 ```

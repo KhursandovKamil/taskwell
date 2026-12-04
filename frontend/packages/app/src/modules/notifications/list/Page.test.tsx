@@ -12,7 +12,7 @@ import { apiClient } from '@api/client';
 import { NotificationsListPage } from './Page';
 import { notificationsSlice } from '@modules/notifications/_slices';
 import type { RootState } from '@store/store';
-import type { NotificationEvent } from '@modules/websocket/_types';
+import type { NotificationEvent } from '@modules/notifications/_types';
 import { notificationsSaga } from '@modules/notifications/_sagas/notificationsSaga';
 
 jest.mock('@api/client', () => ({

@@ -21,7 +21,7 @@ spring:
               packages: "*"
             value:
               default:
-                type: com.taskwell.common.dto.NotificationEvent
+                type: com.taskwell.common.dto.NotificationCreateDTO
     listener:
       auto-startup: false
 server:

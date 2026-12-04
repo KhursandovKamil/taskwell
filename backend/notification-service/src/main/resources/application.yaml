@@ -10,6 +10,11 @@ spring:
       ddl-auto: update
     show-sql: true
   kafka:
+    producer:
+      bootstrap-servers: localhost:9092
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+
     consumer:
       bootstrap-servers: localhost:9092
       group-id: notification-service
@@ -24,7 +29,8 @@ spring:
                 class: org.apache.kafka.common.serialization.StringDeserializer
             value:
               delegate:
-                class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+                # class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+                class: com.taskwell.common.kafka.EmptyAwareJsonDeserializer
               trusted:
                 packages: com.taskwell.common
           json:
@@ -32,6 +38,6 @@ spring:
               packages: com.taskwell.common
             value:
               default:
-                type: com.taskwell.common.dto.NotificationEvent
+                type: com.taskwell.common.dto.NotificationCreateDTO
 server:
   port: 8082

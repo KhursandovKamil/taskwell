@@ -1,7 +1,9 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
-import type { NotificationFilters } from '@modules/notifications/_types';
-import type { NotificationEvent } from '@modules/websocket/_types';
+import type {
+  NotificationFilters,
+  NotificationEvent,
+} from '@modules/notifications/_types';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 
 export interface NotificationsPagination {
@@ -68,14 +70,17 @@ export const notificationsSlice = createSlice({
 
     markAsRead: (state, action: PayloadAction<number>) => {
       const item = state.items.find((item) => item.id === action.payload);
+
       if (item && !item.isRead) {
         item.isRead = true;
+
         state.unreadCount = Math.max(0, state.unreadCount - 1);
       }
     },
 
     markAsUnread: (state, action: PayloadAction<number>) => {
       const item = state.items.find((item) => item.id === action.payload);
+
       if (item && item.isRead) {
         item.isRead = false;
         state.unreadCount += 1;
@@ -92,6 +97,7 @@ export const notificationsSlice = createSlice({
           count += 1;
         }
       }
+
       state.unreadCount = Math.max(0, state.unreadCount - count);
     },
 
@@ -105,6 +111,7 @@ export const notificationsSlice = createSlice({
           count += 1;
         }
       }
+
       state.unreadCount += count;
     },
 
@@ -115,6 +122,7 @@ export const notificationsSlice = createSlice({
         if (!state.items[index].isRead) {
           state.unreadCount = Math.max(0, state.unreadCount - 1);
         }
+
         state.items.splice(index, 1);
       }
     },

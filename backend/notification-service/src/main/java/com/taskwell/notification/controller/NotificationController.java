@@ -1,7 +1,7 @@
 package com.taskwell.notification.controller;
 
+import com.taskwell.common.dto.NotificationDTO;
 import com.taskwell.notification.dto.BulkNotificationRequest;
-import com.taskwell.notification.dto.NotificationDTO;
 import com.taskwell.notification.service.NotificationService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -30,7 +30,7 @@ public class NotificationController {
         return notificationService.findNotifications(readStatus, pageable);
     }
 
-    @PatchMapping("/{id}/read")
+    @PostMapping("/{id}/read")
     public ResponseEntity<NotificationDTO> markRead(@PathVariable Long id) {
         return notificationService
                 .markRead(id)
@@ -38,21 +38,21 @@ public class NotificationController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PatchMapping("/bulk/read")
+    @PostMapping("/bulk/read")
     public ResponseEntity<Void> bulkRead(@RequestBody BulkNotificationRequest request) {
         notificationService.bulkRead(request.ids());
 
         return ResponseEntity.noContent().build();
     }
 
-    @PatchMapping("/bulk/unread")
+    @PostMapping("/bulk/unread")
     public ResponseEntity<Void> bulkUnread(@RequestBody BulkNotificationRequest request) {
         notificationService.bulkUnread(request.ids());
 
         return ResponseEntity.noContent().build();
     }
 
-    @PatchMapping("/bulk/delete")
+    @PostMapping("/bulk/delete")
     public ResponseEntity<Void> bulkDelete(@RequestBody BulkNotificationRequest request) {
         notificationService.bulkDelete(request.ids());
 

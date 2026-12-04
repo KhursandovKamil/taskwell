@@ -1,6 +1,6 @@
 # Task Service
 
-Task CRUD service, Spring Boot + JPA + PostgreSQL. Publishes `NotificationEvent` messages to the Kafka topic `notifications` on `task.created` / `task.updated` / `task.deleted`, consumed by notification-service.
+Task CRUD service, Spring Boot + JPA + PostgreSQL. Publishes `NotificationCreateDTO` messages to the Kafka topic `notifications` on `task.created` / `task.updated` / `task.deleted`, consumed by notification-service.
 
 ## Build & run
 

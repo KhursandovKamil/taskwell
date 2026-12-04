@@ -4,6 +4,8 @@ import com.taskwell.common.dto.TaskDTO;
 import com.taskwell.common.dto.TaskListDTO;
 import com.taskwell.task.dto.TaskCreateDTO;
 import com.taskwell.task.dto.TaskUpdateDTO;
+import com.taskwell.task.kafka.EmitsTaskEvent;
+import com.taskwell.task.kafka.TaskEventType;
 import com.taskwell.task.service.TaskService;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -46,6 +48,7 @@ public class TaskController {
     }
 
     @PostMapping
+    @EmitsTaskEvent(TaskEventType.CREATED)
     public ResponseEntity<TaskDTO> create(@Valid @RequestBody TaskCreateDTO createDTO) {
         TaskDTO created = taskService.createTask(createDTO);
 
@@ -61,6 +64,7 @@ public class TaskController {
     }
 
     @PutMapping("/{id}")
+    @EmitsTaskEvent(TaskEventType.UPDATED)
     public ResponseEntity<TaskDTO> update(
             @PathVariable Long id, @Valid @RequestBody TaskUpdateDTO updateDTO) {
         return taskService
@@ -70,6 +74,7 @@ public class TaskController {
     }
 
     @DeleteMapping("/{id}")
+    @EmitsTaskEvent(TaskEventType.DELETED)
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         return taskService.delete(id)
                 ? ResponseEntity.noContent().<Void>build()

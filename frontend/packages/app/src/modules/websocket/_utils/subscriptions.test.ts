@@ -1,6 +1,6 @@
-import { notify, subscribe } from './websocketSubscriptions';
+import { notify, subscribe } from './subscriptions';
 
-describe('websocketSubscriptions', () => {
+describe('subscriptions', () => {
   it('delivers only to handlers subscribed to the matching event', () => {
     const taskUpdated = jest.fn();
     const taskDeleted = jest.fn();
