@@ -9,13 +9,6 @@ import org.aspectj.lang.annotation.Pointcut;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
-/**
- * Controller-unaware AOP aspect that emits task CUD events to the Kafka
- * `notifications` topic.
- * Intercepts create/update/delete controller methods and publishes task.created
- * / task.updated /
- * task.deleted events transparently, with no per-endpoint instrumentation.
- */
 @Aspect
 @Component
 public class TaskEventAspect {

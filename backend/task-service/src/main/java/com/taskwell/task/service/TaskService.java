@@ -19,9 +19,6 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Task business service.
- */
 @Slf4j
 @Service
 public class TaskService {
@@ -124,16 +121,6 @@ public class TaskService {
                         });
     }
 
-    /**
-     * Replaces the task's checklist items when the update payload carries them.
-     * A {@code null} list leaves existing items untouched; an empty list clears
-     * them.
-     * New items are created uncompleted, matching create-task semantics.
-     * The managed collection is mutated in place (same instance) so Hibernate's
-     * dirty checking removes deleted items (orphanRemoval = true) and inserts new
-     * ones;
-     * replacing the collection instance would break orphan deletion.
-     */
     private void replaceChecklistItems(Task task, List<String> titles) {
         if (titles == null) {
             return;

@@ -15,17 +15,6 @@ import org.springframework.boot.context.properties.source.MapConfigurationProper
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 
-/**
- * Regression test for the Kafka consumer deserializer configuration in
- * {@code src/main/resources/application.yaml}.
- *
- * <p>Binding {@code spring.kafka.consumer.key-deserializer} and {@code
- * spring.kafka.consumer.value-deserializer} converts the configured class name to a
- * {@link Class}. If the wrong package (e.g.
- * {@code org.springframework.kafka.common.serialization.ErrorHandlingDeserializer}) is
- * restored, binding fails with a {@code ClassNotFoundException}, which is exactly the
- * startup failure this test guards against.
- */
 class KafkaConsumerConfigBindingTest {
 
     @Test

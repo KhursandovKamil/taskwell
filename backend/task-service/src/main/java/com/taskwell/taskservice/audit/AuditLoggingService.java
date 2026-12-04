@@ -5,10 +5,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Persists audit log entries in an independent transaction (REQUIRES_NEW)
- * so each API call is audited even if the controller transaction rolls back.
- */
 @Service
 public class AuditLoggingService {
 

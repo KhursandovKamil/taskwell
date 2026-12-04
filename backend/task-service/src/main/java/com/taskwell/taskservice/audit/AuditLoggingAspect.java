@@ -16,13 +16,6 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Global, controller-unaware audit logging aspect.
- * Intercepts every controller method in task-service and writes one audit_log
- * row per call:
- * method, request URL, request payload, status, inserted_on. The response body
- * is never logged.
- */
 @Aspect
 @Component
 public class AuditLoggingAspect {

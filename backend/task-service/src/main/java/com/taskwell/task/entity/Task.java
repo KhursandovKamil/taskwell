@@ -9,9 +9,6 @@ import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Tasks own their checklist items: changes cascade and orphan items are removed.
- */
 @Entity
 @Table(name = "tasks")
 public class Task extends BaseEntity {

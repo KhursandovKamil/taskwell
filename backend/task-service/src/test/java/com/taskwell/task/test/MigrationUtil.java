@@ -4,11 +4,6 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/**
- * Applies the service's Flyway migration SQL directly to the test database.
- * (Boot 4.1.2 in this environment ships no Flyway auto-configuration, so the
- * schema is bootstrapped from the migration files in tests.)
- */
 public final class MigrationUtil {
 
     private MigrationUtil() {}

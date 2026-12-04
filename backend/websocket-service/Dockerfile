@@ -1,4 +1,3 @@
-# Multi-stage Dockerfile for the WebSocket Service
 FROM eclipse-temurin:27-jdk AS builder
 WORKDIR /workspace
 

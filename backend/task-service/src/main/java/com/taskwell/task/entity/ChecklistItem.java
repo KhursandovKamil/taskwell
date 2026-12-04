@@ -7,10 +7,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-/**
- * Checklist item belonging to a task.
- * The task_id foreign key cascades deletes at the database level as well.
- */
 @Entity
 @Table(name = "checklist_items")
 public class ChecklistItem extends BaseEntity {

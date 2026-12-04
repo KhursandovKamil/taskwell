@@ -16,10 +16,6 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- * Proves that every controller call is audited automatically, with zero
- * logging code inside any controller.
- */
 @SpringBootTest(
         classes = TaskServiceApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.MOCK)

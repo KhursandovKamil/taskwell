@@ -24,10 +24,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * All endpoints are audited automatically by the AOP aspect;
- * this controller contains no logging code.
- */
 @Slf4j
 @RestController
 @RequestMapping("/api/tasks")

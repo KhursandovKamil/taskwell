@@ -51,13 +51,7 @@ class TaskControllerTest {
     @Autowired private AuditLogRepository auditLogRepository;
     @PersistenceContext private EntityManager entityManager;
 
-    /**
-     * Reloads the task through Hibernate so its checklist collection is a
-     * managed PersistentList. Tasks mutated directly in tests (plain
-     * ArrayList) aren't tracked by Hibernate's collection dirty checking,
-     * so a reload is required for add/remove assertions to hit the database.
-     */
-    private Task reloadThroughHibernate(Task task) {
+    private Task reloadTask(Task task) {
         entityManager.flush();
         entityManager.clear();
         return taskRepository.findById(task.getId()).orElseThrow();
@@ -260,7 +254,7 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.checklistItems[1].title").value("second item"));
 
         taskRepository.flush();
-        Task updated = reloadThroughHibernate(saved);
+        Task updated = reloadTask(saved);
         assertThat(updated.getChecklistItems()).hasSize(2);
         assertThat(updated.getChecklistItems().get(0).getTitle()).isEqualTo("first item");
         assertThat(updated.getChecklistItems().get(0).isCompleted()).isFalse();
@@ -277,7 +271,7 @@ class TaskControllerTest {
         saved.getChecklistItems().add(item);
         taskRepository.save(saved);
 
-        saved = reloadThroughHibernate(saved);
+        saved = reloadTask(saved);
 
         String body =
                 """
@@ -297,7 +291,7 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.checklistItems.length()").value(0));
 
         taskRepository.flush();
-        saved = reloadThroughHibernate(saved);
+        saved = reloadTask(saved);
         assertThat(saved.getChecklistItems()).isEmpty();
         assertThat(checklistItemRepository.findByTaskId(saved.getId())).isEmpty();
     }
@@ -312,7 +306,7 @@ class TaskControllerTest {
         saved.getChecklistItems().add(item);
         taskRepository.save(saved);
 
-        saved = reloadThroughHibernate(saved);
+        saved = reloadTask(saved);
 
         String body =
                 """
@@ -331,7 +325,7 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.checklistItems[0].title").value("existing item"));
 
         taskRepository.flush();
-        saved = reloadThroughHibernate(saved);
+        saved = reloadTask(saved);
         assertThat(saved.getChecklistItems()).hasSize(1);
         assertThat(saved.getChecklistItems().get(0).getTitle()).isEqualTo("existing item");
     }

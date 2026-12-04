@@ -2,9 +2,6 @@ package com.taskwell.notification.dto;
 
 import java.time.LocalDateTime;
 
-/**
- * Notification representation exposed via REST.
- */
 public record NotificationDTO(
         Long id,
         String entityType,
