@@ -5,7 +5,7 @@ import { PageLayout } from '@taskwell/ui';
 import { AppHeader } from '@ui/AppHeader';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { ToastStack } from '@modules/notifications/_ui';
-import { WebSocketListener } from '@modules/websocket/_ui/WebSocketListener';
+import { useWebSocketListener as UseWebSocketListener } from '@modules/websocket/_hooks/useWebSocketListener';
 import { DashboardBoard } from '@modules/tasks/board';
 import { TasksTable } from '@modules/tasks/table/TasksTable';
 import { NotificationsListPage } from '@modules/notifications/list';
@@ -44,7 +44,7 @@ export const App = () => {
         />
 
         <ToastStack />
-        <WebSocketListener />
+        <UseWebSocketListener />
         <Routes>
           <Route
             path="/"

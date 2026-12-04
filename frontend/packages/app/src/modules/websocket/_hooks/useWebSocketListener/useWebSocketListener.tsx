@@ -3,7 +3,7 @@ import { notificationsSlice } from '@modules/notifications/_slices';
 import type { NotificationEvent } from '@modules/websocket/_types';
 import { useWebSocketEvent } from '@modules/websocket/_hooks';
 
-export const WebSocketListener = () => {
+export const useWebSocketListener = () => {
   const dispatch = useDispatch();
 
   useWebSocketEvent(undefined, (data) => {

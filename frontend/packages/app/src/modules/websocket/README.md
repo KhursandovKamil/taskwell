@@ -28,8 +28,8 @@ The `watchWebSocket` saga reconnects with exponential backoff:
 
 ## How it wires into the app
 
-1. `App` (`src/App.tsx`) renders `<WebSocketListener />` alongside `<ToastStack />` inside `PageLayout`, so the listener is mounted for the whole application.
-2. `WebSocketListener` (`src/modules/websocket/_ui/WebSocketListener/WebSocketListener.tsx`) calls `useWebSocketEvent(undefined, handler)` to subscribe to **all** websocket events. When a message has a numeric `id`, it is dispatched as a notification through `notificationsSlice.actions.addNotification`, which surfaces it in the toast stack.
+1. `App` (`src/App.tsx`) renders `<useWebSocketListener />` alongside `<ToastStack />` inside `PageLayout`, so the listener is mounted for the whole application.
+2. `useWebSocketListener` (`src/modules/websocket/_hooks/useWebSocketListener/useWebSocketListener.tsx`) calls `useWebSocketEvent(undefined, handler)` to subscribe to **all** websocket events. When a message has a numeric `id`, it is dispatched as a notification through `notificationsSlice.actions.addNotification`, which surfaces it in the toast stack.
 
 ## Module layout
 
