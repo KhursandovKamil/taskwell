@@ -26,6 +26,10 @@ export function fetchNotifications(params: NotificationPageParams) {
   });
 }
 
+export function fetchUnreadCount() {
+  return apiClient.get<number>('/api/notifications/unread/count');
+}
+
 export function markNotificationRead(id: number) {
   return apiClient.post<NotificationEvent>(`/api/notifications/${id}/read`);
 }

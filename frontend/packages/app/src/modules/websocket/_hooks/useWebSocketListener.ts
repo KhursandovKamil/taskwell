@@ -24,6 +24,8 @@ export const useWebSocketListener = () => {
         notificationsSlice.actions.addNotification(data as NotificationEvent),
       );
 
+      dispatch(notificationsSlice.actions.fetchUnreadCount());
+
       dispatch(websocketSlice.actions.addMessage(data as NotificationEvent));
     }
   });

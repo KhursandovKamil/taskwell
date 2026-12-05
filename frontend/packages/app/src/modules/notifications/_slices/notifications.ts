@@ -43,6 +43,8 @@ export const notificationsSlice = createSlice({
       state.pagination.size = action.payload.size;
     },
 
+    fetchUnreadCount: (_state) => {},
+
     fetchNotificationsSuccess: (
       state,
       action: PayloadAction<{ items: NotificationEvent[]; total: number }>,
@@ -51,9 +53,6 @@ export const notificationsSlice = createSlice({
       state.error = null;
       state.items = action.payload.items;
       state.pagination.total = action.payload.total;
-      state.unreadCount = action.payload.items.filter(
-        (item) => !item.isRead,
-      ).length;
     },
 
     fetchNotificationsFailure: (state, action: PayloadAction<string>) => {
@@ -66,6 +65,10 @@ export const notificationsSlice = createSlice({
       action: PayloadAction<Partial<NotificationFilters>>,
     ) => {
       state.filters = { ...state.filters, ...action.payload };
+    },
+
+    setUnreadCount: (state, action: PayloadAction<number>) => {
+      state.unreadCount = action.payload;
     },
 
     markAsRead: (state, action: PayloadAction<number>) => {
@@ -148,6 +151,12 @@ export const notificationsSlice = createSlice({
       if (!action.payload.isRead) {
         state.unreadCount += 1;
       }
+    },
+  },
+
+  selectors: {
+    unreadCount: (state) => {
+      return state.unreadCount;
     },
   },
 });

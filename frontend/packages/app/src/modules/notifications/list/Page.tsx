@@ -183,6 +183,7 @@ export const NotificationsListPage = () => {
           Total count: {pagination.total}
         </span>
       </div>
+
       <div className="flex flex-wrap items-center gap-2 border-b border-[var(--ts-color-border)] pb-2">
         {FILTERS.map((filter) => (
           <Button
@@ -243,15 +244,18 @@ export const NotificationsListPage = () => {
                   checked={selectedIds.size === items.length}
                   onChange={handleSelectAll}
                 />
+
                 <span className="text-xs text-[var(--ts-color-text-muted)]">
                   Select all
                 </span>
+
                 {selectedIds.size > 0 && (
                   <span className="text-xs text-[var(--ts-color-text-muted)]">
                     ({selectedIds.size} selected)
                   </span>
                 )}
               </div>
+
               <div
                 data-testid="notifications-list"
                 className="space-y-2 mt-3"
@@ -281,9 +285,11 @@ export const NotificationsListPage = () => {
                         )
                       }
                     />
+
                     <div className="flex-1 min-w-0">
                       <NotificationCard notification={notification} />
                     </div>
+
                     <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
@@ -295,6 +301,7 @@ export const NotificationsListPage = () => {
                           ? 'Mark as unread'
                           : 'Mark as read'}
                       </Button>
+
                       <Button
                         variant="outline"
                         size="sm"
@@ -369,6 +376,7 @@ export const NotificationsListPage = () => {
               Showing <b>{startIndex}</b> to <b>{endIndex}</b> of{' '}
               <b>{pagination.total}</b> notifications
             </div>
+
             <div className="flex items-center gap-3">
               <Button
                 variant="outline"
@@ -384,6 +392,7 @@ export const NotificationsListPage = () => {
                 />
                 Prev
               </Button>
+
               <select
                 data-testid="page-size-select"
                 value={localSize}
@@ -399,9 +408,11 @@ export const NotificationsListPage = () => {
                   </option>
                 ))}
               </select>
+
               <span className="text-sm text-[var(--ts-color-text-muted)]">
                 page {localPage} of {totalPages}
               </span>
+
               <Button
                 variant="outline"
                 data-testid="next-page"

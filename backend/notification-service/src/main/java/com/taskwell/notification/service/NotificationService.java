@@ -20,71 +20,75 @@ import org.springframework.transaction.annotation.Transactional;
 @AllArgsConstructor
 public class NotificationService {
 
-    private final NotificationRepository repository;
-    private final NotificationEntityMapper mapper;
-    private final NotificationDTOProducer producer;
+  private final NotificationRepository repository;
+  private final NotificationEntityMapper mapper;
+  private final NotificationDTOProducer producer;
 
-    @Transactional(readOnly = true)
-    public Page<NotificationDTO> findNotifications(ReadStatus readStatus, Pageable pageable) {
-        Page<Notification> page =
-                readStatus == null
-                        ? repository.findAllByOrderByIsReadAscUpdatedOnDesc(pageable)
-                        : repository.findByIsReadOrderByUpdatedOnDesc(
-                                readStatus == ReadStatus.READ, pageable);
+  @Transactional(readOnly = true)
+  public Page<NotificationDTO> findNotifications(ReadStatus readStatus, Pageable pageable) {
+    Page<Notification> page =
+        readStatus == null
+            ? repository.findAllByOrderByIsReadAscUpdatedOnDesc(pageable)
+            : repository.findByIsReadOrderByUpdatedOnDesc(readStatus == ReadStatus.READ, pageable);
 
-        return page.map(mapper::toDTO);
+    return page.map(mapper::toDTO);
+  }
+
+  @Transactional
+  public Optional<NotificationDTO> markRead(Long id) {
+    return repository
+        .findById(id)
+        .map(notification -> {
+          notification.setRead(true);
+          return mapper.toDTO(repository.save(notification));
+        });
+  }
+
+  @Transactional(readOnly = true)
+  public long getUnreadCount() {
+    return repository.countByIsReadFalse();
+  }
+
+  @Transactional
+  public void bulkRead(List<Long> ids) {
+    bulkUpdateIsRead(ids, true);
+  }
+
+  @Transactional
+  public void bulkUnread(List<Long> ids) {
+    bulkUpdateIsRead(ids, false);
+  }
+
+  @Transactional
+  public void bulkDelete(List<Long> ids) {
+    repository.deleteAllByIdInBatch(ids);
+  }
+
+  @Transactional
+  public NotificationDTO createFromEvent(NotificationCreateDTO event) {
+    Notification notification = mapper.toEntity(event);
+
+    notification.setRead(false);
+
+    Notification saved = repository.save(notification);
+
+    log.info("Persisted notification {} for event {}", saved.getId(), event);
+
+    var dto = this.mapper.toDTO(saved);
+
+    // TODO: use Outbox pattern
+    this.producer.sendNotification(dto);
+
+    return dto;
+  }
+
+  private void bulkUpdateIsRead(List<Long> ids, boolean isRead) {
+    List<Notification> notifications = repository.findAllById(ids);
+
+    for (Notification notification : notifications) {
+      notification.setRead(isRead);
     }
 
-    @Transactional
-    public Optional<NotificationDTO> markRead(Long id) {
-        return repository
-                .findById(id)
-                .map(
-                        notification -> {
-                            notification.setRead(true);
-                            return mapper.toDTO(repository.save(notification));
-                        });
-    }
-
-    @Transactional
-    public void bulkRead(List<Long> ids) {
-        bulkUpdateIsRead(ids, true);
-    }
-
-    @Transactional
-    public void bulkUnread(List<Long> ids) {
-        bulkUpdateIsRead(ids, false);
-    }
-
-    @Transactional
-    public void bulkDelete(List<Long> ids) {
-        repository.deleteAllByIdInBatch(ids);
-    }
-
-    @Transactional
-    public NotificationDTO createFromEvent(NotificationCreateDTO event) {
-        Notification notification = mapper.toEntity(event);
-
-        notification.setRead(false);
-
-        Notification saved = repository.save(notification);
-
-        log.info("Persisted notification {} for event {}", saved.getId(), event);
-
-        var dto = this.mapper.toDTO(saved);
-
-        this.producer.sendNotification(dto);
-
-        return dto;
-    }
-
-    private void bulkUpdateIsRead(List<Long> ids, boolean isRead) {
-        List<Notification> notifications = repository.findAllById(ids);
-
-        for (Notification notification : notifications) {
-            notification.setRead(isRead);
-        }
-
-        repository.saveAll(notifications);
-    }
+    repository.saveAll(notifications);
+  }
 }

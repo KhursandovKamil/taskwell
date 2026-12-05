@@ -7,9 +7,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 public interface NotificationRepository
-        extends JpaRepository<Notification, Long>, JpaSpecificationExecutor<Notification> {
+    extends JpaRepository<Notification, Long>, JpaSpecificationExecutor<Notification> {
 
-    Page<Notification> findByIsReadOrderByUpdatedOnDesc(boolean isRead, Pageable pageable);
+  Page<Notification> findByIsReadOrderByUpdatedOnDesc(boolean isRead, Pageable pageable);
 
-    Page<Notification> findAllByOrderByIsReadAscUpdatedOnDesc(Pageable pageable);
+  Page<Notification> findAllByOrderByIsReadAscUpdatedOnDesc(Pageable pageable);
+
+  long countByIsReadFalse();
 }

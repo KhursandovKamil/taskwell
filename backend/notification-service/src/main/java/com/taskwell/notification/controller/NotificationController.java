@@ -15,47 +15,52 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/notifications")
 public class NotificationController {
 
-    private final NotificationService notificationService;
+  private final NotificationService notificationService;
 
-    public NotificationController(NotificationService notificationService) {
-        this.notificationService = notificationService;
-    }
+  public NotificationController(NotificationService notificationService) {
+    this.notificationService = notificationService;
+  }
 
-    @GetMapping
-    public Page<NotificationDTO> findAll(
-            @RequestParam(required = false) ReadStatus readStatus,
-            @PageableDefault(size = 20) Pageable pageable) {
-        log.debug("Fetching notifications: readStatus={} pageable={}", readStatus, pageable);
+  @GetMapping
+  public Page<NotificationDTO> findAll(
+      @RequestParam(required = false) ReadStatus readStatus,
+      @PageableDefault(size = 20) Pageable pageable) {
+    log.debug("Fetching notifications: readStatus={} pageable={}", readStatus, pageable);
 
-        return notificationService.findNotifications(readStatus, pageable);
-    }
+    return notificationService.findNotifications(readStatus, pageable);
+  }
 
-    @PostMapping("/{id}/read")
-    public ResponseEntity<NotificationDTO> markRead(@PathVariable Long id) {
-        return notificationService
-                .markRead(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
-    }
+  @PostMapping("/{id}/read")
+  public ResponseEntity<NotificationDTO> markRead(@PathVariable Long id) {
+    return notificationService
+        .markRead(id)
+        .map(ResponseEntity::ok)
+        .orElse(ResponseEntity.notFound().build());
+  }
 
-    @PostMapping("/bulk/read")
-    public ResponseEntity<Void> bulkRead(@RequestBody BulkNotificationRequest request) {
-        notificationService.bulkRead(request.ids());
+  @GetMapping("/unread/count")
+  public ResponseEntity<Long> getUnreadCount() {
+    return ResponseEntity.ok(notificationService.getUnreadCount());
+  }
 
-        return ResponseEntity.noContent().build();
-    }
+  @PostMapping("/bulk/read")
+  public ResponseEntity<Void> bulkRead(@RequestBody BulkNotificationRequest request) {
+    notificationService.bulkRead(request.ids());
 
-    @PostMapping("/bulk/unread")
-    public ResponseEntity<Void> bulkUnread(@RequestBody BulkNotificationRequest request) {
-        notificationService.bulkUnread(request.ids());
+    return ResponseEntity.noContent().build();
+  }
 
-        return ResponseEntity.noContent().build();
-    }
+  @PostMapping("/bulk/unread")
+  public ResponseEntity<Void> bulkUnread(@RequestBody BulkNotificationRequest request) {
+    notificationService.bulkUnread(request.ids());
 
-    @PostMapping("/bulk/delete")
-    public ResponseEntity<Void> bulkDelete(@RequestBody BulkNotificationRequest request) {
-        notificationService.bulkDelete(request.ids());
+    return ResponseEntity.noContent().build();
+  }
 
-        return ResponseEntity.noContent().build();
-    }
+  @PostMapping("/bulk/delete")
+  public ResponseEntity<Void> bulkDelete(@RequestBody BulkNotificationRequest request) {
+    notificationService.bulkDelete(request.ids());
+
+    return ResponseEntity.noContent().build();
+  }
 }

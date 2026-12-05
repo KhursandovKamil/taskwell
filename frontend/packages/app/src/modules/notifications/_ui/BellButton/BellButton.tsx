@@ -1,14 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Icon } from '@taskwell/ui';
-import type { RootState } from '@store/store';
 import { MAX_UNREAD_DISPLAY } from '@modules/notifications/_consts';
+import { notificationsSlice } from '../../_slices';
 
 export const BellButton = () => {
   const navigate = useNavigate();
-  const unreadCount = useSelector(
-    (state: RootState) => state['@notifications/notifications'].unreadCount,
-  );
+  const unreadCount = useSelector(notificationsSlice.selectors.unreadCount);
 
   const displayCount =
     unreadCount > MAX_UNREAD_DISPLAY
@@ -32,6 +30,7 @@ export const BellButton = () => {
         size={20}
         title="Notifications"
       />
+
       {unreadCount >= 1 && (
         <span
           data-testid="unread-counter"

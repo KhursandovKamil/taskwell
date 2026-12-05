@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Routes, Route } from 'react-router-dom';
 import { PageLayout } from '@taskwell/ui';
@@ -9,6 +9,7 @@ import { useWebSocketListener } from '@modules/websocket/_hooks/useWebSocketList
 import { DashboardBoard } from '@modules/tasks/board';
 import { TasksTable } from '@modules/tasks/table/TasksTable';
 import { NotificationsListPage } from '@modules/notifications/list';
+import { notificationsSlice } from '@modules/notifications/_slices';
 import { dashboardSlice } from '@modules/tasks/board/_slices';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 import { Router } from '@/app/Router';
@@ -19,6 +20,10 @@ export const App = () => {
   const dispatch = useDispatch();
 
   useWebSocketListener();
+
+  useEffect(() => {
+    dispatch(notificationsSlice.actions.fetchUnreadCount());
+  }, []);
 
   return (
     <Router>

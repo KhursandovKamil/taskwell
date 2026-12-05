@@ -18,24 +18,6 @@ const inferEventType = (eventName: string): EventType => {
   }
 };
 
-const accentClass = (eventType: EventType, variant: string): string => {
-  const shade = variant === 'dark' ? '400' : '500';
-
-  switch (eventType) {
-    case 'created':
-      return `border-l-4 border-l-green-${shade}`;
-
-    case 'updated':
-      return `border-l-4 border-l-orange-${shade}`;
-
-    case 'deleted':
-      return `border-l-4 border-l-red-${shade}`;
-
-    case 'info':
-      return `border-l-4 border-l-blue-${shade}`;
-  }
-};
-
 export const NotificationCard = ({ notification }: NotificationCardProps) => {
   const { theme } = useTheme();
 
@@ -49,13 +31,7 @@ export const NotificationCard = ({ notification }: NotificationCardProps) => {
         flex
         items-center
         gap-3
-        w-[400px]
         h-[80px]
-        rounded-lg
-        border
-        border-[var(--ts-color-border)]
-        ${accentClass(eventType, theme.variant)}
-        bg-[var(--ts-color-surface)]
         text-[var(--ts-color-text)]
         p-3
         pr-4
@@ -89,9 +65,6 @@ export const NotificationCard = ({ notification }: NotificationCardProps) => {
           className="text-sm font-semibold text-[var(--ts-color-text)] leading-snug truncate"
         >
           {getNotificationMessage(notification)}
-        </p>
-        <p className="text-xs text-[var(--ts-color-text-muted)] truncate">
-          {notification.entityType} #{notification.entityId}
         </p>
       </div>
     </div>
