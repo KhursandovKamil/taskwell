@@ -6,13 +6,15 @@ Task management SPA (React + TypeScript frontend, Java/Spring Boot backend, Post
 
 ```
 Taskwell/
-├── docker-compose.yml          # full stack: frontend + backend + postgres
+├── docker-compose.yml          # includes backend services + frontend
 ├── README.md                   # this file
 ├── backend/                    # Java/Maven microservices
 │   └── README.md               # source of truth: run backend locally
 ├── frontend/                   # pnpm/turborepo monorepo
 │   └── README.md               # source of truth: run frontend locally
-└── docs/
+├── docs/                       # architecture decision records (ADRs)
+├── specs/                      # feature specifications
+└── GLOSSARY.md                 # domain language reference
 ```
 
 ## Prerequisites
@@ -41,6 +43,9 @@ docker compose up --build
 Then open:
 - Frontend:  http://localhost:3000
 - API gateway: http://localhost:8080  (`/api/tasks/**` → task-service)
+- Task service directly: http://localhost:8081/tasks
+- Notification service: http://localhost:8082/notifications
+- WebSocket service: http://localhost:8083
 
 Teardown:
 
@@ -53,4 +58,4 @@ docker compose down -v
 Each child is self-contained and documents its own local setup:
 
 - Frontend: see `frontend/README.md` (dev server, build, typecheck)
-- Backend:  see `backend/README.md` (PostgreSQL, Maven profiles, run task-service + gateway)
+- Backend:  see `backend/README.md` (PostgreSQL, Kafka, Maven profiles, run task-service + gateway + notification-service + websocket-service)

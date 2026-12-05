@@ -42,6 +42,15 @@ Override the API base URL for dev:
 BASE_API_URL=http://localhost:8080 pnpm run dev
 ```
 
+## Configuration (`packages/app/.env`)
+
+Environment variables are injected at build time by `rspack.config.js` (dotenv + DefinePlugin) and exposed as `globalThis.CONFIG_ENVS`. Read them with `getConfigValue` from `@config` — see `packages/app/src/config/README.md`.
+
+| Variable             | Example                 | Required |
+| -------------------- | ----------------------- | -------- |
+| `BASE_API_URL`       | `http://localhost:8080` | Yes      |
+| `WEBSOCKET_BASE_URL` | `ws://localhost:8080`   | Yes      |
+
 ## Build (production)
 
 ```bash
@@ -72,3 +81,4 @@ pnpm run typecheck    # turbo run typecheck  -> tsc --noEmit across workspaces
 ## Notes
 
 - `@taskwell/ui` resolves as a pnpm workspace package; no symlink or custom rspack alias is required.
+- `@config` path alias resolves to `packages/app/src/config` — see `packages/app/src/config/README.md` for the `getConfigValue` helper.
