@@ -116,6 +116,7 @@
                 <module>task-service</module>
                 <module>notification-service</module>
                 <module>websocket-service</module>
+                <module>auth-service</module>
             </modules>
             <build>
                 <defaultGoal>clean install</defaultGoal>
@@ -155,6 +156,16 @@
             <modules>
                 <module>common</module>
                 <module>websocket-service</module>
+            </modules>
+            <build>
+                <defaultGoal>clean spring-boot:run</defaultGoal>
+            </build>
+        </profile>
+        <profile>
+            <id>auth-service</id>
+            <modules>
+                <module>common</module>
+                <module>auth-service</module>
             </modules>
             <build>
                 <defaultGoal>clean spring-boot:run</defaultGoal>
