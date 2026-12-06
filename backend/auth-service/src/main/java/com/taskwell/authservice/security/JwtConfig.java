@@ -13,7 +13,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
 @Configuration
@@ -29,6 +31,15 @@ public class JwtConfig {
     RSAPrivateKey privateKey = loadPrivateKey(privateKeyLocation);
     RSAPublicKey publicKey = loadPublicKey(publicKeyLocation);
     return NimbusJwtEncoder.withKeyPair(publicKey, privateKey).build();
+  }
+
+  @Bean
+  public JwtDecoder jwtDecoder(
+      @Value("${auth.jwt.public-key-location:classpath:keys/jwt-public.pem}")
+          Resource publicKeyLocation)
+      throws Exception {
+    RSAPublicKey publicKey = loadPublicKey(publicKeyLocation);
+    return NimbusJwtDecoder.withPublicKey(publicKey).build();
   }
 
   static RSAPrivateKey loadPrivateKey(Resource resource) throws Exception {

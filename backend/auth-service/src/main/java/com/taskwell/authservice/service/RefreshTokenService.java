@@ -26,12 +26,15 @@ public class RefreshTokenService {
 
   public RefreshTokenService(
       RefreshTokenRepository repository,
-      @Value("${auth.jwt.refresh-token-ttl-seconds:604800}") long refreshTokenTtlSeconds)
-      throws NoSuchAlgorithmException {
+      @Value("${auth.jwt.refresh-token-ttl-seconds:604800}") long refreshTokenTtlSeconds) {
     this.repository = repository;
     this.refreshTokenTtlSeconds = refreshTokenTtlSeconds;
     this.secureRandom = new SecureRandom();
-    this.messageDigest = MessageDigest.getInstance("SHA-256");
+    try {
+      this.messageDigest = MessageDigest.getInstance("SHA-256");
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException("SHA-256 MessageDigest is not available", e);
+    }
   }
 
   public String issueRefreshToken(Long subjectId, String ipAddress, String userAgent) {
