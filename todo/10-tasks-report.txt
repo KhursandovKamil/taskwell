@@ -1,9 +1,0 @@
-Project: ~/projects/taskwell
-
-Features:
-
-- Report page "/report" with graph blocks:
- 1) stacked bar chart with tasks per day
- 2) pie chart with completed and uncompleted tasks per year
- 3) amount of in progress tasks
- 4) top 5 assignees with in progress tasks

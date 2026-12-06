@@ -1,6 +1,0 @@
-Manage tasks (table) will have a checkbox as first column and for each row in the table.
-Bulk actions: delete selected tasks, update the status
-
-Bulk actions available only if at least one row selected.
-# of selected items display.
-If the task deleted while rows are selected then update # of selected items accordingly
