@@ -12,3 +12,10 @@ spring:
 
 server:
   port: 8081
+
+auth:
+  jwt:
+    private-key-location: classpath:keys/jwt-private.pem
+    public-key-location: classpath:keys/jwt-public.pem
+    access-token-ttl-seconds: 900
+    refresh-token-ttl-seconds: 604800
