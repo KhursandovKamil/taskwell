@@ -13,49 +13,71 @@ import java.util.List;
 @Table(name = "tasks")
 public class Task extends BaseEntity {
 
-    @Column(name = "name", nullable = false, length = 255)
-    private String name;
+  @Column(name = "name", nullable = false, length = 255)
+  private String name;
 
-    @Column(name = "description", length = 1000)
-    private String description;
+  @Column(name = "description", length = 1000)
+  private String description;
 
-    @Column(name = "status", nullable = false, length = 50)
-    private String status;
+  @Column(name = "status", nullable = false, length = 50)
+  private String status;
 
-    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<ChecklistItem> checklistItems = new ArrayList<>();
+  @Column(name = "account_id")
+  private Long accountId;
 
-    public Task() {}
+  @Column(name = "assignee_id")
+  private Long assigneeId;
 
-    public String getName() {
-        return name;
-    }
+  @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
+  private List<ChecklistItem> checklistItems = new ArrayList<>();
 
-    public void setName(String name) {
-        this.name = name;
-    }
+  public Task() {}
 
-    public String getDescription() {
-        return description;
-    }
+  public String getName() {
+    return name;
+  }
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
+  public void setName(String name) {
+    this.name = name;
+  }
 
-    public String getStatus() {
-        return status;
-    }
+  public String getDescription() {
+    return description;
+  }
 
-    public void setStatus(String status) {
-        this.status = status;
-    }
+  public void setDescription(String description) {
+    this.description = description;
+  }
 
-    public List<ChecklistItem> getChecklistItems() {
-        return checklistItems;
-    }
+  public String getStatus() {
+    return status;
+  }
 
-    public void setChecklistItems(List<ChecklistItem> checklistItems) {
-        this.checklistItems = checklistItems;
-    }
+  public void setStatus(String status) {
+    this.status = status;
+  }
+
+  public Long getAccountId() {
+    return accountId;
+  }
+
+  public void setAccountId(Long accountId) {
+    this.accountId = accountId;
+  }
+
+  public Long getAssigneeId() {
+    return assigneeId;
+  }
+
+  public void setAssigneeId(Long assigneeId) {
+    this.assigneeId = assigneeId;
+  }
+
+  public List<ChecklistItem> getChecklistItems() {
+    return checklistItems;
+  }
+
+  public void setChecklistItems(List<ChecklistItem> checklistItems) {
+    this.checklistItems = checklistItems;
+  }
 }

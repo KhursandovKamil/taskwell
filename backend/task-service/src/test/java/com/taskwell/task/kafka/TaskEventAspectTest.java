@@ -28,157 +28,160 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(
-        classes = TaskServiceApplication.class,
-        webEnvironment = SpringBootTest.WebEnvironment.MOCK)
+    classes = TaskServiceApplication.class,
+    webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
 @Import(TaskEventAspectTest.TestConfig.class)
 class TaskEventAspectTest {
 
-    @Autowired private MockMvc mockMvc;
-    @Autowired private JdbcTemplate jdbcTemplate;
-    @Autowired private TaskRepository taskRepository;
-    @Autowired private TaskEventProducer taskEventProducer;
+  @Autowired private MockMvc mockMvc;
+  @Autowired private JdbcTemplate jdbcTemplate;
+  @Autowired private TaskRepository taskRepository;
+  @Autowired private TaskEventProducer taskEventProducer;
 
-    @BeforeEach
-    void setUp() throws Exception {
-        jdbcTemplate.execute("DROP TABLE IF EXISTS checklist_items");
-        jdbcTemplate.execute("DROP TABLE IF EXISTS tasks");
-        jdbcTemplate.execute("DROP TABLE IF EXISTS audit_log");
-        MigrationUtil.apply(jdbcTemplate, "V1__create_tasks_table.sql");
-        MigrationUtil.apply(jdbcTemplate, "V2__create_checklist_items_table.sql");
-        MigrationUtil.apply(jdbcTemplate, "V3__create_audit_log_table.sql");
-        taskRepository.deleteAll();
-        Mockito.clearInvocations(taskEventProducer);
-    }
+  @BeforeEach
+  void setUp() throws Exception {
+    jdbcTemplate.execute("DROP TABLE IF EXISTS checklist_items");
+    jdbcTemplate.execute("DROP TABLE IF EXISTS tasks");
+    jdbcTemplate.execute("DROP TABLE IF EXISTS audit_log");
+    MigrationUtil.apply(jdbcTemplate, "V1__create_tasks_table.sql");
+    MigrationUtil.apply(jdbcTemplate, "V2__create_checklist_items_table.sql");
+    MigrationUtil.apply(jdbcTemplate, "V3__create_audit_log_table.sql");
+    MigrationUtil.apply(jdbcTemplate, "V4__add_account_id_to_tasks.sql");
+    MigrationUtil.apply(jdbcTemplate, "V5__add_assignee_id_to_tasks.sql");
+    taskRepository.deleteAll();
+    Mockito.clearInvocations(taskEventProducer);
+  }
 
-    @Test
-    void createTaskEmitsTaskCreatedEvent() throws Exception {
-        String body =
-                """
-                {
-                    "name": "New task",
-                    "description": "do something",
-                    "checklistItems": ["first item"]
-                }
-                """;
-
-        mockMvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isCreated());
-
-        verify(taskEventProducer).sendTaskCreated(any(NotificationCreateDTO.class));
-    }
-
-    @Test
-    void createTaskDoesNotEmitUpdateOrDeleteEvent() throws Exception {
-        String body =
-                """
-                {
-                    "name": "New task",
-                    "description": "do something"
-                }
-                """;
-
-        mockMvc.perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isCreated());
-
-        verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationCreateDTO.class));
-        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationCreateDTO.class));
-    }
-
-    @Test
-    void updateTaskEmitsTaskUpdatedEvent() throws Exception {
-        Long taskId = taskRepository.save(newTask("Existing task", "desc", "TODO")).getId();
-        String body =
-                """
-                {
-                    "name": "Updated name",
-                    "description": "updated description",
-                    "status": "DONE"
-                }
-                """;
-
-        mockMvc.perform(
-                        put("/api/tasks/{id}", taskId)
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(body))
-                .andExpect(status().isOk());
-
-        verify(taskEventProducer).sendTaskUpdated(any(NotificationCreateDTO.class));
-    }
-
-    @Test
-    void updateTaskDoesNotEmitCreateOrDeleteEvent() throws Exception {
-        Long taskId = taskRepository.save(newTask("Existing task", "desc", "TODO")).getId();
-        String body =
-                """
-                {
-                    "name": "Updated name",
-                    "description": "updated description",
-                    "status": "DONE"
-                }
-                """;
-
-        mockMvc.perform(
-                        put("/api/tasks/{id}", taskId)
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(body))
-                .andExpect(status().isOk());
-
-        verify(taskEventProducer, never()).sendTaskCreated(any(NotificationCreateDTO.class));
-        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationCreateDTO.class));
-    }
-
-    @Test
-    void deleteTaskEmitsTaskDeletedEvent() throws Exception {
-        Long taskId = taskRepository.save(newTask("To be deleted", "desc", "TODO")).getId();
-
-        mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
-
-        verify(taskEventProducer).sendTaskDeleted(any(NotificationCreateDTO.class));
-    }
-
-    @Test
-    void deleteTaskDoesNotEmitCreateOrUpdateEvent() throws Exception {
-        Long taskId = taskRepository.save(newTask("To be deleted", "desc", "TODO")).getId();
-
-        mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
-
-        verify(taskEventProducer, never()).sendTaskCreated(any(NotificationCreateDTO.class));
-        verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationCreateDTO.class));
-    }
-
-    @Test
-    void deleteNonExistentTaskDoesNotEmitEvent() throws Exception {
-        mockMvc.perform(delete("/api/tasks/{id}", 999L)).andExpect(status().isNotFound());
-
-        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationCreateDTO.class));
-    }
-
-    @Test
-    void getTasksDoesNotEmitAnyEvent() throws Exception {
-        mockMvc.perform(get("/api/tasks")).andExpect(status().isOk());
-
-        verify(taskEventProducer, never()).sendTaskCreated(any(NotificationCreateDTO.class));
-        verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationCreateDTO.class));
-        verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationCreateDTO.class));
-    }
-
-    private com.taskwell.task.entity.Task newTask(String name, String description, String status) {
-        com.taskwell.task.entity.Task task = new com.taskwell.task.entity.Task();
-
-        task.setName(name);
-        task.setDescription(description);
-        task.setStatus(status);
-
-        return taskRepository.save(task);
-    }
-
-    @TestConfiguration
-    static class TestConfig {
-        @Bean
-        @Primary
-        public TaskEventProducer taskEventProducer() {
-            return Mockito.mock(TaskEventProducer.class);
+  @Test
+  void createTaskEmitsTaskCreatedEvent() throws Exception {
+    String body =
+        """
+        {
+            "name": "New task",
+            "description": "do something",
+            "checklistItems": ["first item"]
         }
+        """;
+
+    mockMvc
+        .perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isCreated());
+
+    verify(taskEventProducer).sendTaskCreated(any(NotificationCreateDTO.class));
+  }
+
+  @Test
+  void createTaskDoesNotEmitUpdateOrDeleteEvent() throws Exception {
+    String body =
+        """
+        {
+            "name": "New task",
+            "description": "do something"
+        }
+        """;
+
+    mockMvc
+        .perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isCreated());
+
+    verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationCreateDTO.class));
+    verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationCreateDTO.class));
+  }
+
+  @Test
+  void updateTaskEmitsTaskUpdatedEvent() throws Exception {
+    Long taskId = taskRepository.save(newTask("Existing task", "desc", "TODO")).getId();
+    String body =
+        """
+        {
+            "name": "Updated name",
+            "description": "updated description",
+            "status": "DONE"
+        }
+        """;
+
+    mockMvc
+        .perform(
+            put("/api/tasks/{id}", taskId).contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isOk());
+
+    verify(taskEventProducer).sendTaskUpdated(any(NotificationCreateDTO.class));
+  }
+
+  @Test
+  void updateTaskDoesNotEmitCreateOrDeleteEvent() throws Exception {
+    Long taskId = taskRepository.save(newTask("Existing task", "desc", "TODO")).getId();
+    String body =
+        """
+        {
+            "name": "Updated name",
+            "description": "updated description",
+            "status": "DONE"
+        }
+        """;
+
+    mockMvc
+        .perform(
+            put("/api/tasks/{id}", taskId).contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isOk());
+
+    verify(taskEventProducer, never()).sendTaskCreated(any(NotificationCreateDTO.class));
+    verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationCreateDTO.class));
+  }
+
+  @Test
+  void deleteTaskEmitsTaskDeletedEvent() throws Exception {
+    Long taskId = taskRepository.save(newTask("To be deleted", "desc", "TODO")).getId();
+
+    mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
+
+    verify(taskEventProducer).sendTaskDeleted(any(NotificationCreateDTO.class));
+  }
+
+  @Test
+  void deleteTaskDoesNotEmitCreateOrUpdateEvent() throws Exception {
+    Long taskId = taskRepository.save(newTask("To be deleted", "desc", "TODO")).getId();
+
+    mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
+
+    verify(taskEventProducer, never()).sendTaskCreated(any(NotificationCreateDTO.class));
+    verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationCreateDTO.class));
+  }
+
+  @Test
+  void deleteNonExistentTaskDoesNotEmitEvent() throws Exception {
+    mockMvc.perform(delete("/api/tasks/{id}", 999L)).andExpect(status().isNotFound());
+
+    verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationCreateDTO.class));
+  }
+
+  @Test
+  void getTasksDoesNotEmitAnyEvent() throws Exception {
+    mockMvc.perform(get("/api/tasks")).andExpect(status().isOk());
+
+    verify(taskEventProducer, never()).sendTaskCreated(any(NotificationCreateDTO.class));
+    verify(taskEventProducer, never()).sendTaskUpdated(any(NotificationCreateDTO.class));
+    verify(taskEventProducer, never()).sendTaskDeleted(any(NotificationCreateDTO.class));
+  }
+
+  private com.taskwell.task.entity.Task newTask(String name, String description, String status) {
+    com.taskwell.task.entity.Task task = new com.taskwell.task.entity.Task();
+
+    task.setName(name);
+    task.setDescription(description);
+    task.setStatus(status);
+    task.setAccountId(1L);
+
+    return taskRepository.save(task);
+  }
+
+  @TestConfiguration
+  static class TestConfig {
+    @Bean
+    @Primary
+    public TaskEventProducer taskEventProducer() {
+      return Mockito.mock(TaskEventProducer.class);
     }
+  }
 }
