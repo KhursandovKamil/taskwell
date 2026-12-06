@@ -35,7 +35,7 @@ public class RefreshToken {
   @Column(name = "ip_address", length = 45)
   private String ipAddress;
 
-  @Column(name = "user_agent", length = 1000)
+  @Column(name = "user_agent", columnDefinition = "TEXT")
   private String userAgent;
 
   @PrePersist
