@@ -52,6 +52,41 @@ services:
     networks:
       - taskwell
 
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    container_name: auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-taskwell-service:5432/auth_db
+      SPRING_DATASOURCE_USERNAME: taskwell
+      SPRING_DATASOURCE_PASSWORD: taskwell
+    depends_on:
+      postgres-taskwell-service:
+        condition: service_healthy
+    networks:
+      - taskwell
+
+  user-service:
+    build:
+      context: .
+      dockerfile: user-service/Dockerfile
+    container_name: user-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-taskwell-service:5432/user_db
+      SPRING_DATASOURCE_USERNAME: taskwell
+      SPRING_DATASOURCE_PASSWORD: taskwell
+    depends_on:
+      postgres-taskwell-service:
+        condition: service_healthy
+    networks:
+      - taskwell
+
   task-service:
     build:
       context: .
