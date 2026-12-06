@@ -16,4 +16,4 @@ spring:
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
 
 server:
-  port: 8081
+  port: 8083

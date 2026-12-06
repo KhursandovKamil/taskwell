@@ -12,5 +12,5 @@ RUN mvn -q -pl task-service -am clean package -DskipTests
 FROM eclipse-temurin:27-jre
 WORKDIR /app
 COPY --from=builder /workspace/task-service/target/*.jar app.jar
-EXPOSE 8081
+EXPOSE 8083
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

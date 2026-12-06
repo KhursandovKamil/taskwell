@@ -11,5 +11,5 @@ RUN mvn -q -pl websocket-service -am clean package -DskipTests
 FROM eclipse-temurin:27-jre
 WORKDIR /app
 COPY --from=builder /workspace/websocket-service/target/*.jar app.jar
-EXPOSE 8083
+EXPOSE 8085
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

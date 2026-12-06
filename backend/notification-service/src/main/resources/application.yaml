@@ -40,4 +40,4 @@ spring:
               default:
                 type: com.taskwell.common.dto.NotificationCreateDTO
 server:
-  port: 8082
+  port: 8084
