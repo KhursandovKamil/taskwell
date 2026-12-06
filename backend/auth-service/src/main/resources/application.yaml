@@ -10,6 +10,27 @@ spring:
       ddl-auto: update
     show-sql: true
 
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:false}
+          starttls:
+            enable: ${SMTP_STARTTLS_ENABLE:false}
+
+app:
+  mail:
+    from: ${MAIL_FROM:noreply@taskwell.local}
+
+management:
+  health:
+    mail:
+      enabled: false
+
 server:
   port: 8081
 
@@ -19,3 +40,13 @@ auth:
     public-key-location: classpath:keys/jwt-public.pem
     access-token-ttl-seconds: 900
     refresh-token-ttl-seconds: 604800
+  password:
+    argon2:
+      salt-length: 16
+      hash-length: 32
+      parallelism: 1
+      memory: 65536
+      iterations: 3
+  email:
+    verification-token-ttl-seconds: 86400
+    temp-password-ttl-seconds: 3600

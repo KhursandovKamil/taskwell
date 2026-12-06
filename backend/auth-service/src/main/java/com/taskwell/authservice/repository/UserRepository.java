@@ -14,4 +14,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
   Optional<User> findByIdAndParentIdIsNull(Long id);
 
   List<User> findByParentId(Long parentId);
+
+  Optional<User> findByEmailVerificationToken(String token);
 }
