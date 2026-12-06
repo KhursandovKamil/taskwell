@@ -30,7 +30,7 @@ public class NotificationController {
     return notificationService.findNotifications(readStatus, pageable);
   }
 
-  @PostMapping("/{id}/read")
+  @PatchMapping("/{id}/read")
   public ResponseEntity<NotificationDTO> markRead(@PathVariable Long id) {
     return notificationService
         .markRead(id)
@@ -43,21 +43,21 @@ public class NotificationController {
     return ResponseEntity.ok(notificationService.getUnreadCount());
   }
 
-  @PostMapping("/bulk/read")
+  @PatchMapping("/bulk/read")
   public ResponseEntity<Void> bulkRead(@RequestBody BulkNotificationRequest request) {
     notificationService.bulkRead(request.ids());
 
     return ResponseEntity.noContent().build();
   }
 
-  @PostMapping("/bulk/unread")
+  @PatchMapping("/bulk/unread")
   public ResponseEntity<Void> bulkUnread(@RequestBody BulkNotificationRequest request) {
     notificationService.bulkUnread(request.ids());
 
     return ResponseEntity.noContent().build();
   }
 
-  @PostMapping("/bulk/delete")
+  @PatchMapping("/bulk/delete")
   public ResponseEntity<Void> bulkDelete(@RequestBody BulkNotificationRequest request) {
     notificationService.bulkDelete(request.ids());
 

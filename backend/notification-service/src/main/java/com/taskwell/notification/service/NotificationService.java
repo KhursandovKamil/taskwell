@@ -21,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class NotificationService {
 
   private final NotificationRepository repository;
-  private final NotificationEntityMapper mapper;
   private final NotificationDTOProducer producer;
 
   @Transactional(readOnly = true)
@@ -31,7 +30,7 @@ public class NotificationService {
             ? repository.findAllByOrderByIsReadAscUpdatedOnDesc(pageable)
             : repository.findByIsReadOrderByUpdatedOnDesc(readStatus == ReadStatus.READ, pageable);
 
-    return page.map(mapper::toDTO);
+    return page.map(this::toDTO);
   }
 
   @Transactional
@@ -40,7 +39,7 @@ public class NotificationService {
         .findById(id)
         .map(notification -> {
           notification.setRead(true);
-          return mapper.toDTO(repository.save(notification));
+          return toDTO(repository.save(notification));
         });
   }
 
@@ -66,7 +65,7 @@ public class NotificationService {
 
   @Transactional
   public NotificationDTO createFromEvent(NotificationCreateDTO event) {
-    Notification notification = mapper.toEntity(event);
+    Notification notification = toEntity(event);
 
     notification.setRead(false);
 
@@ -74,7 +73,7 @@ public class NotificationService {
 
     log.info("Persisted notification {} for event {}", saved.getId(), event);
 
-    var dto = this.mapper.toDTO(saved);
+    var dto = toDTO(saved);
 
     // TODO: use Outbox pattern
     this.producer.sendNotification(dto);
@@ -90,5 +89,33 @@ public class NotificationService {
     }
 
     repository.saveAll(notifications);
+  }
+
+  private NotificationDTO toDTO(Notification entity) {
+    if (entity == null) {
+      return null;
+    }
+    return new NotificationDTO(
+        entity.getId(),
+        entity.getEntityType(),
+        entity.getEntityId(),
+        entity.getEventName(),
+        entity.isRead(),
+        entity.getCreatedOn(),
+        entity.getUpdatedOn());
+  }
+
+  private Notification toEntity(NotificationCreateDTO event) {
+    if (event == null) {
+      return null;
+    }
+    Notification notification = new Notification();
+    notification.setEntityType(event.entityType());
+    notification.setEntityId(event.entityId());
+    notification.setEventName(event.eventName());
+    notification.setRead(false);
+    notification.setTitle("Notification");
+    notification.setMessage(null);
+    return notification;
   }
 }

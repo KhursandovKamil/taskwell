@@ -10,63 +10,97 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "notifications")
 @AttributeOverrides({
-    @AttributeOverride(
-            name = "createdOn",
-            column = @Column(name = "inserted_on", nullable = false, updatable = false)),
-    @AttributeOverride(name = "updatedOn", column = @Column(name = "updated_on", nullable = false))
+  @AttributeOverride(
+      name = "createdOn",
+      column = @Column(name = "inserted_on", nullable = false, updatable = false)),
+  @AttributeOverride(name = "updatedOn", column = @Column(name = "updated_on", nullable = false))
 })
 public class Notification extends BaseEntity {
 
-    @Column(name = "entity_type", nullable = false, length = 50)
-    private String entityType;
+  @Column(name = "entity_type", nullable = false, length = 50)
+  private String entityType;
 
-    @Column(name = "entity_id", nullable = false)
-    private Long entityId;
+  @Column(name = "entity_id", nullable = false)
+  private Long entityId;
 
-    @Column(name = "event_name", nullable = false, length = 50)
-    private String eventName;
+  @Column(name = "event_name", nullable = false, length = 50)
+  private String eventName;
 
-    @Column(name = "is_read", nullable = false)
-    private boolean isRead;
+  @Column(name = "is_read", nullable = false)
+  private boolean isRead;
 
-    public Notification() {}
+  @Column(name = "title", nullable = false, length = 255)
+  private String title;
 
-    public Notification(String entityType, Long entityId, String eventName) {
-        this.entityType = entityType;
-        this.entityId = entityId;
-        this.eventName = eventName;
-        this.isRead = false;
-    }
+  @Column(name = "message", length = 1000)
+  private String message;
 
-    public String getEntityType() {
-        return entityType;
-    }
+  public Notification() {}
 
-    public void setEntityType(String entityType) {
-        this.entityType = entityType;
-    }
+  public Notification(String entityType, Long entityId, String eventName) {
+    this.entityType = entityType;
+    this.entityId = entityId;
+    this.eventName = eventName;
+    this.isRead = false;
+    this.title = "Notification";
+    this.message = null;
+  }
 
-    public Long getEntityId() {
-        return entityId;
-    }
+  public Notification(
+      String entityType, Long entityId, String eventName, String title, String message) {
+    this.entityType = entityType;
+    this.entityId = entityId;
+    this.eventName = eventName;
+    this.isRead = false;
+    this.title = title;
+    this.message = message;
+  }
 
-    public void setEntityId(Long entityId) {
-        this.entityId = entityId;
-    }
+  public String getEntityType() {
+    return entityType;
+  }
 
-    public boolean isRead() {
-        return isRead;
-    }
+  public void setEntityType(String entityType) {
+    this.entityType = entityType;
+  }
 
-    public void setRead(boolean read) {
-        isRead = read;
-    }
+  public Long getEntityId() {
+    return entityId;
+  }
 
-    public String getEventName() {
-        return eventName;
-    }
+  public void setEntityId(Long entityId) {
+    this.entityId = entityId;
+  }
 
-    public void setEventName(String eventName) {
-        this.eventName = eventName;
-    }
+  public boolean isRead() {
+    return isRead;
+  }
+
+  public void setRead(boolean read) {
+    isRead = read;
+  }
+
+  public String getEventName() {
+    return eventName;
+  }
+
+  public void setEventName(String eventName) {
+    this.eventName = eventName;
+  }
+
+  public String getTitle() {
+    return title;
+  }
+
+  public void setTitle(String title) {
+    this.title = title;
+  }
+
+  public String getMessage() {
+    return message;
+  }
+
+  public void setMessage(String message) {
+    this.message = message;
+  }
 }
