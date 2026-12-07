@@ -19,13 +19,13 @@ public class Task extends BaseEntity {
   @Column(name = "description", length = 1000)
   private String description;
 
-  @Column(name = "status", nullable = false, length = 50)
+  @Column(name = "status", nullable = false, length = 15)
   private String status;
 
-  @Column(name = "account_id")
+  @Column(name = "account_id", nullable = false)
   private Long accountId;
 
-  @Column(name = "assignee_id")
+  @Column(name = "assignee_id", nullable = false)
   private Long assigneeId;
 
   @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)

@@ -52,7 +52,6 @@ class TaskRepositoryTest {
     item2.setTitle("second");
     item2.setCompleted(true);
     item2.setTask(task);
-
     task.setChecklistItems(List.of(item1, item2));
 
     Task saved = taskRepository.save(task);

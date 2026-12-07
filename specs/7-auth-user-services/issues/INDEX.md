@@ -4,22 +4,22 @@
 
 | # | File | Status |
 |---|------|--------|
-| 1 | `backend/01-auth-service-scaffold.md` | Proposed |
-| 2 | `backend/02-auth-service-schema.md` | Proposed |
-| 3 | `backend/03-auth-service-jwt-rs256.md` | Proposed |
-| 4 | `backend/04-auth-service-auth-controller.md` | Proposed |
-| 5 | `backend/05-user-service-scaffold.md` | Proposed |
-| 6 | `backend/06-user-service-schema.md` | Proposed |
-| 7 | `backend/07-user-service-user-controller.md` | Proposed |
-| 8 | `backend/08-user-service-task-controller.md` | Proposed |
-| 9 | `backend/09-security-enforcement.md` | Proposed |
-| 10 | `backend/10-port-reassignment.md` | Proposed |
-| 11 | `backend/11-apigateway-routes.md` | Proposed |
-| 12 | `backend/12-docker-compose-add-services.md` | Proposed |
-| 13 | `backend/13-argon2id-password-encoder.md` | Proposed |
-| 14 | `backend/14-email-sending.md` | Proposed |
-| 15 | `backend/15-common-auth-dtos.md` | Proposed |
-| 16 | `backend/16-cross-service-users-table.md` | Proposed |
+| 1 | `backend/01-auth-service-scaffold.md` | Implemented |
+| 2 | `backend/02-auth-service-schema.md` | Implemented |
+| 3 | `backend/03-auth-service-jwt-rs256.md` | Implemented |
+| 4 | `backend/04-auth-service-auth-controller.md` | Implemented |
+| 5 | `backend/05-user-service-scaffold.md` | Implemented |
+| 6 | `backend/06-user-service-schema.md` | Implemented |
+| 7 | `backend/07-user-service-user-controller.md` | Implemented |
+| 8 | `backend/08-user-service-task-controller.md` | Implemented |
+| 9 | `backend/09-security-enforcement.md` | Implemented |
+| 10 | `backend/10-port-reassignment.md` | Implemented |
+| 11 | `backend/11-apigateway-routes.md` | Implemented |
+| 12 | `backend/12-docker-compose-add-services.md` | Implemented |
+| 13 | `backend/13-argon2id-password-encoder.md` | Implemented |
+| 14 | `backend/14-email-sending.md` | Implemented |
+| 15 | `backend/15-common-auth-dtos.md` | Implemented |
+| 16 | `backend/16-cross-service-users-table.md` | Implemented |
 
 ## Frontend
 
