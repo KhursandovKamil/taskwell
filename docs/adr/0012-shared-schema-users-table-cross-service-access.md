@@ -1,5 +1,7 @@
 # Shared schema for cross-service users table access
 
+> **Status:** Superseded by [ADR 0013](0013-separate-databases-for-auth-and-user-services.md) — separate databases for auth (`auth_db`, owned by `auth-service`) and user (`users_db`, owned by `user-service`) services, communicating only via synchronous REST client. Retained for historical reference.
+
 `user-service` reads and writes the `users` table, in the `users_db` database. `auth-service` retains schema ownership (`spring.jpa.hibernate.ddl-auto=update`); `user-service` uses `spring.jpa.hibernate.ddl-auto=validate` so it never mutates the shared `users` or `refresh_tokens` tables. Both services connect to `jdbc:postgresql://localhost:5432/auth_db` locally and to the `auth_db` database on the shared Postgres container in Docker.
 
 ## Considered options

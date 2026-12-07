@@ -1,6 +1,6 @@
 # Separate databases for auth and user services
 
-auth-service and user-service previously shared `auth_db` (ADR 0012). The domain model now splits authentication concerns from user/account concerns: `auth_db` holds authentication-only columns, while `users_db` holds user/account columns and optional profiles. Services communicate via synchronous REST client only.
+ADR 0013 supersedes ADR 0012 (shared schema). `auth-service` owns `auth_db` and `user-service` owns `users_db`; the services communicate only via a synchronous REST client, and there are no cross-database foreign keys. `auth_db` holds authentication-only columns, while `users_db` holds user/account columns and optional profiles.
 
 Considered Options:
 
@@ -10,7 +10,11 @@ Considered Options:
 
 Consequences:
 
+- `auth-service` owns the auth-only columns on `auth_db.users`: `id`, `email`, `password_hash`, `role`, `username` (mandatory), `is_verified`, `email_verification_token`, `email_verification_expires_at`, `is_hidden`, `is_deleted`.
+- `user-service` owns the user/account columns on `users_db.users`: `id` (same value as `auth_db.users.id`), `parent_id` (optional; NULL means the row is an account), `first_name`, `last_name`, `surname` (optional), `email` (duplicated), `username` (duplicated), plus mirrored `is_deleted`. `user-service` also owns the optional `users_db.profiles` table, 1:1 with `users_db.users`.
+- No cross-database foreign keys: `users_db.users` references no table in `auth_db`, and `auth_db` references no table in `users_db`. The shared `id` is a logical link only.
+- `is_deleted` on `auth_db.users` is the soft-delete source of truth; it is mirrored in `users_db.users` for local filtering.
+- The shared `@WhereNotDeleted` pattern (in `common`) auto-appends `is_deleted = false` to every query on soft-deletable entities in both `user-service` and `task-service`.
 - Two databases to provision and back up instead of one.
 - `email` and `username` are duplicated across `auth_db.users` and `users_db.users`; changes propagate via REST.
-- `is_deleted` on `auth_db.users` is the soft-delete source of truth, mirrored in `users_db.users` for local filtering.
 - Cross-service user reads require REST calls instead of direct SQL joins.
