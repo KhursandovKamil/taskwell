@@ -4,9 +4,10 @@ CREATE TABLE refresh_tokens (
     token_hash VARCHAR(255) NOT NULL UNIQUE,
     expires_at TIMESTAMP NOT NULL,
     revoked_at TIMESTAMP,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     ip_address VARCHAR(45),
-    user_agent TEXT
+    user_agent TEXT,
+    inserted_on TIMESTAMP NOT NULL,
+    updated_on TIMESTAMP NOT NULL,
 );
 
 CREATE INDEX idx_refresh_tokens_subject ON refresh_tokens(subject_id);

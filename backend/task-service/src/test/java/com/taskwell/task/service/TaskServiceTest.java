@@ -82,7 +82,7 @@ class TaskServiceTest {
                           item.getId(),
                           item.getTitle(),
                           item.isCompleted(),
-                          item.getCreatedOn(),
+                          item.getInsertedOn(),
                           item.getUpdatedOn()))
                   .toList();
           return new TaskDTO(
@@ -92,7 +92,7 @@ class TaskServiceTest {
               saved.getStatus(),
               null,
               null,
-              saved.getCreatedOn(),
+              saved.getInsertedOn(),
               saved.getUpdatedOn(),
               itemDtos);
         });
@@ -142,7 +142,7 @@ class TaskServiceTest {
               saved.getStatus(),
               null,
               null,
-              saved.getCreatedOn(),
+              saved.getInsertedOn(),
               saved.getUpdatedOn(),
               List.of());
         });
@@ -188,7 +188,7 @@ class TaskServiceTest {
                           item.getId(),
                           item.getTitle(),
                           item.isCompleted(),
-                          item.getCreatedOn(),
+                          item.getInsertedOn(),
                           item.getUpdatedOn()))
                   .toList();
           return new TaskDTO(
@@ -198,7 +198,7 @@ class TaskServiceTest {
               saved.getStatus(),
               null,
               null,
-              saved.getCreatedOn(),
+              saved.getInsertedOn(),
               saved.getUpdatedOn(),
               itemDtos);
         });

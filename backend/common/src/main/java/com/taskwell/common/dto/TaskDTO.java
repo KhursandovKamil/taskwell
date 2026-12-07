@@ -10,6 +10,6 @@ public record TaskDTO(
     String status,
     Long accountId,
     Long assigneeId,
-    LocalDateTime createdOn,
+    LocalDateTime insertedOn,
     LocalDateTime updatedOn,
     List<ChecklistItemDTO> checklistItems) {}

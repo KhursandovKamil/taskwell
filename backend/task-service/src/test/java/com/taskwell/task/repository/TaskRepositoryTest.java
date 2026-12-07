@@ -28,8 +28,7 @@ class TaskRepositoryTest {
     jdbcTemplate.execute("DROP TABLE IF EXISTS tasks");
     MigrationUtil.apply(jdbcTemplate, "V1__create_tasks_table.sql");
     MigrationUtil.apply(jdbcTemplate, "V2__create_checklist_items_table.sql");
-    MigrationUtil.apply(jdbcTemplate, "V4__add_account_id_to_tasks.sql");
-    MigrationUtil.apply(jdbcTemplate, "V5__add_assignee_id_to_tasks.sql");
+    MigrationUtil.apply(jdbcTemplate, "V3__create_audit_log_table.sql");
   }
 
   @Test

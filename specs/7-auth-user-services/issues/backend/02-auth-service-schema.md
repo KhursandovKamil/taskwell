@@ -7,7 +7,7 @@
 **Status:** ready-for-agent
 
 - [ ] `User` entity extends `BaseEntity`, fields: parentId, email, passwordHash, firstName, lastName, surname, avatarUrl, isHidden, isDeleted, isVerified, emailVerificationToken, emailVerificationExpiresAt, role
-- [ ] `RefreshToken` entity: subjectId, tokenHash, expiresAt, revokedAt, createdAt, ipAddress, userAgent
+- [ ] `RefreshToken` entity: subjectId, tokenHash, expiresAt, revokedAt, insertedOn, updatedOn, ipAddress, userAgent
 - [ ] `UserRepository extends JpaRepository<User, Long>` with `findByEmail`, `findByIdAndParentIdIsNull` (accounts), `findByParentId` (users in account)
 - [ ] `RefreshTokenRepository` with `findByTokenHash`, `deleteBySubjectId`
 - [ ] Migrations applied and verified against local PostgreSQL

@@ -22,6 +22,7 @@ public class NotificationService {
 
   private final NotificationRepository repository;
   private final NotificationDTOProducer producer;
+  private final NotificationEntityMapper mapper;
 
   @Transactional(readOnly = true)
   public Page<NotificationDTO> findNotifications(ReadStatus readStatus, Pageable pageable) {
@@ -30,7 +31,7 @@ public class NotificationService {
             ? repository.findAllByOrderByIsReadAscUpdatedOnDesc(pageable)
             : repository.findByIsReadOrderByUpdatedOnDesc(readStatus == ReadStatus.READ, pageable);
 
-    return page.map(this::toDTO);
+    return page.map(this.mapper::toDTO);
   }
 
   @Transactional
@@ -39,7 +40,7 @@ public class NotificationService {
         .findById(id)
         .map(notification -> {
           notification.setRead(true);
-          return toDTO(repository.save(notification));
+          return this.mapper.toDTO(repository.save(notification));
         });
   }
 
@@ -73,7 +74,7 @@ public class NotificationService {
 
     log.info("Persisted notification {} for event {}", saved.getId(), event);
 
-    var dto = toDTO(saved);
+    var dto = this.mapper.toDTO(saved);
 
     // TODO: use Outbox pattern
     this.producer.sendNotification(dto);
@@ -91,31 +92,18 @@ public class NotificationService {
     repository.saveAll(notifications);
   }
 
-  private NotificationDTO toDTO(Notification entity) {
-    if (entity == null) {
-      return null;
-    }
-    return new NotificationDTO(
-        entity.getId(),
-        entity.getEntityType(),
-        entity.getEntityId(),
-        entity.getEventName(),
-        entity.isRead(),
-        entity.getCreatedOn(),
-        entity.getUpdatedOn());
-  }
-
   private Notification toEntity(NotificationCreateDTO event) {
     if (event == null) {
       return null;
     }
+
     Notification notification = new Notification();
+
     notification.setEntityType(event.entityType());
     notification.setEntityId(event.entityId());
     notification.setEventName(event.eventName());
     notification.setRead(false);
-    notification.setTitle("Notification");
-    notification.setMessage(null);
+
     return notification;
   }
 }

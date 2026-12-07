@@ -183,7 +183,7 @@ const TaskView = ({
                 Created on
               </dt>
               <dd className="text-sm text-[var(--ts-color-text)] col-span-2">
-                {formatDateTime(task.createdOn)}
+                {formatDateTime(task.insertedOn)}
               </dd>
               <dt className="text-sm font-medium text-[var(--ts-color-text-muted)]">
                 Updated on

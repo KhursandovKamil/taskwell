@@ -35,12 +35,7 @@ class RefreshTokenServiceTest {
   private static RefreshToken activeToken(Long subjectId) {
     RefreshToken token =
         new RefreshToken(
-            subjectId,
-            "stored-hash",
-            LocalDateTime.now().plusDays(7),
-            LocalDateTime.now(),
-            "127.0.0.1",
-            "test-agent");
+            subjectId, "stored-hash", LocalDateTime.now().plusDays(7), "127.0.0.1", "test-agent");
     token.setId(1L);
     return token;
   }
@@ -61,7 +56,7 @@ class RefreshTokenServiceTest {
     assertThat(saved.getTokenHash()).isNotBlank();
     assertThat(saved.isRevoked()).isFalse();
     assertThat(saved.getExpiresAt().isAfter(LocalDateTime.now())).isTrue();
-    assertThat(saved.getCreatedAt()).isNotNull();
+    assertThat(saved.getInsertedOn()).isNotNull();
   }
 
   @Test
@@ -102,12 +97,7 @@ class RefreshTokenServiceTest {
   void validateRefreshTokenShouldThrowWhenTokenExpired() {
     RefreshToken token =
         new RefreshToken(
-            7L,
-            "stored-hash",
-            LocalDateTime.now().minusMinutes(1),
-            LocalDateTime.now().minusDays(1),
-            "127.0.0.1",
-            "test-agent");
+            7L, "stored-hash", LocalDateTime.now().minusMinutes(1), "127.0.0.1", "test-agent");
     when(repository.findByTokenHash(anyString())).thenReturn(Optional.of(token));
 
     assertThatThrownBy(() -> service.validateRefreshToken(rawTokenFor("stored-hash")))

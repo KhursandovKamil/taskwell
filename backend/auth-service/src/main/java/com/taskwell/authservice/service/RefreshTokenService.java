@@ -44,7 +44,6 @@ public class RefreshTokenService {
             subjectId,
             hashToken(rawToken),
             LocalDateTime.now().plusSeconds(refreshTokenTtlSeconds),
-            LocalDateTime.now(),
             ipAddress,
             userAgent);
     repository.save(entity);

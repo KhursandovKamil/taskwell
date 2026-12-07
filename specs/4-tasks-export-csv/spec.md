@@ -18,7 +18,7 @@ Exporting is a two-step queue flow:
 
 The backend queue mechanism is built as a **general, reusable job queue** (Kafka for dispatch, Redis per service for job state and result artifacts with a short TTL) so that future heavy operations — e.g. `upload-csv` to import tasks, or `download-csv` for a future users module — can reuse the same core without re-inventing it.
 
-The CSV has the columns `id, status, name, description, checklistItems, created_on, updated_on`, ordered by `updated_on` descending. **Checklist item**s are joined with `; ` inside the single `checklistItems` cell. The file is named `taskwell-tasks-<YYYYMMDD-HHMMSS>.csv`.
+The CSV has the columns `id, status, name, description, checklistItems, inserted_on, updated_on`, ordered by `updated_on` descending. **Checklist item**s are joined with `; ` inside the single `checklistItems` cell. The file is named `taskwell-tasks-<YYYYMMDD-HHMMSS>.csv`.
 
 ## User Stories
 
@@ -28,7 +28,7 @@ The CSV has the columns `id, status, name, description, checklistItems, created_
 4. As a user, I want **All data** to export every **Task** regardless of my current filter, so that I always get a complete backup.
 5. As a user, I want **Filtered data** to export only the **Task**s matching my current filter (name substring, status, created-on date), so that I get exactly the slice I am looking at.
 6. As a user, I want both export modes to include all matching rows and ignore pagination, so that I never receive just the current **Page**.
-7. As a user, I want the CSV to contain the columns id, status, name, description, checklistItems, created_on and updated_on, so that a complete, importable record of each task is preserved.
+7. As a user, I want the CSV to contain the columns id, status, name, description, checklistItems, inserted_on and updated_on, so that a complete, importable record of each task is preserved.
 8. As a user, I want a task's **Checklist item**s joined with `; ` inside a single `checklistItems` column, so that the file stays one row per task and remains easy to read.
 9. As a user, I want rows ordered by `updated_on` descending, so that the most recently changed tasks appear first.
 10. As a user, I want the exported file named `taskwell-tasks-<YYYYMMDD-HHMMSS>.csv`, so that exports are unique and it is obvious when each was generated.
@@ -58,7 +58,7 @@ The CSV has the columns `id, status, name, description, checklistItems, created_
 - **Kafka**: single shared broker across all services; **service-scoped topics** (e.g. `task-export-jobs`) rather than one generic topic, so consumer groups map one-to-one to services and future services add a new topic. Kafka cleanup is implicit: the job message is consumed once and offsets committed; no explicit purge is required.
 - **Redis (per service)**: the tasks service gets its own Redis instance; a future users service would get its own. Redis stores (a) the job status record and (b) the generated CSV bytes, both keyed by the job id, both with a **short TTL (about 1 minute)**. When the TTL expires, the ephemeral export artifacts disappear automatically.
 - **CSV result delivery**: the worker stores the prepared CSV bytes in Redis; the artifact-download endpoint streams those bytes with `Content-Disposition: attachment` and the timestamped filename. No large payload is returned by the status/result endpoint.
-- **CSV content**: columns `id, status, name, description, checklistItems, created_on, updated_on`; **Checklist item**s joined with `; ` in a single cell; rows ordered by `updated_on` descending. The "inserted_on" the requester mentioned corresponds to the entity's existing `created_on` column — the spec uses `created_on`.
+- **CSV content**: columns `id, status, name, description, checklistItems, inserted_on, updated_on`; **Checklist item**s joined with `; ` in a single cell; rows ordered by `updated_on` descending. The "inserted_on" the requester mentioned corresponds to the entity's existing `inserted_on` column — the spec uses `inserted_on`.
 - **Filtering**: **Filtered data** reuses the same filter semantics as the task list endpoint (name substring, status, created-on date). **All data** applies no filter. Neither applies pagination.
 - **Infrastructure additions**: added Redis to `docker-compose.yml` (per-service instance `redis-taskwell-tasks` on port 6379) and the Spring Boot Redis starter to the task-service POM; added the Kafka topic `task-export-jobs` for export jobs. The existing notification-service Kafka usage is unchanged.
 
@@ -72,8 +72,8 @@ The CSV has the columns `id, status, name, description, checklistItems, created_
 ### Backend — domain classes (task-service, `com.taskwell.task.queue`)
 
 - `ExportJobStatus` enum: `IN_PROGRESS`, `DONE`, `FAILED`
-- `ExportJob` record: jobId, status, type, mode, filters, createdAt, csvBytes, error, csvUrl
-- `ExportJobRequest` record: mode, name, status, createdOn
+- `ExportJob` record: jobId, status, type, mode, filters, insertedOn, csvBytes, error, csvUrl
+- `ExportJobRequest` record: mode, name, status, insertedOn
 - `ExportJobStarted` record: jobId, type, mode, filters, requestedAt
 - `ExportJobResponse` record: jobId
 - `ExportJobResult` record: jobId, status, data, error
@@ -135,7 +135,7 @@ A good test asserts **external behavior** (observable outputs and interactions),
 
 ## Further Notes
 
-- The requester wrote the columns as "inserted_on"; the entity's actual column is `created_on` (field `createdOn`). This spec standardises on `created_on`.
+- The requester wrote the columns as "inserted_on"; the entity's actual column is `inserted_on` (field `insertedOn`). This spec standardises on `inserted_on`.
 - Adding Redis is a new infrastructure dependency; it is intentionally per-service so each service owns its job state and artifacts with independent lifecycles.
 - The Kafka broker stays shared and single; only topics become service-scoped.
 - The frontend `queue` module is deliberately decoupled from tasks so a future users export (and a future CSV upload) can reuse it unchanged.

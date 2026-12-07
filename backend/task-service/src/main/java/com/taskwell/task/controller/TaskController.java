@@ -31,53 +31,53 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/tasks")
 public class TaskController {
 
-    private final TaskService taskService;
+  private final TaskService taskService;
 
-    public TaskController(TaskService taskService) {
-        this.taskService = taskService;
-    }
+  public TaskController(TaskService taskService) {
+    this.taskService = taskService;
+  }
 
-    @GetMapping
-    public Page<TaskListDTO> findAll(
-            @PageableDefault(size = 20) Pageable pageable,
-            @RequestParam(required = false) String name,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-                    LocalDate createdOn) {
-        return taskService.findTasks(name, status, createdOn, pageable);
-    }
+  @GetMapping
+  public Page<TaskListDTO> findAll(
+      @PageableDefault(size = 20) Pageable pageable,
+      @RequestParam(required = false) String name,
+      @RequestParam(required = false) String status,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate insertedOn) {
+    return taskService.findTasks(name, status, insertedOn, pageable);
+  }
 
-    @PostMapping
-    @EmitsTaskEvent(TaskEventType.CREATED)
-    public ResponseEntity<TaskDTO> create(@Valid @RequestBody TaskCreateDTO createDTO) {
-        TaskDTO created = taskService.createTask(createDTO);
+  @PostMapping
+  @EmitsTaskEvent(TaskEventType.CREATED)
+  public ResponseEntity<TaskDTO> create(@Valid @RequestBody TaskCreateDTO createDTO) {
+    TaskDTO created = taskService.createTask(createDTO);
 
-        return ResponseEntity.created(URI.create("/api/tasks/" + created.id())).body(created);
-    }
+    return ResponseEntity.created(URI.create("/api/tasks/" + created.id())).body(created);
+  }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<TaskDTO> findById(@PathVariable Long id) {
-        return taskService
-                .findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
-    }
+  @GetMapping("/{id}")
+  public ResponseEntity<TaskDTO> findById(@PathVariable Long id) {
+    return taskService
+        .findById(id)
+        .map(ResponseEntity::ok)
+        .orElse(ResponseEntity.notFound().build());
+  }
 
-    @PutMapping("/{id}")
-    @EmitsTaskEvent(TaskEventType.UPDATED)
-    public ResponseEntity<TaskDTO> update(
-            @PathVariable Long id, @Valid @RequestBody TaskUpdateDTO updateDTO) {
-        return taskService
-                .update(id, updateDTO)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
-    }
+  @PutMapping("/{id}")
+  @EmitsTaskEvent(TaskEventType.UPDATED)
+  public ResponseEntity<TaskDTO> update(
+      @PathVariable Long id, @Valid @RequestBody TaskUpdateDTO updateDTO) {
+    return taskService
+        .update(id, updateDTO)
+        .map(ResponseEntity::ok)
+        .orElse(ResponseEntity.notFound().build());
+  }
 
-    @DeleteMapping("/{id}")
-    @EmitsTaskEvent(TaskEventType.DELETED)
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        return taskService.delete(id)
-                ? ResponseEntity.noContent().<Void>build()
-                : ResponseEntity.notFound().build();
-    }
+  @DeleteMapping("/{id}")
+  @EmitsTaskEvent(TaskEventType.DELETED)
+  public ResponseEntity<Void> delete(@PathVariable Long id) {
+    return taskService.delete(id)
+        ? ResponseEntity.noContent().<Void>build()
+        : ResponseEntity.notFound().build();
+  }
 }

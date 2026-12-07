@@ -21,19 +21,19 @@ import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@consts/pagination';
 
-type SortField = 'name' | 'createdOn' | 'updatedOn' | 'status';
+type SortField = 'name' | 'insertedOn' | 'updatedOn' | 'status';
 type SortDir = 'asc' | 'desc';
 
 interface TableFilters {
   name: string;
   status: TaskStatus | typeof ALL_STATUS_FILTER;
-  createdOn: string;
+  insertedOn: string;
 }
 
 const STORAGE_KEY = 'taskwell:table-filters';
 const VALID_SORT_FIELDS: readonly SortField[] = [
   'name',
-  'createdOn',
+  'insertedOn',
   'updatedOn',
   'status',
 ];
@@ -48,7 +48,7 @@ const VALID_STATUSES: readonly TableFilters['status'][] = [
 const initialFilters: TableFilters = {
   name: '',
   status: ALL_STATUS_FILTER,
-  createdOn: '',
+  insertedOn: '',
 };
 
 function readUrlParams(): {
@@ -94,7 +94,8 @@ function readFilters(): TableFilters {
         status: VALID_STATUSES.includes(parsed.status as TableFilters['status'])
           ? (parsed.status as TableFilters['status'])
           : ALL_STATUS_FILTER,
-        createdOn: typeof parsed.createdOn === 'string' ? parsed.createdOn : '',
+        insertedOn:
+          typeof parsed.insertedOn === 'string' ? parsed.insertedOn : '',
       };
     }
   } catch {}
@@ -114,7 +115,7 @@ function buildQueryParams(
     sort: sortField ? `${sortField},${sortDir}` : null,
     name: filters.name || null,
     status: filters.status === ALL_STATUS_FILTER ? null : filters.status,
-    createdOn: filters.createdOn || null,
+    insertedOn: filters.insertedOn || null,
   };
 }
 
@@ -191,7 +192,7 @@ export const TasksTable = () => {
       prevDepsRef.current.sort === params.sort &&
       prevDepsRef.current.name === params.name &&
       prevDepsRef.current.status === params.status &&
-      prevDepsRef.current.createdOn === params.createdOn
+      prevDepsRef.current.insertedOn === params.insertedOn
     ) {
       return;
     }
@@ -630,9 +631,9 @@ export const TasksTable = () => {
             <DatePicker
               id="filter-created-on"
               data-testid="filter-created-on"
-              value={draftFilters.createdOn}
+              value={draftFilters.insertedOn}
               onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                handleDraftChange('createdOn', event.target.value)
+                handleDraftChange('insertedOn', event.target.value)
               }
               className="w-full h-9"
             />
@@ -701,11 +702,15 @@ export const TasksTable = () => {
               </th>
               <th
                 data-testid="sort-header-created-on"
-                onClick={() => handleSort('createdOn')}
+                onClick={() => handleSort('insertedOn')}
                 className="cursor-pointer select-none"
               >
                 Created On{' '}
-                {isSortedBy('createdOn') ? (sortDir === 'asc' ? '▲' : '▼') : ''}
+                {isSortedBy('insertedOn')
+                  ? sortDir === 'asc'
+                    ? '▲'
+                    : '▼'
+                  : ''}
               </th>
               <th
                 data-testid="sort-header-updated-on"
@@ -755,7 +760,7 @@ export const TasksTable = () => {
                   onContextMenu={(event) => handleRowContextMenu(event, task)}
                 >
                   <td className="font-medium">{task.name}</td>
-                  <td>{formatDateTime(task.createdOn)}</td>
+                  <td>{formatDateTime(task.insertedOn)}</td>
                   <td>{formatDateTime(task.updatedOn)}</td>
                   <td>
                     <StatusBadge status={task.status} />

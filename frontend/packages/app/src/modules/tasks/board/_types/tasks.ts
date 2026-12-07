@@ -3,6 +3,6 @@ export interface TaskListDTO {
   name: string;
   description: string;
   status: string;
-  createdOn: string;
+  insertedOn: string;
   updatedOn: string;
 }

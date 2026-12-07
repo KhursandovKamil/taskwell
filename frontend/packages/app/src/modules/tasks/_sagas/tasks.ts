@@ -12,7 +12,7 @@ function* handleFetchTasks(
   action: ReturnType<typeof tasksSlice.actions.fetchTasks>,
 ): Generator<any, void, any> {
   try {
-    const { page, size, sort, name, status, createdOn } = action.payload;
+    const { page, size, sort, name, status, insertedOn } = action.payload;
     const sortParam = sort ? [sort] : ['status,asc', 'name,asc'];
 
     const searchParams = new URLSearchParams();
@@ -23,7 +23,7 @@ function* handleFetchTasks(
 
     if (name) searchParams.set('name', name);
     if (status) searchParams.set('status', status);
-    if (createdOn) searchParams.set('createdOn', createdOn);
+    if (insertedOn) searchParams.set('insertedOn', insertedOn);
 
     const response = yield call(() =>
       apiClient.get<TasksPage>('/api/tasks', { params: searchParams }),

@@ -79,7 +79,7 @@ CREATE TABLE users (
     email_verification_token VARCHAR(255),
     email_verification_expires_at TIMESTAMP,
     role VARCHAR(20) NOT NULL DEFAULT 'USER',        -- OWNER, ADMIN, USER
-    created_on TIMESTAMP NOT NULL,
+    inserted_on TIMESTAMP NOT NULL,
     updated_on TIMESTAMP NOT NULL
 );
 
@@ -100,7 +100,8 @@ CREATE TABLE refresh_tokens (
     token_hash VARCHAR(255) NOT NULL UNIQUE,
     expires_at TIMESTAMP NOT NULL,
     revoked_at TIMESTAMP,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    inserted_on TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_on TIMESTAMP NOT NULL DEFAULT NOW(),
     ip_address VARCHAR(45),
     user_agent TEXT
 );

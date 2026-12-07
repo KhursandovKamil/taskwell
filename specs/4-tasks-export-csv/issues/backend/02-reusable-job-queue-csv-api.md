@@ -1,6 +1,6 @@
 # 02: Reusable job queue + Export to CSV API
 
-**What to build:** A general job-queue abstraction under `com.taskwell.task.queue` with three operations — start, status/result, artifact download — plus the task-export CSV flow. Starting an export returns a job id immediately while a background worker generates the CSV; polling reports `in_progress`/`done`/`failed`; a done job streams the CSV bytes as a downloadable `taskwell-tasks-<timestamp>.csv` file. CSV columns are `id, status, name, description, checklistItems, created_on, updated_on`, checklist items joined with `; `, rows ordered by `updated_on` descending.
+**What to build:** A general job-queue abstraction under `com.taskwell.task.queue` with three operations — start, status/result, artifact download — plus the task-export CSV flow. Starting an export returns a job id immediately while a background worker generates the CSV; polling reports `in_progress`/`done`/`failed`; a done job streams the CSV bytes as a downloadable `taskwell-tasks-<timestamp>.csv` file. CSV columns are `id, status, name, description, checklistItems, inserted_on, updated_on`, checklist items joined with `; `, rows ordered by `updated_on` descending.
 
 **Blocked by:** backend 01 (job-queue infrastructure)
 

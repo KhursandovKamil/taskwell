@@ -3,7 +3,7 @@ CREATE TABLE checklist_items (
     task_id BIGINT NOT NULL,
     title VARCHAR(255) NOT NULL,
     is_completed BOOLEAN NOT NULL,
-    created_on TIMESTAMP NOT NULL,
+    inserted_on TIMESTAMP NOT NULL,
     updated_on TIMESTAMP NOT NULL,
     CONSTRAINT fk_checklist_items_task FOREIGN KEY (task_id) REFERENCES tasks (id) ON DELETE CASCADE
 );

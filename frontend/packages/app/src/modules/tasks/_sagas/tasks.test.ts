@@ -34,7 +34,7 @@ describe('tasks saga', () => {
               name: 'Task 1',
               description: '',
               status: 'TODO',
-              createdOn: '2024-01-01T00:00:00Z',
+              insertedOn: '2024-01-01T00:00:00Z',
               updatedOn: '2024-01-01T00:00:00Z',
             },
           ],
@@ -51,7 +51,7 @@ describe('tasks saga', () => {
           sort: null,
           name: null,
           status: null,
-          createdOn: null,
+          insertedOn: null,
         }),
       ).toPromise();
 
@@ -65,7 +65,7 @@ describe('tasks saga', () => {
                 name: 'Task 1',
                 description: '',
                 status: 'TODO',
-                createdOn: '2024-01-01T00:00:00Z',
+                insertedOn: '2024-01-01T00:00:00Z',
                 updatedOn: '2024-01-01T00:00:00Z',
               },
             ],
@@ -78,7 +78,7 @@ describe('tasks saga', () => {
                 name: 'Task 1',
                 description: '',
                 status: 'TODO',
-                createdOn: '2024-01-01T00:00:00Z',
+                insertedOn: '2024-01-01T00:00:00Z',
                 updatedOn: '2024-01-01T00:00:00Z',
               },
             ],
@@ -100,7 +100,7 @@ describe('tasks saga', () => {
           sort: null,
           name: null,
           status: null,
-          createdOn: null,
+          insertedOn: null,
         }),
       ).toPromise();
 
@@ -120,7 +120,7 @@ describe('tasks saga', () => {
         name: 'Task 1',
         description: '',
         status: 'TODO',
-        createdOn: '2024-01-01T00:00:00Z',
+        insertedOn: '2024-01-01T00:00:00Z',
         updatedOn: '2024-01-01T00:00:00Z',
         checklistItems: [],
       };

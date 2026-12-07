@@ -52,7 +52,7 @@ class RefreshTokenRepositoryTest {
     refreshTokenRepository.flush();
 
     assertThat(saved.getId()).isNotNull();
-    assertThat(saved.getCreatedAt()).isNotNull();
+    assertThat(saved.getInsertedOn()).isNotNull();
 
     Optional<RefreshToken> found = refreshTokenRepository.findById(saved.getId());
 

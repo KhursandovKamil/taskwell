@@ -1,6 +1,6 @@
 # 04: Tasks CRUD API
 
-**What to build:** The task domain API end to end under `backend/task-service/`. `tasks` table (id PK, name, description, status, created_on, updated_on) and `checklist_items` table (id PK, task_id FK cascade delete, title, is_completed, created_on, updated_on) as separate relational tables (no JSONB). Entities, repositories, DTOs (`TaskDTO` shared in `backend/common/`; `TaskCreateDTO`/`TaskUpdateDTO` service-specific in `backend/task-service/`; `XxxDTO` naming), and a controller with paginated/sortable/filterable list, create, get, update, delete — all auto-audited by the aspect from ticket 03. Jakarta Validation (`@Valid`, `@NotBlank`, `@Size`) rejects bad input.
+**What to build:** The task domain API end to end under `backend/task-service/`. `tasks` table (id PK, name, description, status, inserted_on, updated_on) and `checklist_items` table (id PK, task_id FK cascade delete, title, is_completed, inserted_on, updated_on) as separate relational tables (no JSONB). Entities, repositories, DTOs (`TaskDTO` shared in `backend/common/`; `TaskCreateDTO`/`TaskUpdateDTO` service-specific in `backend/task-service/`; `XxxDTO` naming), and a controller with paginated/sortable/filterable list, create, get, update, delete — all auto-audited by the aspect from ticket 03. Jakarta Validation (`@Valid`, `@NotBlank`, `@Size`) rejects bad input.
 
 **Blocked by:** 01 (backend scaffold), 03 (audit aspect)
 

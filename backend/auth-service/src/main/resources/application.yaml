@@ -38,8 +38,8 @@ auth:
   jwt:
     private-key-location: classpath:keys/jwt-private.pem
     public-key-location: classpath:keys/jwt-public.pem
-    access-token-ttl-seconds: 900
-    refresh-token-ttl-seconds: 604800
+    access-token-ttl-seconds: 900 # 15min
+    refresh-token-ttl-seconds: 604800 # 7 days
   password:
     argon2:
       salt-length: 16
@@ -48,5 +48,5 @@ auth:
       memory: 65536
       iterations: 3
   email:
-    verification-token-ttl-seconds: 86400
-    temp-password-ttl-seconds: 3600
+    verification-token-ttl-seconds: 86400 # 24h
+    temp-password-ttl-seconds: 3600 # 1h

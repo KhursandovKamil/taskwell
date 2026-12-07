@@ -1,6 +1,6 @@
 # Shared schema for cross-service users table access
 
-`user-service` reads and writes the same `users` table that `auth-service` owns, in the `auth_db` database. `auth-service` retains schema ownership (`spring.jpa.hibernate.ddl-auto=update`); `user-service` uses `spring.jpa.hibernate.ddl-auto=validate` so it never mutates the shared `users` or `refresh_tokens` tables. Both services connect to `jdbc:postgresql://localhost:5432/auth_db` locally and to the `auth_db` database on the shared Postgres container in Docker.
+`user-service` reads and writes the `users` table, in the `users_db` database. `auth-service` retains schema ownership (`spring.jpa.hibernate.ddl-auto=update`); `user-service` uses `spring.jpa.hibernate.ddl-auto=validate` so it never mutates the shared `users` or `refresh_tokens` tables. Both services connect to `jdbc:postgresql://localhost:5432/auth_db` locally and to the `auth_db` database on the shared Postgres container in Docker.
 
 ## Considered options
 

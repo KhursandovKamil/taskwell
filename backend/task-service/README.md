@@ -32,7 +32,7 @@ psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE tasks_db TO taskwell;"
 
 | Migration | Description |
 |-----------|-------------|
-| `V1__create_tasks_table.sql` | `tasks` table (`id`, `name`, `description`, `status`, `created_on`, `updated_on`, ...) |
+| `V1__create_tasks_table.sql` | `tasks` table (`id`, `name`, `description`, `status`, `inserted_on`, `updated_on`, ...) |
 | `V2__create_checklist_items_table.sql` | `checklist_items` table linked to `tasks` |
 | `V3__create_audit_log_table.sql` | `audit_log` table recording task changes |
 
@@ -42,7 +42,7 @@ Base path: `/api/tasks` (port 8081)
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/tasks` | List tasks. Query: `?name`, `?status`, `?createdOn` (ISO date). Pageable (`page`, `size`, `sort`). Returns `Page<TaskListDTO>`. |
+| `GET` | `/tasks` | List tasks. Query: `?name`, `?status`, `?insertedOn` (ISO date). Pageable (`page`, `size`, `sort`). Returns `Page<TaskListDTO>`. |
 | `POST` | `/tasks` | Create a task. Body: `TaskCreateDTO`. `201` with `TaskDTO`. |
 | `GET` | `/tasks/{id}` | Get a task by id. `200` / `404`. |
 | `PUT` | `/tasks/{id}` | Update a task. Body: `TaskUpdateDTO`. `200` / `404`. |

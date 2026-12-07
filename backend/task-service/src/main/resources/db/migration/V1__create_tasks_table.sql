@@ -5,7 +5,7 @@ CREATE TABLE tasks (
     status VARCHAR(15) NOT NULL,
     account_id BIGINT NOT NULL,
     assignee_id BIGINT NOT NULL REFERENCES users(id),
-    created_on TIMESTAMP NOT NULL,
+    inserted_on TIMESTAMP NOT NULL,
     updated_on TIMESTAMP NOT NULL
 );
 

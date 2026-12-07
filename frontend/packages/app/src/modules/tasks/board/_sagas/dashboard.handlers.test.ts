@@ -24,7 +24,7 @@ const task: TaskListDTO = {
   name: 'Write spec',
   description: 'Draft the spec',
   status: 'TODO',
-  createdOn: '2024-01-01T00:00:00Z',
+  insertedOn: '2024-01-01T00:00:00Z',
   updatedOn: '2024-01-01T00:00:00Z',
 };
 

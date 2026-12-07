@@ -13,7 +13,7 @@ CREATE TABLE users (
     email_verification_token VARCHAR(255),
     email_verification_expires_at TIMESTAMP,
     role VARCHAR(20) NOT NULL DEFAULT 'USER',
-    created_on TIMESTAMP NOT NULL,
+    inserted_on TIMESTAMP NOT NULL,
     updated_on TIMESTAMP NOT NULL
 );
 

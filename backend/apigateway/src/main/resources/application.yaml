@@ -49,7 +49,7 @@ spring:
                     pattern: /api/notifications/**
 
             - id: websocket-service-route
-              uri: ws://localhost:8083
+              uri: ws://localhost:8085
               predicates:
                 - name: Path
                   args:

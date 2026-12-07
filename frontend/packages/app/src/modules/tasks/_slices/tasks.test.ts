@@ -10,7 +10,7 @@ const task: TaskListDTO = {
   name: 'Task',
   description: '',
   status: 'TODO',
-  createdOn: '2024-01-01T00:00:00Z',
+  insertedOn: '2024-01-01T00:00:00Z',
   updatedOn: '2024-01-01T00:00:00Z',
 };
 
@@ -65,7 +65,7 @@ describe('tasks slice', () => {
         sort: null,
         name: null,
         status: null,
-        createdOn: null,
+        insertedOn: null,
       } as TasksQueryParams),
     );
     expect(state.loading).toBe(true);

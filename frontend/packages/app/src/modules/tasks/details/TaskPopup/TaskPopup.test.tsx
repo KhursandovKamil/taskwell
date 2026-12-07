@@ -54,7 +54,7 @@ const makeTask = (overrides: Partial<TaskDTO> = {}): TaskDTO => ({
   name: 'Test Task',
   description: 'A test task',
   status: 'TODO',
-  createdOn: '2024-01-01T00:00:00Z',
+  insertedOn: '2024-01-01T00:00:00Z',
   updatedOn: '2024-01-01T00:00:00Z',
   checklistItems: [],
   ...overrides,

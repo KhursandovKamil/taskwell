@@ -7,7 +7,7 @@ export interface TasksQueryParams {
   sort: string | null;
   name: string | null;
   status: string | null;
-  createdOn: string | null;
+  insertedOn: string | null;
 }
 
 export interface TasksState {
