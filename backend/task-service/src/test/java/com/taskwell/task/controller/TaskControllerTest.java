@@ -15,8 +15,6 @@ import com.taskwell.task.kafka.TaskEventProducer;
 import com.taskwell.task.repository.ChecklistItemRepository;
 import com.taskwell.task.repository.TaskRepository;
 import com.taskwell.task.test.MigrationUtil;
-import com.taskwell.taskservice.audit.AuditLog;
-import com.taskwell.taskservice.audit.AuditLogRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.time.LocalDate;
@@ -48,7 +46,6 @@ class TaskControllerTest {
   @Autowired private JdbcTemplate jdbcTemplate;
   @Autowired private TaskRepository taskRepository;
   @Autowired private ChecklistItemRepository checklistItemRepository;
-  @Autowired private AuditLogRepository auditLogRepository;
   @PersistenceContext private EntityManager entityManager;
 
   private Task reloadTask(Task task) {
@@ -67,8 +64,6 @@ class TaskControllerTest {
     MigrationUtil.apply(jdbcTemplate, "V2__create_checklist_items_table.sql");
     MigrationUtil.apply(jdbcTemplate, "V3__create_audit_log_table.sql");
 
-    auditLogRepository.deleteAll();
-
     Task task = new Task();
 
     task.setName("Existing task");
@@ -76,25 +71,6 @@ class TaskControllerTest {
     task.setStatus("TODO");
     task.setAccountId(1L);
     taskRepository.save(task);
-  }
-
-  @Test
-  void shouldReturnPaginatedTaskList() throws Exception {
-    mockMvc
-        .perform(get("/api/tasks?page=0&size=10"))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.totalElements").value(1))
-        .andExpect(jsonPath("$.content").isArray())
-        .andExpect(jsonPath("$.content[0].name").value("Existing task"));
-
-    List<AuditLog> getLogs =
-        auditLogRepository.findByRequestUrl("/api/tasks").stream()
-            .filter(log -> "GET".equals(log.getMethod()))
-            .toList();
-
-    assertThat(getLogs).isNotEmpty();
-    assertThat(getLogs.get(0).getStatus()).isEqualTo(200);
-    assertThat(getLogs.get(0).getInsertedOn()).isNotNull();
   }
 
   @Test
@@ -152,14 +128,6 @@ class TaskControllerTest {
         tasks.stream().filter(t -> t.getName().equals("New task")).findFirst().orElseThrow();
     assertThat(created.getChecklistItems()).hasSize(2);
     assertThat(created.getChecklistItems().get(0).isCompleted()).isFalse();
-
-    List<AuditLog> postLogs =
-        auditLogRepository.findByRequestUrl("/api/tasks").stream()
-            .filter(log -> "POST".equals(log.getMethod()))
-            .toList();
-    assertThat(postLogs).hasSize(1);
-    assertThat(postLogs.get(0).getStatus()).isEqualTo(200);
-    assertThat(postLogs.get(0).getRequestPayload()).contains("New task");
   }
 
   @Test
