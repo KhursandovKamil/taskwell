@@ -75,3 +75,15 @@ _Avoid_: email confirmation, activation
 **Soft delete**:
 Marking an **Account**, **User**, or **Task** as `is_deleted = 1` without removing the row. Deactivating an account marks all its users as deleted. Soft-deleted accounts, users, and tasks cannot be accessed and are excluded from default queries.
 _Avoid_: delete, remove, purge
+
+**Auth user**:
+The row used to authenticate a person: email, password hash, role, and verification state. An **Auth user** exists independently of any **User profile**.
+_Avoid_: login user, credential, authentication record
+
+**User profile**:
+Optional extended details about a **User**: address, country, city, social links, bio, and phone. A **User profile** exists only after the user first saves their profile.
+_Avoid_: profile details, user details, extended user info
+
+**Username**:
+A mandatory, unique username shared between the authentication and user databases. A **Username** identifies a **User** across services.
+_Avoid_: handle, screen name, nickname
