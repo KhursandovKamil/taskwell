@@ -1,6 +1,7 @@
 package com.taskwell.task.entity;
 
 import com.taskwell.common.BaseEntity;
+import com.taskwell.common.WhereNotDeleted;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,6 +12,7 @@ import java.util.List;
 
 @Entity
 @Table(name = "tasks")
+@WhereNotDeleted
 public class Task extends BaseEntity {
 
   @Column(name = "name", nullable = false, length = 255)
@@ -27,6 +29,9 @@ public class Task extends BaseEntity {
 
   @Column(name = "assignee_id", nullable = false)
   private Long assigneeId;
+
+  @Column(name = "is_deleted", nullable = false)
+  private Boolean isDeleted = false;
 
   @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<ChecklistItem> checklistItems = new ArrayList<>();
@@ -71,6 +76,14 @@ public class Task extends BaseEntity {
 
   public void setAssigneeId(Long assigneeId) {
     this.assigneeId = assigneeId;
+  }
+
+  public Boolean getIsDeleted() {
+    return isDeleted;
+  }
+
+  public void setIsDeleted(Boolean isDeleted) {
+    this.isDeleted = isDeleted;
   }
 
   public List<ChecklistItem> getChecklistItems() {

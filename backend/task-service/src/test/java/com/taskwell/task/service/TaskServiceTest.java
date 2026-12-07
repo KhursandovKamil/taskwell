@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.taskwell.common.dto.ChecklistItemDTO;
 import com.taskwell.common.dto.TaskDTO;
 import com.taskwell.common.dto.TaskListDTO;
+import com.taskwell.task.client.UserServiceClient;
 import com.taskwell.task.dto.TaskCreateDTO;
 import com.taskwell.task.dto.TaskUpdateDTO;
 import com.taskwell.task.entity.ChecklistItem;
@@ -34,6 +35,7 @@ class TaskServiceTest {
 
   @Mock private TaskRepository taskRepository;
   @Mock private TaskEntityMapper mapper;
+  @Mock private UserServiceClient userServiceClient;
   @InjectMocks private TaskService taskService;
   private Task task;
 
@@ -48,7 +50,7 @@ class TaskServiceTest {
 
   @Test
   void createTaskShouldPersistTaskWithChecklistItems() {
-    TaskCreateDTO createDTO = new TaskCreateDTO("New task", "desc", List.of("a", "b"));
+    TaskCreateDTO createDTO = new TaskCreateDTO("New task", "desc", List.of("a", "b"), null, null);
     Task taskWithItems = new Task();
 
     taskWithItems.setName("New task");
@@ -110,7 +112,7 @@ class TaskServiceTest {
 
   @Test
   void findByIdShouldReturnDtoWhenFound() {
-    when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
     when(mapper.toDTO(task))
         .thenReturn(
             new TaskDTO(1L, "Task", "description", "TODO", null, null, null, null, List.of()));
@@ -123,14 +125,12 @@ class TaskServiceTest {
 
   @Test
   void findByIdShouldReturnEmptyWhenNotFound() {
-    when(taskRepository.findById(999L)).thenReturn(Optional.empty());
-
     assertThat(taskService.findById(999L)).isEmpty();
   }
 
   @Test
   void updateShouldModifyTaskFields() {
-    when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
     when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
     when(mapper.toDTO(any(Task.class)))
         .thenAnswer(invocation -> {
@@ -158,7 +158,7 @@ class TaskServiceTest {
         .when(mapper)
         .updateEntity(any(TaskUpdateDTO.class), any(Task.class));
 
-    TaskUpdateDTO updateDTO = new TaskUpdateDTO("Renamed", "new desc", "DONE", null);
+    TaskUpdateDTO updateDTO = new TaskUpdateDTO("Renamed", "new desc", "DONE", null, null, null);
     Optional<TaskDTO> result = taskService.update(1L, updateDTO);
 
     assertThat(result).isPresent();
@@ -176,7 +176,7 @@ class TaskServiceTest {
     existing.setCompleted(false);
     task.getChecklistItems().add(existing);
 
-    when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
     when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
     when(mapper.toDTO(any(Task.class)))
         .thenAnswer(invocation -> {
@@ -215,7 +215,8 @@ class TaskServiceTest {
         .updateEntity(any(TaskUpdateDTO.class), any(Task.class));
 
     TaskUpdateDTO updateDTO =
-        new TaskUpdateDTO("Renamed", "new desc", "DONE", List.of("first item", "second item"));
+        new TaskUpdateDTO(
+            "Renamed", "new desc", "DONE", List.of("first item", "second item"), null, null);
 
     Optional<TaskDTO> result = taskService.update(1L, updateDTO);
 
@@ -228,30 +229,32 @@ class TaskServiceTest {
 
   @Test
   void updateShouldReturnEmptyWhenNotFound() {
-    when(taskRepository.findById(999L)).thenReturn(Optional.empty());
-
-    TaskUpdateDTO updateDTO = new TaskUpdateDTO("Renamed", "d", "TODO", null);
+    TaskUpdateDTO updateDTO = new TaskUpdateDTO("Renamed", "d", "TODO", null, null, null);
 
     assertThat(taskService.update(999L, updateDTO)).isEmpty();
     verify(taskRepository, never()).save(any(Task.class));
   }
 
   @Test
-  void deleteShouldRemoveTask() {
-    when(taskRepository.findById(1L)).thenReturn(Optional.of(task));
+  void deleteShouldSoftDeleteTask() {
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
+    when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
     boolean deleted = taskService.delete(1L);
 
     assertThat(deleted).isTrue();
-    verify(taskRepository).delete(task);
+    assertThat(task.getIsDeleted()).isTrue();
+    verify(taskRepository).save(task);
+    verify(taskRepository, never()).delete(any(Task.class));
   }
 
   @Test
   void deleteShouldReturnFalseWhenNotFound() {
-    when(taskRepository.findById(999L)).thenReturn(Optional.empty());
+    when(taskRepository.findByIdAndIsDeletedFalse(999L)).thenReturn(Optional.empty());
 
     assertThat(taskService.delete(999L)).isFalse();
     verify(taskRepository, never()).delete(any(Task.class));
+    verify(taskRepository, never()).save(any(Task.class));
   }
 
   @Test

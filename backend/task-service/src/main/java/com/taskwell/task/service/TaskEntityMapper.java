@@ -12,19 +12,21 @@ import org.mapstruct.MappingTarget;
 import org.mapstruct.ReportingPolicy;
 
 @Mapper(
-        unmappedTargetPolicy = ReportingPolicy.IGNORE,
-        componentModel = org.mapstruct.MappingConstants.ComponentModel.SPRING)
+    unmappedTargetPolicy = ReportingPolicy.IGNORE,
+    componentModel = org.mapstruct.MappingConstants.ComponentModel.SPRING)
 public interface TaskEntityMapper {
 
-    @Mapping(target = "checklistItems", ignore = true)
-    Task toEntity(TaskCreateDTO dto);
+  @Mapping(target = "checklistItems", ignore = true)
+  Task toEntity(TaskCreateDTO dto);
 
-    TaskDTO toDTO(Task entity);
+  TaskDTO toDTO(Task entity);
 
-    TaskListDTO toListDTO(Task entity);
+  TaskListDTO toListDTO(Task entity);
 
-    List<TaskDTO> toDTOs(List<Task> entities);
+  List<TaskDTO> toDTOs(List<Task> entities);
 
-    @Mapping(target = "checklistItems", ignore = true)
-    void updateEntity(TaskUpdateDTO dto, @MappingTarget Task entity);
+  @Mapping(target = "checklistItems", ignore = true)
+  @Mapping(target = "accountId", ignore = true)
+  @Mapping(target = "assigneeId", ignore = true)
+  void updateEntity(TaskUpdateDTO dto, @MappingTarget Task entity);
 }

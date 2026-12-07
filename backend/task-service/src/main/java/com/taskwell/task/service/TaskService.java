@@ -2,10 +2,14 @@ package com.taskwell.task.service;
 
 import com.taskwell.common.dto.TaskDTO;
 import com.taskwell.common.dto.TaskListDTO;
+import com.taskwell.task.client.UserClientResponse;
+import com.taskwell.task.client.UserNotFoundException;
+import com.taskwell.task.client.UserServiceClient;
 import com.taskwell.task.dto.TaskCreateDTO;
 import com.taskwell.task.dto.TaskUpdateDTO;
 import com.taskwell.task.entity.ChecklistItem;
 import com.taskwell.task.entity.Task;
+import com.taskwell.task.exception.InvalidAssigneeException;
 import com.taskwell.task.repository.TaskRepository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -26,10 +30,13 @@ public class TaskService {
   private static final String DEFAULT_STATUS = "TODO";
   private final TaskRepository taskRepository;
   private final TaskEntityMapper mapper;
+  private final UserServiceClient userServiceClient;
 
-  public TaskService(TaskRepository taskRepository, TaskEntityMapper mapper) {
+  public TaskService(
+      TaskRepository taskRepository, TaskEntityMapper mapper, UserServiceClient userServiceClient) {
     this.taskRepository = taskRepository;
     this.mapper = mapper;
+    this.userServiceClient = userServiceClient;
   }
 
   @Transactional(readOnly = true)
@@ -45,7 +52,8 @@ public class TaskService {
               org.springframework.data.domain.Sort.by("name").ascending());
     }
 
-    Specification<Task> spec = (root, query, criteriaBuilder) -> criteriaBuilder.conjunction();
+    Specification<Task> spec =
+        (root, query, criteriaBuilder) -> criteriaBuilder.isFalse(root.get("isDeleted"));
 
     if (name != null && !name.isBlank()) {
       String pattern = "%" + name.toLowerCase() + "%";
@@ -74,6 +82,8 @@ public class TaskService {
 
   @Transactional
   public TaskDTO createTask(TaskCreateDTO createDTO) {
+    validateAssignee(createDTO.assigneeId(), createDTO.accountId());
+
     Task task = mapper.toEntity(createDTO);
 
     task.setStatus(DEFAULT_STATUS);
@@ -100,15 +110,25 @@ public class TaskService {
 
   @Transactional(readOnly = true)
   public Optional<TaskDTO> findById(Long id) {
-    return taskRepository.findById(id).map(mapper::toDTO);
+    return taskRepository.findByIdAndIsDeletedFalse(id).map(mapper::toDTO);
   }
 
   @Transactional
   public Optional<TaskDTO> update(Long id, TaskUpdateDTO updateDTO) {
     return taskRepository
-        .findById(id)
+        .findByIdAndIsDeletedFalse(id)
         .map(task -> {
           mapper.updateEntity(updateDTO, task);
+
+          if (updateDTO.accountId() != null) {
+            task.setAccountId(updateDTO.accountId());
+          }
+
+          if (updateDTO.assigneeId() != null) {
+            validateAssignee(updateDTO.assigneeId(), task.getAccountId());
+            task.setAssigneeId(updateDTO.assigneeId());
+          }
+
           replaceChecklistItems(task, updateDTO.checklistItems());
           Task saved = taskRepository.save(task);
 
@@ -138,11 +158,36 @@ public class TaskService {
   @Transactional
   public boolean delete(Long id) {
     return taskRepository
-        .findById(id)
+        .findByIdAndIsDeletedFalse(id)
         .map(task -> {
-          taskRepository.delete(task);
+          task.setIsDeleted(true);
+          taskRepository.save(task);
+          log.info("Soft-deleted task taskId={}", id);
           return true;
         })
         .orElse(false);
+  }
+
+  private void validateAssignee(Long assigneeId, Long accountId) {
+    if (assigneeId == null) {
+      return;
+    }
+
+    UserClientResponse user;
+
+    try {
+      user = userServiceClient.getUser(assigneeId);
+    } catch (UserNotFoundException ex) {
+      throw new InvalidAssigneeException("Unknown user: " + assigneeId);
+    }
+
+    if (Boolean.TRUE.equals(user.isDeleted())) {
+      throw new InvalidAssigneeException("User is deleted: " + assigneeId);
+    }
+
+    if (accountId == null || !accountId.equals(user.parentId())) {
+      throw new InvalidAssigneeException(
+          "User " + assigneeId + " does not belong to account " + accountId);
+    }
   }
 }

@@ -8,7 +8,9 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 public interface TaskRepository extends JpaRepository<Task, Long>, JpaSpecificationExecutor<Task> {
 
-  List<Task> findByAccountId(Long accountId);
+  List<Task> findByAccountIdAndIsDeletedFalse(Long accountId);
 
-  Optional<Task> findByIdAndAccountId(Long id, Long accountId);
+  Optional<Task> findByIdAndIsDeletedFalse(Long id);
+
+  Optional<Task> findByIdAndAccountIdAndIsDeletedFalse(Long id, Long accountId);
 }

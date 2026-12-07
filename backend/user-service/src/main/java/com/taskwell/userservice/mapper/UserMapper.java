@@ -13,5 +13,6 @@ public interface UserMapper {
 
   @Mapping(target = "isDeleted", source = "isDeleted")
   @Mapping(target = "isHidden", source = "isHidden")
+  @Mapping(target = "parentId", source = "parentId")
   UserResponse toDTO(User entity);
 }

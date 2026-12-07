@@ -22,4 +22,5 @@ public record UserResponse(
         String lastName,
     @Size(max = 100, message = "surname must not exceed 100 characters") String surname,
     @NotNull(message = "isHidden is required") Boolean isHidden,
-    @NotNull(message = "isDeleted is required") Boolean isDeleted) {}
+    @NotNull(message = "isDeleted is required") Boolean isDeleted,
+    Long parentId) {}
