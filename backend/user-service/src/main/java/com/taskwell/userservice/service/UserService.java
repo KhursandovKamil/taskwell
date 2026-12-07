@@ -59,13 +59,10 @@ public class UserService {
     requireOwnerOrAdmin();
     User user =
         userRepository
-            .findById(userId)
+            .findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(userId, accountId)
             .orElseThrow(() -> new EntityNotFoundException("User not found"));
-    if (user.getParentId() == null && user.getRole() == Role.OWNER) {
+    if (user.getRole() == Role.OWNER) {
       throw new AccessDeniedException("Cannot change account owner role");
-    }
-    if (user.getParentId() == null || !user.getParentId().equals(accountId)) {
-      throw new AccessDeniedException("User not in current account");
     }
     user.setRole(role);
     return userRepository.save(user);
@@ -77,11 +74,8 @@ public class UserService {
     requireOwnerOrAdmin();
     User user =
         userRepository
-            .findById(userId)
+            .findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(userId, accountId)
             .orElseThrow(() -> new EntityNotFoundException("User not found"));
-    if (user.getParentId() == null || !user.getParentId().equals(accountId)) {
-      throw new AccessDeniedException("User not in current account");
-    }
     user.setIsDeleted(true);
     userRepository.save(user);
   }
@@ -92,11 +86,8 @@ public class UserService {
     requireOwnerOrAdmin();
     User user =
         userRepository
-            .findById(userId)
+            .findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(userId, accountId)
             .orElseThrow(() -> new EntityNotFoundException("User not found"));
-    if (user.getParentId() == null || !user.getParentId().equals(accountId)) {
-      throw new AccessDeniedException("User not in current account");
-    }
     user.setIsHidden(hidden);
     return userRepository.save(user);
   }
@@ -109,11 +100,8 @@ public class UserService {
     }
     User account =
         userRepository
-            .findById(accountId)
+            .findByIdAndParentIdIsNullAndIsDeletedFalseAndIsHiddenFalse(accountId)
             .orElseThrow(() -> new EntityNotFoundException("Account not found"));
-    if (account.getParentId() != null) {
-      throw new AccessDeniedException("Not an account");
-    }
     account.setIsDeleted(true);
     userRepository.save(account);
     List<User> users = userRepository.findByParentIdAndIsDeletedFalseAndIsHiddenFalse(accountId);

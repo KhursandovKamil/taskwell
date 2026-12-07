@@ -125,7 +125,8 @@ class UserServiceTest {
   @Test
   void changeRoleShouldUpdateRoleForUserInCurrentAccount() {
     context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findById(5L)).thenReturn(Optional.of(user(5L, 1L, Role.USER)));
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
+        .thenReturn(Optional.of(user(5L, 1L, Role.USER)));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     User result = userService.changeRole(5L, Role.ADMIN);
@@ -136,25 +137,28 @@ class UserServiceTest {
   @Test
   void changeRoleShouldRejectAccountOwnerRole() {
     context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findById(1L)).thenReturn(Optional.of(account(1L)));
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(1L, 1L))
+        .thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> userService.changeRole(1L, Role.ADMIN))
-        .isInstanceOf(AccessDeniedException.class);
+        .isInstanceOf(EntityNotFoundException.class);
   }
 
   @Test
   void changeRoleShouldRejectUserInOtherAccount() {
     context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findById(5L)).thenReturn(Optional.of(user(5L, 99L, Role.USER)));
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
+        .thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> userService.changeRole(5L, Role.ADMIN))
-        .isInstanceOf(AccessDeniedException.class);
+        .isInstanceOf(EntityNotFoundException.class);
   }
 
   @Test
   void changeRoleShouldRejectNonAdmin() {
     context("USER", "1", "2", "USER");
-    when(userRepository.findById(5L)).thenReturn(Optional.of(user(5L, 1L, Role.USER)));
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
+        .thenReturn(Optional.of(user(5L, 1L, Role.USER)));
 
     assertThatThrownBy(() -> userService.changeRole(5L, Role.ADMIN))
         .isInstanceOf(AccessDeniedException.class);
@@ -163,7 +167,8 @@ class UserServiceTest {
   @Test
   void changeRoleShouldRejectMissingUser() {
     context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findById(5L)).thenReturn(Optional.empty());
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
+        .thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> userService.changeRole(5L, Role.ADMIN))
         .isInstanceOf(EntityNotFoundException.class);
@@ -173,7 +178,8 @@ class UserServiceTest {
   void deleteUserShouldSoftDeleteUserInCurrentAccount() {
     context("OWNER", "1", "1", "ACCOUNT");
     User user = user(5L, 1L, Role.USER);
-    when(userRepository.findById(5L)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
+        .thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     userService.deleteUser(5L);
@@ -185,9 +191,11 @@ class UserServiceTest {
   @Test
   void deleteUserShouldRejectUserInOtherAccount() {
     context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findById(5L)).thenReturn(Optional.of(user(5L, 99L, Role.USER)));
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
+        .thenReturn(Optional.empty());
 
-    assertThatThrownBy(() -> userService.deleteUser(5L)).isInstanceOf(AccessDeniedException.class);
+    assertThatThrownBy(() -> userService.deleteUser(5L))
+        .isInstanceOf(EntityNotFoundException.class);
   }
 
   @Test
@@ -201,7 +209,8 @@ class UserServiceTest {
   void hideUserShouldUpdateHiddenFlagForUserInCurrentAccount() {
     context("OWNER", "1", "1", "ACCOUNT");
     User user = user(5L, 1L, Role.USER);
-    when(userRepository.findById(5L)).thenReturn(Optional.of(user));
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
+        .thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     User result = userService.hideUser(5L, true);
@@ -212,17 +221,19 @@ class UserServiceTest {
   @Test
   void hideUserShouldRejectUserInOtherAccount() {
     context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findById(5L)).thenReturn(Optional.of(user(5L, 99L, Role.USER)));
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
+        .thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> userService.hideUser(5L, true))
-        .isInstanceOf(AccessDeniedException.class);
+        .isInstanceOf(EntityNotFoundException.class);
   }
 
   @Test
   void deactivateAccountShouldSoftDeleteAccountAndItsUsers() {
     context("OWNER", "1", "1", "ACCOUNT");
     User account = account(1L);
-    when(userRepository.findById(1L)).thenReturn(Optional.of(account));
+    when(userRepository.findByIdAndParentIdIsNullAndIsDeletedFalseAndIsHiddenFalse(1L))
+        .thenReturn(Optional.of(account));
     when(userRepository.findByParentIdAndIsDeletedFalseAndIsHiddenFalse(1L)).thenReturn(List.of());
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
     when(userRepository.saveAll(any(List.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -243,10 +254,11 @@ class UserServiceTest {
   @Test
   void deactivateAccountShouldRejectNonAccount() {
     context("OWNER", "1", "2", "USER");
-    when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L, 99L, Role.USER)));
+    when(userRepository.findByIdAndParentIdIsNullAndIsDeletedFalseAndIsHiddenFalse(1L))
+        .thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> userService.deactivateAccount())
-        .isInstanceOf(AccessDeniedException.class);
+        .isInstanceOf(EntityNotFoundException.class);
   }
 
   @Test
