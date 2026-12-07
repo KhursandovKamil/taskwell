@@ -1,12 +1,14 @@
 package com.taskwell.userservice.entity;
 
 import com.taskwell.common.BaseEntity;
+import com.taskwell.common.WhereNotDeleted;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "users")
+@WhereNotDeleted
 public class User extends BaseEntity {
 
   @Column(name = "parent_id")
@@ -29,6 +31,9 @@ public class User extends BaseEntity {
 
   @Column(name = "is_deleted", nullable = false)
   private Boolean isDeleted = false;
+
+  @Column(name = "is_hidden", nullable = false)
+  private Boolean isHidden = false;
 
   public Long getParentId() {
     return parentId;
@@ -84,6 +89,14 @@ public class User extends BaseEntity {
 
   public void setIsDeleted(Boolean isDeleted) {
     this.isDeleted = isDeleted;
+  }
+
+  public Boolean getIsHidden() {
+    return isHidden;
+  }
+
+  public void setIsHidden(Boolean isHidden) {
+    this.isHidden = isHidden;
   }
 
   public String getType() {

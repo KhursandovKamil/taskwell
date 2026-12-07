@@ -8,6 +8,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.taskwell.userservice.dto.CreateUserRequest;
+import com.taskwell.userservice.dto.UpdateUserRequest;
 import com.taskwell.userservice.entity.User;
 import com.taskwell.userservice.repository.UserRepository;
 import com.taskwell.userservice.security.AccountContext;
@@ -16,18 +18,20 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 
 class UserServiceTest {
 
   private UserRepository userRepository;
-
+  private JdbcTemplate jdbcTemplate;
   private UserService userService;
 
   @BeforeEach
   void setUp() {
     userRepository = mock(UserRepository.class);
-    userService = new UserService(userRepository);
+    jdbcTemplate = mock(JdbcTemplate.class);
+    userService = new UserService(userRepository, jdbcTemplate);
     AccountContext.clear();
   }
 
@@ -78,10 +82,14 @@ class UserServiceTest {
   void createUserShouldCreateUserInCurrentAccount() {
     context("OWNER", "1", "1", "ACCOUNT");
     when(userRepository.findByEmailAndIsDeletedFalse(anyString())).thenReturn(Optional.empty());
+    when(userRepository.findByUsernameAndIsDeletedFalse(anyString())).thenReturn(Optional.empty());
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
-    User result = userService.createUser("alice@example.com", "Alice", "Example");
+    CreateUserRequest request =
+        new CreateUserRequest(10L, "alice@example.com", "alice", "Alice", "Example", null, false);
+    User result = userService.createUser(request);
 
+    assertThat(result.getId()).isEqualTo(10L);
     assertThat(result.getParentId()).isEqualTo(1L);
     assertThat(result.getEmail()).isEqualTo("alice@example.com");
     assertThat(result.getFirstName()).isEqualTo("Alice");
@@ -93,24 +101,43 @@ class UserServiceTest {
     context("OWNER", "1", "1", "ACCOUNT");
     when(userRepository.findByEmailAndIsDeletedFalse("alice@example.com"))
         .thenReturn(Optional.of(new User()));
+    CreateUserRequest request =
+        new CreateUserRequest(10L, "alice@example.com", "alice", "Alice", "Example", null, false);
 
-    assertThatThrownBy(() -> userService.createUser("alice@example.com", "Alice", "Example"))
+    assertThatThrownBy(() -> userService.createUser(request))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void createUserShouldRejectDuplicateUsername() {
+    context("OWNER", "1", "1", "ACCOUNT");
+    when(userRepository.findByEmailAndIsDeletedFalse(anyString())).thenReturn(Optional.empty());
+    when(userRepository.findByUsernameAndIsDeletedFalse("alice"))
+        .thenReturn(Optional.of(new User()));
+    CreateUserRequest request =
+        new CreateUserRequest(10L, "alice@example.com", "alice", "Alice", "Example", null, false);
+
+    assertThatThrownBy(() -> userService.createUser(request))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
   void createUserShouldRejectNonAdmin() {
     context("USER", "1", "2", "USER");
+    CreateUserRequest request =
+        new CreateUserRequest(10L, "alice@example.com", "alice", "Alice", "Example", null, false);
 
-    assertThatThrownBy(() -> userService.createUser("alice@example.com", "Alice", "Example"))
+    assertThatThrownBy(() -> userService.createUser(request))
         .isInstanceOf(AccessDeniedException.class);
   }
 
   @Test
   void createUserShouldRejectMissingAccountContext() {
     context("OWNER", null, "1", "ACCOUNT");
+    CreateUserRequest request =
+        new CreateUserRequest(10L, "alice@example.com", "alice", "Alice", "Example", null, false);
 
-    assertThatThrownBy(() -> userService.createUser("alice@example.com", "Alice", "Example"))
+    assertThatThrownBy(() -> userService.createUser(request))
         .isInstanceOf(AccessDeniedException.class);
   }
 
@@ -181,5 +208,79 @@ class UserServiceTest {
     context("OWNER", "not-a-number", "1", "ACCOUNT");
 
     assertThatThrownBy(() -> userService.getUsers()).isInstanceOf(AccessDeniedException.class);
+  }
+
+  @Test
+  void getUserByIdShouldReturnUser() {
+    context("OWNER", "1", "1", "ACCOUNT");
+    User user = user(5L, 1L);
+    when(userRepository.findByIdAndIsDeletedFalse(5L)).thenReturn(Optional.of(user));
+
+    User result = userService.getUserById(5L);
+
+    assertThat(result).isEqualTo(user);
+  }
+
+  @Test
+  void getUserByIdShouldReturnEmptyWhenDeleted() {
+    context("OWNER", "1", "1", "ACCOUNT");
+    when(userRepository.findByIdAndIsDeletedFalse(5L)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> userService.getUserById(5L))
+        .isInstanceOf(EntityNotFoundException.class);
+  }
+
+  @Test
+  void getUserByIdShouldRejectNonAdmin() {
+    context("USER", "1", "2", "USER");
+
+    assertThatThrownBy(() -> userService.getUserById(5L)).isInstanceOf(AccessDeniedException.class);
+  }
+
+  @Test
+  void updateUserShouldUpdateFields() {
+    context("OWNER", "1", "1", "ACCOUNT");
+    User user = user(5L, 1L);
+    user.setFirstName("Old");
+    user.setLastName("Name");
+    user.setUsername("olduser");
+    user.setEmail("old@example.com");
+    user.setIsHidden(false);
+    when(userRepository.findByIdAndIsDeletedFalse(5L)).thenReturn(Optional.of(user));
+    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    UpdateUserRequest request =
+        new UpdateUserRequest("New", "Name", "Middle", "newuser", "new@example.com", true);
+
+    User result = userService.updateUser(5L, request);
+
+    assertThat(result.getFirstName()).isEqualTo("New");
+    assertThat(result.getLastName()).isEqualTo("Name");
+    assertThat(result.getSurname()).isEqualTo("Middle");
+    assertThat(result.getUsername()).isEqualTo("newuser");
+    assertThat(result.getEmail()).isEqualTo("new@example.com");
+    assertThat(result.getIsHidden()).isTrue();
+  }
+
+  @Test
+  void updateUserShouldReturnNotFoundWhenMissing() {
+    context("OWNER", "1", "1", "ACCOUNT");
+    when(userRepository.findByIdAndIsDeletedFalse(5L)).thenReturn(Optional.empty());
+
+    UpdateUserRequest request =
+        new UpdateUserRequest("New", "Name", null, "newuser", "new@example.com", false);
+
+    assertThatThrownBy(() -> userService.updateUser(5L, request))
+        .isInstanceOf(EntityNotFoundException.class);
+  }
+
+  @Test
+  void updateUserShouldRejectNonAdmin() {
+    context("USER", "1", "2", "USER");
+    UpdateUserRequest request =
+        new UpdateUserRequest("New", "Name", null, "newuser", "new@example.com", false);
+
+    assertThatThrownBy(() -> userService.updateUser(5L, request))
+        .isInstanceOf(AccessDeniedException.class);
   }
 }

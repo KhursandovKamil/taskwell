@@ -48,6 +48,7 @@ class UserRepositoryTest {
             email VARCHAR(255) NOT NULL UNIQUE,
             username VARCHAR(255) NOT NULL UNIQUE,
             is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+            is_hidden BOOLEAN NOT NULL DEFAULT FALSE,
             inserted_on TIMESTAMP NOT NULL,
             updated_on TIMESTAMP NOT NULL
         );

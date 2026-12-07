@@ -1,7 +1,9 @@
 package com.taskwell.userservice.controller;
 
-import com.taskwell.common.dto.UserDTO;
-import com.taskwell.userservice.entity.User;
+import com.taskwell.userservice.dto.CreateUserRequest;
+import com.taskwell.userservice.dto.UpdateUserRequest;
+import com.taskwell.userservice.dto.UserResponse;
+import com.taskwell.userservice.mapper.UserMapper;
 import com.taskwell.userservice.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
@@ -20,31 +22,49 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
 
   private final UserService userService;
+  private final UserMapper userMapper;
 
-  public UserController(UserService userService) {
+  public UserController(UserService userService, UserMapper userMapper) {
     this.userService = userService;
+    this.userMapper = userMapper;
   }
 
   @GetMapping
   @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
-  public ResponseEntity<List<UserDTO>> getUsers() {
-    List<User> users = userService.getUsers();
-    return ResponseEntity.ok(users.stream().map(this::toDTO).collect(Collectors.toList()));
+  public ResponseEntity<List<UserResponse>> getUsers() {
+    List<com.taskwell.userservice.entity.User> users = userService.getUsers();
+    return ResponseEntity.ok(users.stream().map(userMapper::toDTO).collect(Collectors.toList()));
+  }
+
+  @GetMapping("/{id}")
+  @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
+  public ResponseEntity<UserResponse> getUser(@PathVariable Long id) {
+    com.taskwell.userservice.entity.User user = userService.getUserById(id);
+    return ResponseEntity.ok(userMapper.toDTO(user));
   }
 
   @PostMapping
   @Transactional
   @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
-  public ResponseEntity<UserDTO> createUser(@RequestBody CreateUserRequest request) {
-    User user = userService.createUser(request.email(), request.firstName(), request.lastName());
-    return ResponseEntity.ok(toDTO(user));
+  public ResponseEntity<UserResponse> createUser(@RequestBody CreateUserRequest request) {
+    com.taskwell.userservice.entity.User user = userService.createUser(request);
+    return ResponseEntity.status(HttpStatus.CREATED).body(userMapper.toDTO(user));
   }
 
-  @DeleteMapping("/{userId}")
+  @PutMapping("/{id}")
   @Transactional
   @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
-  public ResponseEntity<Void> deleteUser(@PathVariable Long userId) {
-    userService.deleteUser(userId);
+  public ResponseEntity<UserResponse> updateUser(
+      @PathVariable Long id, @RequestBody UpdateUserRequest request) {
+    com.taskwell.userservice.entity.User user = userService.updateUser(id, request);
+    return ResponseEntity.ok(userMapper.toDTO(user));
+  }
+
+  @DeleteMapping("/{id}")
+  @Transactional
+  @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
+  public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+    userService.deleteUser(id);
     return ResponseEntity.noContent().build();
   }
 
@@ -70,18 +90,4 @@ public class UserController {
   public ResponseEntity<Void> handleIllegalArgument(IllegalArgumentException ex) {
     return ResponseEntity.badRequest().build();
   }
-
-  private UserDTO toDTO(User user) {
-    return new UserDTO(
-        user.getId(),
-        user.getEmail(),
-        user.getFirstName(),
-        user.getLastName(),
-        "USER",
-        false,
-        false,
-        user.getIsDeleted());
-  }
-
-  public record CreateUserRequest(String email, String firstName, String lastName) {}
 }

@@ -1,6 +1,7 @@
 package com.taskwell.userservice.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
@@ -9,10 +10,13 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.taskwell.userservice.UserServiceApplication;
+import com.taskwell.userservice.dto.CreateUserRequest;
+import com.taskwell.userservice.dto.UpdateUserRequest;
 import com.taskwell.userservice.entity.User;
 import com.taskwell.userservice.security.AccountContext;
 import com.taskwell.userservice.service.UserService;
@@ -119,11 +123,14 @@ class UserControllerTest {
     User user = new User();
     user.setId(1L);
     user.setEmail("alice@example.com");
-    when(userService.createUser(anyString(), anyString(), anyString())).thenReturn(user);
+    user.setUsername("alice");
+    user.setFirstName("Alice");
+    user.setLastName("Example");
+    when(userService.createUser(any(CreateUserRequest.class))).thenReturn(user);
 
     String body =
         """
-        {"email":"alice@example.com","firstName":"Alice","lastName":"Example"}
+        {"id":1,"email":"alice@example.com","username":"alice","firstName":"Alice","lastName":"Example"}
         """;
 
     mockMvc
@@ -132,7 +139,7 @@ class UserControllerTest {
                 .header("Authorization", "Bearer token")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
-        .andExpect(status().isOk())
+        .andExpect(status().isCreated())
         .andExpect(jsonPath("$.email").value("alice@example.com"));
   }
 
@@ -142,12 +149,85 @@ class UserControllerTest {
 
     String body =
         """
-        {"email":"alice@example.com","firstName":"Alice","lastName":"Example"}
+        {"id":1,"email":"alice@example.com","username":"alice","firstName":"Alice","lastName":"Example"}
         """;
 
     mockMvc
         .perform(
             post("/users")
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void getUserByIdAsOwnerReturnsOk() throws Exception {
+    token("OWNER", "1", "1", "ACCOUNT");
+    User user = new User();
+    user.setId(5L);
+    user.setEmail("alice@example.com");
+    user.setUsername("alice");
+    user.setFirstName("Alice");
+    user.setLastName("Example");
+    when(userService.getUserById(5L)).thenReturn(user);
+
+    mockMvc
+        .perform(get("/users/5").header("Authorization", "Bearer token"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(5))
+        .andExpect(jsonPath("$.email").value("alice@example.com"));
+  }
+
+  @Test
+  void getUserByIdAsUserReturnsForbidden() throws Exception {
+    token("USER", "1", "2", "USER");
+
+    mockMvc
+        .perform(get("/users/5").header("Authorization", "Bearer token"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void updateUserAsOwnerReturnsOk() throws Exception {
+    token("OWNER", "1", "1", "ACCOUNT");
+    User user = new User();
+    user.setId(5L);
+    user.setEmail("updated@example.com");
+    user.setUsername("updated");
+    user.setFirstName("Updated");
+    user.setLastName("User");
+    user.setIsHidden(true);
+    when(userService.updateUser(anyLong(), any(UpdateUserRequest.class))).thenReturn(user);
+
+    String body =
+        """
+        {"firstName":"Updated","lastName":"User","username":"updated","email":"updated@example.com","isHidden":true}
+        """;
+
+    mockMvc
+        .perform(
+            put("/users/5")
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.email").value("updated@example.com"))
+        .andExpect(jsonPath("$.isHidden").value(true));
+  }
+
+  @Test
+  void updateUserAsUserReturnsForbidden() throws Exception {
+    token("USER", "1", "2", "USER");
+
+    String body =
+        """
+        {"firstName":"Updated","lastName":"User","username":"updated","email":"updated@example.com"}
+        """;
+
+    mockMvc
+        .perform(
+            put("/users/5")
                 .header("Authorization", "Bearer token")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
