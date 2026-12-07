@@ -1,22 +1,18 @@
 package com.taskwell.userservice.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.taskwell.userservice.UserServiceApplication;
-import com.taskwell.userservice.entity.Role;
 import com.taskwell.userservice.entity.User;
 import com.taskwell.userservice.security.AccountContext;
 import com.taskwell.userservice.service.UserService;
@@ -48,28 +44,14 @@ import org.springframework.test.web.servlet.MockMvc;
       "spring.datasource.password=",
       "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
       "spring.jpa.hibernate.ddl-auto=create-drop",
-      "spring.main.allow-bean-definition-overriding=true"
+      "spring.main.allow-bean-definition-overriding=true",
+      "spring.flyway.enabled=false"
     })
 @AutoConfigureMockMvc
 @Import(UserControllerTest.TestConfig.class)
 class UserControllerTest {
 
   @Autowired private MockMvc mockMvc;
-
-  @TestConfiguration
-  static class TestConfig {
-    @Bean
-    @Primary
-    UserService mockUserService() {
-      return mock(UserService.class);
-    }
-
-    @Bean
-    @Primary
-    JwtDecoder mockJwtDecoder() {
-      return mock(JwtDecoder.class);
-    }
-  }
 
   @Autowired private UserService userService;
 
@@ -137,13 +119,11 @@ class UserControllerTest {
     User user = new User();
     user.setId(1L);
     user.setEmail("alice@example.com");
-    when(userService.createUser(
-            anyString(), anyString(), anyString(), anyString(), any(Role.class)))
-        .thenReturn(user);
+    when(userService.createUser(anyString(), anyString(), anyString())).thenReturn(user);
 
     String body =
         """
-        {"email":"alice@example.com","password":"password","firstName":"Alice","lastName":"Example"}
+        {"email":"alice@example.com","firstName":"Alice","lastName":"Example"}
         """;
 
     mockMvc
@@ -162,53 +142,12 @@ class UserControllerTest {
 
     String body =
         """
-        {"email":"alice@example.com","password":"password","firstName":"Alice","lastName":"Example"}
+        {"email":"alice@example.com","firstName":"Alice","lastName":"Example"}
         """;
 
     mockMvc
         .perform(
             post("/users")
-                .header("Authorization", "Bearer token")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
-        .andExpect(status().isForbidden());
-  }
-
-  @Test
-  void changeRoleAsOwnerReturnsOk() throws Exception {
-    token("OWNER", "1", "1", "ACCOUNT");
-    User user = new User();
-    user.setId(5L);
-    user.setParentId(1L);
-    user.setRole(Role.ADMIN);
-    when(userService.changeRole(eq(5L), any(Role.class))).thenReturn(user);
-
-    String body =
-        """
-        {"role":"ADMIN"}
-        """;
-
-    mockMvc
-        .perform(
-            patch("/users/5/role")
-                .header("Authorization", "Bearer token")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
-        .andExpect(status().isOk());
-  }
-
-  @Test
-  void changeRoleAsUserReturnsForbidden() throws Exception {
-    token("USER", "1", "2", "USER");
-
-    String body =
-        """
-        {"role":"ADMIN"}
-        """;
-
-    mockMvc
-        .perform(
-            patch("/users/5/role")
                 .header("Authorization", "Bearer token")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
@@ -232,28 +171,6 @@ class UserControllerTest {
     mockMvc
         .perform(delete("/users/5").header("Authorization", "Bearer token"))
         .andExpect(status().isForbidden());
-  }
-
-  @Test
-  void hideUserAsOwnerReturnsOk() throws Exception {
-    token("OWNER", "1", "1", "ACCOUNT");
-    User user = new User();
-    user.setId(5L);
-    user.setParentId(1L);
-    when(userService.hideUser(eq(5L), any(Boolean.class))).thenReturn(user);
-
-    String body =
-        """
-        {"hidden":true}
-        """;
-
-    mockMvc
-        .perform(
-            patch("/users/5/hide")
-                .header("Authorization", "Bearer token")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
-        .andExpect(status().isOk());
   }
 
   @Test
@@ -286,5 +203,20 @@ class UserControllerTest {
 
     assertThat(AccountContext.isAuthenticated()).isFalse();
     assertThat(AccountContext.getAccountIdOrNull()).isNull();
+  }
+
+  @TestConfiguration
+  static class TestConfig {
+    @Bean
+    @Primary
+    UserService mockUserService() {
+      return mock(UserService.class);
+    }
+
+    @Bean
+    @Primary
+    JwtDecoder mockJwtDecoder() {
+      return mock(JwtDecoder.class);
+    }
   }
 }

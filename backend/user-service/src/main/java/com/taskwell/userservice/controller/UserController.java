@@ -1,7 +1,6 @@
 package com.taskwell.userservice.controller;
 
 import com.taskwell.common.dto.UserDTO;
-import com.taskwell.userservice.entity.Role;
 import com.taskwell.userservice.entity.User;
 import com.taskwell.userservice.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
@@ -37,32 +36,7 @@ public class UserController {
   @Transactional
   @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
   public ResponseEntity<UserDTO> createUser(@RequestBody CreateUserRequest request) {
-    Role role = Role.USER;
-    if (request.role() != null && !request.role().isBlank()) {
-      try {
-        role = Role.valueOf(request.role());
-      } catch (IllegalArgumentException e) {
-        return ResponseEntity.badRequest().build();
-      }
-    }
-    User user =
-        userService.createUser(
-            request.email(), request.password(), request.firstName(), request.lastName(), role);
-    return ResponseEntity.ok(toDTO(user));
-  }
-
-  @PatchMapping("/{userId}/role")
-  @Transactional
-  @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
-  public ResponseEntity<UserDTO> changeRole(
-      @PathVariable Long userId, @RequestBody ChangeRoleRequest request) {
-    Role role;
-    try {
-      role = Role.valueOf(request.role());
-    } catch (IllegalArgumentException e) {
-      return ResponseEntity.badRequest().build();
-    }
-    User user = userService.changeRole(userId, role);
+    User user = userService.createUser(request.email(), request.firstName(), request.lastName());
     return ResponseEntity.ok(toDTO(user));
   }
 
@@ -72,15 +46,6 @@ public class UserController {
   public ResponseEntity<Void> deleteUser(@PathVariable Long userId) {
     userService.deleteUser(userId);
     return ResponseEntity.noContent().build();
-  }
-
-  @PatchMapping("/{userId}/hide")
-  @Transactional
-  @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
-  public ResponseEntity<UserDTO> hideUser(
-      @PathVariable Long userId, @RequestBody HideUserRequest request) {
-    User user = userService.hideUser(userId, request.hidden());
-    return ResponseEntity.ok(toDTO(user));
   }
 
   @DeleteMapping("/account")
@@ -112,16 +77,11 @@ public class UserController {
         user.getEmail(),
         user.getFirstName(),
         user.getLastName(),
-        user.getRole().name(),
-        user.getIsVerified(),
-        user.getIsHidden(),
+        "USER",
+        false,
+        false,
         user.getIsDeleted());
   }
 
-  public record CreateUserRequest(
-      String email, String password, String firstName, String lastName, String role) {}
-
-  public record ChangeRoleRequest(String role) {}
-
-  public record HideUserRequest(boolean hidden) {}
+  public record CreateUserRequest(String email, String firstName, String lastName) {}
 }

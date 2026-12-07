@@ -19,7 +19,8 @@ import org.springframework.security.web.SecurityFilterChain;
       "spring.datasource.username=sa",
       "spring.datasource.password=",
       "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
-      "spring.jpa.hibernate.ddl-auto=create-drop"
+      "spring.jpa.hibernate.ddl-auto=create-drop",
+      "spring.flyway.enabled=false"
     })
 class SecurityConfigTest {
 

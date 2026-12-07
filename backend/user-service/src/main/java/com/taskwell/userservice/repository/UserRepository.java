@@ -9,11 +9,11 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
-  Optional<User> findByEmailAndIsDeletedFalseAndIsHiddenFalse(String email);
+  Optional<User> findByEmailAndIsDeletedFalse(String email);
 
-  Optional<User> findByIdAndParentIdIsNullAndIsDeletedFalseAndIsHiddenFalse(Long id);
+  Optional<User> findByIdAndParentIdIsNullAndIsDeletedFalse(Long id);
 
-  Optional<User> findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(Long id, Long parentId);
+  Optional<User> findByIdAndParentIdAndIsDeletedFalse(Long id, Long parentId);
 
-  List<User> findByParentIdAndIsDeletedFalseAndIsHiddenFalse(Long parentId);
+  List<User> findByParentIdAndIsDeletedFalse(Long parentId);
 }

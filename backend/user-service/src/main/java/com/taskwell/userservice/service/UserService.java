@@ -1,6 +1,5 @@
 package com.taskwell.userservice.service;
 
-import com.taskwell.userservice.entity.Role;
 import com.taskwell.userservice.entity.User;
 import com.taskwell.userservice.repository.UserRepository;
 import com.taskwell.userservice.security.AccountContext;
@@ -24,48 +23,24 @@ public class UserService {
   public List<User> getUsers() {
     Long accountId = currentAccountId();
     requireOwnerOrAdmin();
-    return userRepository.findByParentIdAndIsDeletedFalseAndIsHiddenFalse(accountId);
+    return userRepository.findByParentIdAndIsDeletedFalse(accountId);
   }
 
   @Transactional
-  public User createUser(
-      String email, String password, String firstName, String lastName, Role role) {
+  public User createUser(String email, String firstName, String lastName) {
     Long accountId = currentAccountId();
     requireOwnerOrAdmin();
-    if (userRepository.findByEmailAndIsDeletedFalseAndIsHiddenFalse(email).isPresent()) {
+    if (userRepository.findByEmailAndIsDeletedFalse(email).isPresent()) {
       throw new IllegalArgumentException("Email already in use");
     }
     User user = new User();
     user.setEmail(email);
-    user.setPasswordHash(password);
     user.setFirstName(firstName);
     user.setLastName(lastName);
     user.setParentId(accountId);
-    user.setRole(role);
-    user.setIsVerified(false);
     User saved = userRepository.save(user);
-    log.info(
-        "createUser userId={} email={} accountId={} role={}",
-        saved.getId(),
-        email,
-        accountId,
-        role);
+    log.info("createUser userId={} email={} accountId={}", saved.getId(), email, accountId);
     return saved;
-  }
-
-  @Transactional
-  public User changeRole(Long userId, Role role) {
-    Long accountId = currentAccountId();
-    requireOwnerOrAdmin();
-    User user =
-        userRepository
-            .findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(userId, accountId)
-            .orElseThrow(() -> new EntityNotFoundException("User not found"));
-    if (user.getRole() == Role.OWNER) {
-      throw new AccessDeniedException("Cannot change account owner role");
-    }
-    user.setRole(role);
-    return userRepository.save(user);
   }
 
   @Transactional
@@ -74,22 +49,10 @@ public class UserService {
     requireOwnerOrAdmin();
     User user =
         userRepository
-            .findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(userId, accountId)
+            .findByIdAndParentIdAndIsDeletedFalse(userId, accountId)
             .orElseThrow(() -> new EntityNotFoundException("User not found"));
     user.setIsDeleted(true);
     userRepository.save(user);
-  }
-
-  @Transactional
-  public User hideUser(Long userId, boolean hidden) {
-    Long accountId = currentAccountId();
-    requireOwnerOrAdmin();
-    User user =
-        userRepository
-            .findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(userId, accountId)
-            .orElseThrow(() -> new EntityNotFoundException("User not found"));
-    user.setIsHidden(hidden);
-    return userRepository.save(user);
   }
 
   @Transactional
@@ -100,11 +63,11 @@ public class UserService {
     }
     User account =
         userRepository
-            .findByIdAndParentIdIsNullAndIsDeletedFalseAndIsHiddenFalse(accountId)
+            .findByIdAndParentIdIsNullAndIsDeletedFalse(accountId)
             .orElseThrow(() -> new EntityNotFoundException("Account not found"));
     account.setIsDeleted(true);
     userRepository.save(account);
-    List<User> users = userRepository.findByParentIdAndIsDeletedFalseAndIsHiddenFalse(accountId);
+    List<User> users = userRepository.findByParentIdAndIsDeletedFalse(accountId);
     for (User u : users) {
       u.setIsDeleted(true);
     }

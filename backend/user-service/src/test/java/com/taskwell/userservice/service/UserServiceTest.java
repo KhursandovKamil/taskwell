@@ -8,7 +8,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.taskwell.userservice.entity.Role;
 import com.taskwell.userservice.entity.User;
 import com.taskwell.userservice.repository.UserRepository;
 import com.taskwell.userservice.security.AccountContext;
@@ -40,28 +39,25 @@ class UserServiceTest {
     User account = new User();
     account.setId(id);
     account.setParentId(null);
-    account.setRole(Role.OWNER);
     return account;
   }
 
-  private User user(Long id, Long parentId, Role role) {
+  private User user(Long id, Long parentId) {
     User user = new User();
     user.setId(id);
     user.setParentId(parentId);
-    user.setRole(role);
     return user;
   }
 
   @Test
   void getUsersShouldReturnVisibleUsersOfCurrentAccount() {
     context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findByParentIdAndIsDeletedFalseAndIsHiddenFalse(1L))
-        .thenReturn(List.of(user(2L, 1L, Role.USER)));
+    when(userRepository.findByParentIdAndIsDeletedFalse(1L)).thenReturn(List.of(user(2L, 1L)));
 
     List<User> result = userService.getUsers();
 
     assertThat(result).hasSize(1);
-    verify(userRepository).findByParentIdAndIsDeletedFalseAndIsHiddenFalse(1L);
+    verify(userRepository).findByParentIdAndIsDeletedFalse(1L);
   }
 
   @Test
@@ -81,26 +77,24 @@ class UserServiceTest {
   @Test
   void createUserShouldCreateUserInCurrentAccount() {
     context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findByEmailAndIsDeletedFalseAndIsHiddenFalse(anyString()))
-        .thenReturn(Optional.empty());
+    when(userRepository.findByEmailAndIsDeletedFalse(anyString())).thenReturn(Optional.empty());
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
-    User result =
-        userService.createUser("alice@example.com", "hash", "Alice", "Example", Role.USER);
+    User result = userService.createUser("alice@example.com", "Alice", "Example");
 
     assertThat(result.getParentId()).isEqualTo(1L);
-    assertThat(result.getRole()).isEqualTo(Role.USER);
-    assertThat(result.getIsVerified()).isFalse();
+    assertThat(result.getEmail()).isEqualTo("alice@example.com");
+    assertThat(result.getFirstName()).isEqualTo("Alice");
+    assertThat(result.getLastName()).isEqualTo("Example");
   }
 
   @Test
   void createUserShouldRejectDuplicateEmail() {
     context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findByEmailAndIsDeletedFalseAndIsHiddenFalse("alice@example.com"))
+    when(userRepository.findByEmailAndIsDeletedFalse("alice@example.com"))
         .thenReturn(Optional.of(new User()));
 
-    assertThatThrownBy(() ->
-            userService.createUser("alice@example.com", "hash", "Alice", "Example", Role.USER))
+    assertThatThrownBy(() -> userService.createUser("alice@example.com", "Alice", "Example"))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
@@ -108,8 +102,7 @@ class UserServiceTest {
   void createUserShouldRejectNonAdmin() {
     context("USER", "1", "2", "USER");
 
-    assertThatThrownBy(() ->
-            userService.createUser("alice@example.com", "hash", "Alice", "Example", Role.USER))
+    assertThatThrownBy(() -> userService.createUser("alice@example.com", "Alice", "Example"))
         .isInstanceOf(AccessDeniedException.class);
   }
 
@@ -117,69 +110,15 @@ class UserServiceTest {
   void createUserShouldRejectMissingAccountContext() {
     context("OWNER", null, "1", "ACCOUNT");
 
-    assertThatThrownBy(() ->
-            userService.createUser("alice@example.com", "hash", "Alice", "Example", Role.USER))
+    assertThatThrownBy(() -> userService.createUser("alice@example.com", "Alice", "Example"))
         .isInstanceOf(AccessDeniedException.class);
-  }
-
-  @Test
-  void changeRoleShouldUpdateRoleForUserInCurrentAccount() {
-    context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
-        .thenReturn(Optional.of(user(5L, 1L, Role.USER)));
-    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-
-    User result = userService.changeRole(5L, Role.ADMIN);
-
-    assertThat(result.getRole()).isEqualTo(Role.ADMIN);
-  }
-
-  @Test
-  void changeRoleShouldRejectAccountOwnerRole() {
-    context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(1L, 1L))
-        .thenReturn(Optional.empty());
-
-    assertThatThrownBy(() -> userService.changeRole(1L, Role.ADMIN))
-        .isInstanceOf(EntityNotFoundException.class);
-  }
-
-  @Test
-  void changeRoleShouldRejectUserInOtherAccount() {
-    context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
-        .thenReturn(Optional.empty());
-
-    assertThatThrownBy(() -> userService.changeRole(5L, Role.ADMIN))
-        .isInstanceOf(EntityNotFoundException.class);
-  }
-
-  @Test
-  void changeRoleShouldRejectNonAdmin() {
-    context("USER", "1", "2", "USER");
-    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
-        .thenReturn(Optional.of(user(5L, 1L, Role.USER)));
-
-    assertThatThrownBy(() -> userService.changeRole(5L, Role.ADMIN))
-        .isInstanceOf(AccessDeniedException.class);
-  }
-
-  @Test
-  void changeRoleShouldRejectMissingUser() {
-    context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
-        .thenReturn(Optional.empty());
-
-    assertThatThrownBy(() -> userService.changeRole(5L, Role.ADMIN))
-        .isInstanceOf(EntityNotFoundException.class);
   }
 
   @Test
   void deleteUserShouldSoftDeleteUserInCurrentAccount() {
     context("OWNER", "1", "1", "ACCOUNT");
-    User user = user(5L, 1L, Role.USER);
-    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
-        .thenReturn(Optional.of(user));
+    User user = user(5L, 1L);
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalse(5L, 1L)).thenReturn(Optional.of(user));
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     userService.deleteUser(5L);
@@ -191,8 +130,7 @@ class UserServiceTest {
   @Test
   void deleteUserShouldRejectUserInOtherAccount() {
     context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
-        .thenReturn(Optional.empty());
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalse(5L, 1L)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> userService.deleteUser(5L))
         .isInstanceOf(EntityNotFoundException.class);
@@ -206,35 +144,12 @@ class UserServiceTest {
   }
 
   @Test
-  void hideUserShouldUpdateHiddenFlagForUserInCurrentAccount() {
-    context("OWNER", "1", "1", "ACCOUNT");
-    User user = user(5L, 1L, Role.USER);
-    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
-        .thenReturn(Optional.of(user));
-    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-
-    User result = userService.hideUser(5L, true);
-
-    assertThat(result.getIsHidden()).isTrue();
-  }
-
-  @Test
-  void hideUserShouldRejectUserInOtherAccount() {
-    context("OWNER", "1", "1", "ACCOUNT");
-    when(userRepository.findByIdAndParentIdAndIsDeletedFalseAndIsHiddenFalse(5L, 1L))
-        .thenReturn(Optional.empty());
-
-    assertThatThrownBy(() -> userService.hideUser(5L, true))
-        .isInstanceOf(EntityNotFoundException.class);
-  }
-
-  @Test
   void deactivateAccountShouldSoftDeleteAccountAndItsUsers() {
     context("OWNER", "1", "1", "ACCOUNT");
     User account = account(1L);
-    when(userRepository.findByIdAndParentIdIsNullAndIsDeletedFalseAndIsHiddenFalse(1L))
+    when(userRepository.findByIdAndParentIdIsNullAndIsDeletedFalse(1L))
         .thenReturn(Optional.of(account));
-    when(userRepository.findByParentIdAndIsDeletedFalseAndIsHiddenFalse(1L)).thenReturn(List.of());
+    when(userRepository.findByParentIdAndIsDeletedFalse(1L)).thenReturn(List.of());
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
     when(userRepository.saveAll(any(List.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -254,7 +169,7 @@ class UserServiceTest {
   @Test
   void deactivateAccountShouldRejectNonAccount() {
     context("OWNER", "1", "2", "USER");
-    when(userRepository.findByIdAndParentIdIsNullAndIsDeletedFalseAndIsHiddenFalse(1L))
+    when(userRepository.findByIdAndParentIdIsNullAndIsDeletedFalse(1L))
         .thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> userService.deactivateAccount())
