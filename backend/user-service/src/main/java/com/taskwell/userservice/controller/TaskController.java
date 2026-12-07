@@ -2,14 +2,15 @@ package com.taskwell.userservice.controller;
 
 import com.taskwell.common.dto.TaskDTO;
 import com.taskwell.userservice.entity.Task;
-import com.taskwell.userservice.repository.TaskRepository;
-import com.taskwell.userservice.security.AccountContext;
+import com.taskwell.userservice.service.TaskService;
+import jakarta.persistence.EntityNotFoundException;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,82 +19,53 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/tasks")
 public class TaskController {
 
-  private final TaskRepository taskRepository;
+  private final TaskService taskService;
 
-  public TaskController(TaskRepository taskRepository) {
-    this.taskRepository = taskRepository;
+  public TaskController(TaskService taskService) {
+    this.taskService = taskService;
   }
 
   @GetMapping
+  @PreAuthorize("isAuthenticated()")
   public ResponseEntity<List<TaskDTO>> getTasks() {
-    String accountId = AccountContext.getAccountIdOrNull();
-    if (accountId == null) {
-      return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-    }
-
-    List<Task> tasks = taskRepository.findByAccountId(Long.valueOf(accountId));
+    List<Task> tasks = taskService.getTasks();
     return ResponseEntity.ok(tasks.stream().map(this::toDTO).collect(Collectors.toList()));
   }
 
   @PostMapping
   @Transactional
+  @PreAuthorize("isAuthenticated()")
   public ResponseEntity<TaskDTO> createTask(@RequestBody CreateTaskRequest request) {
-    String accountId = AccountContext.getAccountIdOrNull();
-    if (accountId == null) {
-      return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-    }
-
-    Long assigneeId = null;
-    if (request.assigneeId() != null) {
-      // Validate assignee is in same account (handled at service layer in production)
-      assigneeId = request.assigneeId();
-    }
-
-    Task task = new Task();
-    task.setName(request.name());
-    task.setDescription(request.description());
-    task.setStatus(request.status() != null ? request.status() : "TODO");
-    task.setAccountId(Long.valueOf(accountId));
-    task.setAssigneeId(assigneeId);
-
-    taskRepository.save(task);
-
-    log.info("createTask taskId={} name={} accountId={}", task.getId(), request.name(), accountId);
+    Task task =
+        taskService.createTask(
+            request.name(), request.description(), request.status(), request.assigneeId());
     return ResponseEntity.ok(toDTO(task));
   }
 
   @PatchMapping("/{taskId}/assign")
   @Transactional
+  @PreAuthorize("isAuthenticated()")
   public ResponseEntity<TaskDTO> assignTask(
       @PathVariable Long taskId, @RequestBody AssignTaskRequest request) {
-    String accountId = AccountContext.getAccountIdOrNull();
-    if (accountId == null) {
-      return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-    }
-
-    Optional<Task> optional = taskRepository.findByIdAndAccountId(taskId, Long.valueOf(accountId));
-    if (optional.isEmpty()) {
-      return ResponseEntity.notFound().build();
-    }
-
-    Task task = optional.get();
-    task.setAssigneeId(request.assigneeId());
-    taskRepository.save(task);
-
+    Task task = taskService.assignTask(taskId, request.assigneeId());
     return ResponseEntity.ok(toDTO(task));
   }
 
   @GetMapping("/{taskId}")
+  @PreAuthorize("isAuthenticated()")
   public ResponseEntity<TaskDTO> getTask(@PathVariable Long taskId) {
-    String accountId = AccountContext.getAccountIdOrNull();
-    if (accountId == null) {
-      return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
-    }
+    Task task = taskService.getTask(taskId);
+    return ResponseEntity.ok(toDTO(task));
+  }
 
-    Optional<Task> optional = taskRepository.findByIdAndAccountId(taskId, Long.valueOf(accountId));
-    return optional
-        .map(task -> ResponseEntity.ok(toDTO(task)))
-        .orElse(ResponseEntity.notFound().build());
+  @ExceptionHandler(AccessDeniedException.class)
+  public ResponseEntity<Void> handleAccessDenied(AccessDeniedException ex) {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+  }
+
+  @ExceptionHandler(EntityNotFoundException.class)
+  public ResponseEntity<Void> handleNotFound(EntityNotFoundException ex) {
+    return ResponseEntity.notFound().build();
   }
 
   private TaskDTO toDTO(Task task) {
@@ -106,7 +78,7 @@ public class TaskController {
         task.getAssigneeId(),
         task.getCreatedOn(),
         task.getUpdatedOn(),
-        java.util.List.of());
+        List.of());
   }
 
   public record CreateTaskRequest(
