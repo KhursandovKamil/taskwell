@@ -198,7 +198,8 @@ class UserControllerTest {
     user.setFirstName("Updated");
     user.setLastName("User");
     user.setIsHidden(true);
-    when(userService.updateUser(anyLong(), any(UpdateUserRequest.class))).thenReturn(user);
+    when(userService.updateUser(anyLong(), any(UpdateUserRequest.class), anyString()))
+        .thenReturn(user);
 
     String body =
         """

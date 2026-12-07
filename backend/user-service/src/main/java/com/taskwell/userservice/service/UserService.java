@@ -1,5 +1,7 @@
 package com.taskwell.userservice.service;
 
+import com.taskwell.common.dto.EmailUsernameRequest;
+import com.taskwell.userservice.client.AuthServiceClient;
 import com.taskwell.userservice.dto.CreateUserRequest;
 import com.taskwell.userservice.dto.UpdateUserRequest;
 import com.taskwell.userservice.entity.User;
@@ -20,10 +22,15 @@ public class UserService {
 
   private final UserRepository userRepository;
   private final JdbcTemplate jdbcTemplate;
+  private final AuthServiceClient authServiceClient;
 
-  public UserService(UserRepository userRepository, JdbcTemplate jdbcTemplate) {
+  public UserService(
+      UserRepository userRepository,
+      JdbcTemplate jdbcTemplate,
+      AuthServiceClient authServiceClient) {
     this.userRepository = userRepository;
     this.jdbcTemplate = jdbcTemplate;
+    this.authServiceClient = authServiceClient;
   }
 
   public List<User> getUsers() {
@@ -49,6 +56,7 @@ public class UserService {
     if (userRepository.findByUsernameAndIsDeletedFalse(request.username()).isPresent()) {
       throw new IllegalArgumentException("Username already in use");
     }
+    Long parentId = request.parentId() != null ? request.parentId() : accountId;
     LocalDateTime now = LocalDateTime.now();
     jdbcTemplate.update(
         """
@@ -56,7 +64,7 @@ public class UserService {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         request.id(),
-        accountId,
+        parentId,
         request.email(),
         request.username(),
         request.firstName(),
@@ -68,7 +76,7 @@ public class UserService {
         now);
     User user = new User();
     user.setId(request.id());
-    user.setParentId(accountId);
+    user.setParentId(parentId);
     user.setEmail(request.email());
     user.setUsername(request.username());
     user.setFirstName(request.firstName());
@@ -82,12 +90,18 @@ public class UserService {
   }
 
   @Transactional
-  public User updateUser(Long id, UpdateUserRequest request) {
+  public User updateUser(Long id, UpdateUserRequest request, String authorizationHeader) {
     requireOwnerOrAdmin();
     User user =
         userRepository
             .findByIdAndIsDeletedFalse(id)
             .orElseThrow(() -> new EntityNotFoundException("User not found"));
+    boolean emailChanged = !user.getEmail().equals(request.email());
+    boolean usernameChanged = !user.getUsername().equals(request.username());
+    if (emailChanged || usernameChanged) {
+      authServiceClient.syncUser(
+          authorizationHeader, id, new EmailUsernameRequest(request.email(), request.username()));
+    }
     user.setFirstName(request.firstName());
     user.setLastName(request.lastName());
     user.setSurname(request.surname());
@@ -97,6 +111,18 @@ public class UserService {
     User saved = userRepository.save(user);
     log.info("updateUser userId={} email={}", saved.getId(), request.email());
     return saved;
+  }
+
+  @Transactional
+  public void syncUser(Long id, EmailUsernameRequest request) {
+    User user =
+        userRepository
+            .findByIdAndIsDeletedFalse(id)
+            .orElseThrow(() -> new EntityNotFoundException("User not found"));
+    user.setEmail(request.email());
+    user.setUsername(request.username());
+    userRepository.save(user);
+    log.info("syncUser userId={} email={} username={}", id, request.email(), request.username());
   }
 
   @Transactional

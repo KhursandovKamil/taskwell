@@ -21,4 +21,5 @@ public record CreateUserRequest(
         @Size(max = 100, message = "lastName must not exceed 100 characters")
         String lastName,
     @Size(max = 100, message = "surname must not exceed 100 characters") String surname,
-    Boolean isHidden) {}
+    Boolean isHidden,
+    Long parentId) {}

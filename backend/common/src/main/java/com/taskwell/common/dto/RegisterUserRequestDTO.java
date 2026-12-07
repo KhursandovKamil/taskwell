@@ -18,4 +18,7 @@ public record RegisterUserRequestDTO(
     @NotBlank(message = "lastName is required")
         @Size(max = 100, message = "lastName must not exceed 100 characters")
         String lastName,
-    @Size(max = 20, message = "role must not exceed 20 characters") String role) {}
+    @Size(max = 20, message = "role must not exceed 20 characters") String role,
+    @NotBlank(message = "username is required")
+        @Size(max = 255, message = "username must not exceed 255 characters")
+        String username) {}

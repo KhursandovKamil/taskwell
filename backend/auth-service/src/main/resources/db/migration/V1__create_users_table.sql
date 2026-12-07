@@ -3,19 +3,17 @@ CREATE TABLE users (
     parent_id BIGINT REFERENCES users(id),
     email VARCHAR(255) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    first_name VARCHAR(100) NOT NULL,
-    last_name VARCHAR(100) NOT NULL,
-    surname VARCHAR(100),
-    avatar_url VARCHAR(500),
-    is_hidden BOOLEAN NOT NULL DEFAULT FALSE,
-    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    username VARCHAR(255) NOT NULL UNIQUE,
+    role VARCHAR(20) NOT NULL DEFAULT 'USER',
     is_verified BOOLEAN NOT NULL DEFAULT FALSE,
     email_verification_token VARCHAR(255),
     email_verification_expires_at TIMESTAMP,
-    role VARCHAR(20) NOT NULL DEFAULT 'USER',
+    is_hidden BOOLEAN NOT NULL DEFAULT FALSE,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
     inserted_on TIMESTAMP NOT NULL,
-    updated_on TIMESTAMP NOT NULL,
+    updated_on TIMESTAMP NOT NULL
 );
 
 CREATE INDEX idx_users_parent_id ON users(parent_id);
 CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX idx_users_username ON users(username);

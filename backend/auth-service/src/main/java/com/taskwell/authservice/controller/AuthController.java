@@ -1,5 +1,6 @@
 package com.taskwell.authservice.controller;
 
+import com.taskwell.authservice.client.UserServiceClient;
 import com.taskwell.authservice.dto.ForgotPasswordRequest;
 import com.taskwell.authservice.dto.SignupResponse;
 import com.taskwell.authservice.entity.Role;
@@ -12,9 +13,11 @@ import com.taskwell.authservice.service.PasswordService;
 import com.taskwell.authservice.service.RefreshTokenService;
 import com.taskwell.common.dto.AuthRequestDTO;
 import com.taskwell.common.dto.AuthResponseDTO;
+import com.taskwell.common.dto.EmailUsernameRequest;
 import com.taskwell.common.dto.RegisterUserRequestDTO;
 import com.taskwell.common.dto.ResetPasswordRequest;
 import com.taskwell.common.dto.SignupRequestDTO;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -31,7 +34,10 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -50,6 +56,7 @@ public class AuthController {
   private final RefreshTokenService refreshTokenService;
   private final EmailSender emailSender;
   private final JwtDecoder jwtDecoder;
+  private final UserServiceClient userServiceClient;
   private final java.security.SecureRandom secureRandom;
   private final long verificationTokenTtlSeconds;
 
@@ -61,6 +68,7 @@ public class AuthController {
       RefreshTokenService refreshTokenService,
       EmailSender emailSender,
       JwtDecoder jwtDecoder,
+      UserServiceClient userServiceClient,
       @Value("${auth.email.verification-token-ttl-seconds:86400}")
           long verificationTokenTtlSeconds) {
     this.userRepository = userRepository;
@@ -70,6 +78,7 @@ public class AuthController {
     this.refreshTokenService = refreshTokenService;
     this.emailSender = emailSender;
     this.jwtDecoder = jwtDecoder;
+    this.userServiceClient = userServiceClient;
     this.secureRandom = new java.security.SecureRandom();
     this.verificationTokenTtlSeconds = verificationTokenTtlSeconds;
   }
@@ -80,28 +89,45 @@ public class AuthController {
     if (userRepository.findByEmail(request.email()).isPresent()) {
       return ResponseEntity.status(HttpStatus.CONFLICT).build();
     }
+    if (userRepository.findByUsername(request.username()).isPresent()) {
+      return ResponseEntity.status(HttpStatus.CONFLICT).build();
+    }
 
-    User account = new User();
-    account.setEmail(request.email());
-    account.setPasswordHash(passwordService.hashPassword(request.password()));
-    account.setFirstName(request.firstName());
-    account.setLastName(request.lastName());
-    account.setRole(Role.OWNER);
-    account.setParentId(null);
-    account.setIsVerified(false);
+    User user = new User();
+    user.setEmail(request.email());
+    user.setPasswordHash(passwordService.hashPassword(request.password()));
+    user.setUsername(request.username());
+    user.setRole(Role.OWNER);
+    user.setParentId(null);
+    user.setIsVerified(false);
 
     String token = generateToken();
-    account.setEmailVerificationToken(token);
-    account.setEmailVerificationExpiresAt(
+    user.setEmailVerificationToken(token);
+    user.setEmailVerificationExpiresAt(
         LocalDateTime.now().plusSeconds(verificationTokenTtlSeconds));
 
-    userRepository.save(account);
+    userRepository.save(user);
     userRepository.flush();
+
+    String serviceToken =
+        jwtService.generateAccessToken(
+            String.valueOf(user.getId()),
+            String.valueOf(user.getId()),
+            Role.OWNER.name(),
+            "ACCOUNT");
+    userServiceClient.createUser(
+        serviceToken,
+        new UserServiceClient.CreateUserRequest(
+            user.getId(),
+            request.email(),
+            request.username(),
+            request.firstName(),
+            request.lastName()));
 
     emailSender.sendVerificationEmail(request.email(), token);
 
-    log.info("signup accountId={} email={}", account.getId(), request.email());
-    return ResponseEntity.ok(new SignupResponse(account.getId()));
+    log.info("signup userId={} email={}", user.getId(), request.email());
+    return ResponseEntity.ok(new SignupResponse(user.getId()));
   }
 
   @PostMapping("/forgot-password")
@@ -123,27 +149,17 @@ public class AuthController {
   @Transactional
   public ResponseEntity<Void> registerUser(
       @Valid @RequestBody RegisterUserRequestDTO request, HttpServletRequest httpRequest) {
-    String authHeader = httpRequest.getHeader("Authorization");
-    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-      throw new AccessDeniedException("Missing or invalid Authorization header");
-    }
-    String rawToken = authHeader.substring(7);
-    Jwt jwt;
-    try {
-      jwt = jwtDecoder.decode(rawToken);
-    } catch (JwtException e) {
-      throw new AccessDeniedException("Invalid token");
-    }
-    String jwtRole = (String) jwt.getClaims().get("role");
-    if (!"OWNER".equals(jwtRole) && !"ADMIN".equals(jwtRole)) {
-      throw new AccessDeniedException("Only OWNER or ADMIN can register users");
-    }
+    Jwt jwt = requireOwnerOrAdminToken(httpRequest);
+
     String accountId = (String) jwt.getClaims().get("account_id");
     if (accountId == null) {
       throw new AccessDeniedException("Unable to determine account from token");
     }
 
     if (userRepository.findByEmail(request.email()).isPresent()) {
+      return ResponseEntity.status(HttpStatus.CONFLICT).build();
+    }
+    if (userRepository.findByUsername(request.username()).isPresent()) {
       return ResponseEntity.status(HttpStatus.CONFLICT).build();
     }
 
@@ -159,8 +175,7 @@ public class AuthController {
     User user = new User();
     user.setEmail(request.email());
     user.setPasswordHash(passwordService.hashPassword(request.password()));
-    user.setFirstName(request.firstName());
-    user.setLastName(request.lastName());
+    user.setUsername(request.username());
     user.setParentId(Long.valueOf(accountId));
     user.setRole(role);
     user.setIsVerified(false);
@@ -173,6 +188,16 @@ public class AuthController {
     userRepository.save(user);
     userRepository.flush();
 
+    String authHeader = httpRequest.getHeader("Authorization");
+    userServiceClient.createUser(
+        authHeader,
+        new UserServiceClient.CreateUserRequest(
+            user.getId(),
+            request.email(),
+            request.username(),
+            request.firstName(),
+            request.lastName()));
+
     emailSender.sendVerificationEmail(request.email(), token);
 
     log.info(
@@ -182,6 +207,80 @@ public class AuthController {
         accountId,
         role);
     return ResponseEntity.ok().build();
+  }
+
+  @PutMapping("/users/{id}")
+  @Transactional
+  public ResponseEntity<Void> updateAuthUser(
+      @PathVariable Long id,
+      @Valid @RequestBody EmailUsernameRequest request,
+      HttpServletRequest httpRequest) {
+    requireOwnerOrAdminToken(httpRequest);
+
+    User user =
+        userRepository
+            .findById(id)
+            .orElseThrow(() -> new EntityNotFoundException("User not found"));
+
+    userRepository
+        .findByEmail(request.email())
+        .filter(other -> !other.getId().equals(id))
+        .ifPresent(other -> {
+          throw new IllegalArgumentException("Email already in use");
+        });
+    userRepository
+        .findByUsername(request.username())
+        .filter(other -> !other.getId().equals(id))
+        .ifPresent(other -> {
+          throw new IllegalArgumentException("Username already in use");
+        });
+
+    user.setEmail(request.email());
+    user.setUsername(request.username());
+    userRepository.save(user);
+    userRepository.flush();
+
+    String serviceToken =
+        jwtService.generateAccessToken(
+            String.valueOf(id), String.valueOf(id), Role.OWNER.name(), "ACCOUNT");
+    userServiceClient.syncUser(serviceToken, id, request);
+
+    log.info("updateAuthUser userId={} email={}", id, request.email());
+    return ResponseEntity.noContent().build();
+  }
+
+  @PutMapping("/users/{id}/sync")
+  @Transactional
+  public ResponseEntity<Void> syncAuthUser(
+      @PathVariable Long id,
+      @Valid @RequestBody EmailUsernameRequest request,
+      HttpServletRequest httpRequest) {
+    requireOwnerOrAdminToken(httpRequest);
+
+    User user =
+        userRepository
+            .findById(id)
+            .orElseThrow(() -> new EntityNotFoundException("User not found"));
+
+    userRepository
+        .findByEmail(request.email())
+        .filter(other -> !other.getId().equals(id))
+        .ifPresent(other -> {
+          throw new IllegalArgumentException("Email already in use");
+        });
+    userRepository
+        .findByUsername(request.username())
+        .filter(other -> !other.getId().equals(id))
+        .ifPresent(other -> {
+          throw new IllegalArgumentException("Username already in use");
+        });
+
+    user.setEmail(request.email());
+    user.setUsername(request.username());
+    userRepository.save(user);
+
+    log.info("syncAuthUser userId={} email={}", id, request.email());
+    return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/login")
@@ -330,6 +429,30 @@ public class AuthController {
 
     log.info("reset-password userId={}", user.getId());
     return ResponseEntity.noContent().build();
+  }
+
+  @ExceptionHandler(AccessDeniedException.class)
+  public ResponseEntity<Void> handleAccessDenied(AccessDeniedException ex) {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+  }
+
+  private Jwt requireOwnerOrAdminToken(HttpServletRequest httpRequest) {
+    String authHeader = httpRequest.getHeader("Authorization");
+    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+      throw new AccessDeniedException("Missing or invalid Authorization header");
+    }
+    String rawToken = authHeader.substring(7);
+    Jwt jwt;
+    try {
+      jwt = jwtDecoder.decode(rawToken);
+    } catch (JwtException e) {
+      throw new AccessDeniedException("Invalid token");
+    }
+    String jwtRole = (String) jwt.getClaims().get("role");
+    if (!"OWNER".equals(jwtRole) && !"ADMIN".equals(jwtRole)) {
+      throw new AccessDeniedException("Only OWNER or ADMIN can perform this action");
+    }
+    return jwt;
   }
 
   private String generateToken() {

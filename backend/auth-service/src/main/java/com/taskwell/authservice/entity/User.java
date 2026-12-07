@@ -21,17 +21,8 @@ public class User extends BaseEntity {
   @Column(name = "password_hash", nullable = false, length = 255)
   private String passwordHash;
 
-  @Column(name = "first_name", nullable = false, length = 100)
-  private String firstName;
-
-  @Column(name = "last_name", nullable = false, length = 100)
-  private String lastName;
-
-  @Column(name = "surname", length = 100)
-  private String surname;
-
-  @Column(name = "avatar_url", length = 500)
-  private String avatarUrl;
+  @Column(name = "username", nullable = false, unique = true, length = 255)
+  private String username;
 
   @Column(name = "is_hidden", nullable = false)
   private Boolean isHidden = false;
@@ -76,36 +67,12 @@ public class User extends BaseEntity {
     this.passwordHash = passwordHash;
   }
 
-  public String getFirstName() {
-    return firstName;
+  public String getUsername() {
+    return username;
   }
 
-  public void setFirstName(String firstName) {
-    this.firstName = firstName;
-  }
-
-  public String getLastName() {
-    return lastName;
-  }
-
-  public void setLastName(String lastName) {
-    this.lastName = lastName;
-  }
-
-  public String getSurname() {
-    return surname;
-  }
-
-  public void setSurname(String surname) {
-    this.surname = surname;
-  }
-
-  public String getAvatarUrl() {
-    return avatarUrl;
-  }
-
-  public void setAvatarUrl(String avatarUrl) {
-    this.avatarUrl = avatarUrl;
+  public void setUsername(String username) {
+    this.username = username;
   }
 
   public Boolean getIsHidden() {

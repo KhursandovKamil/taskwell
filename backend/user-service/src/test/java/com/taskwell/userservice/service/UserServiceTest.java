@@ -3,11 +3,17 @@ package com.taskwell.userservice.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.taskwell.common.dto.EmailUsernameRequest;
+import com.taskwell.userservice.client.AuthServiceClient;
 import com.taskwell.userservice.dto.CreateUserRequest;
 import com.taskwell.userservice.dto.UpdateUserRequest;
 import com.taskwell.userservice.entity.User;
@@ -18,6 +24,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 
@@ -25,13 +32,15 @@ class UserServiceTest {
 
   private UserRepository userRepository;
   private JdbcTemplate jdbcTemplate;
+  private AuthServiceClient authServiceClient;
   private UserService userService;
 
   @BeforeEach
   void setUp() {
     userRepository = mock(UserRepository.class);
     jdbcTemplate = mock(JdbcTemplate.class);
-    userService = new UserService(userRepository, jdbcTemplate);
+    authServiceClient = mock(AuthServiceClient.class);
+    userService = new UserService(userRepository, jdbcTemplate, authServiceClient);
     AccountContext.clear();
   }
 
@@ -86,7 +95,8 @@ class UserServiceTest {
     when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
     CreateUserRequest request =
-        new CreateUserRequest(10L, "alice@example.com", "alice", "Alice", "Example", null, false);
+        new CreateUserRequest(
+            10L, "alice@example.com", "alice", "Alice", "Example", null, false, null);
     User result = userService.createUser(request);
 
     assertThat(result.getId()).isEqualTo(10L);
@@ -102,7 +112,8 @@ class UserServiceTest {
     when(userRepository.findByEmailAndIsDeletedFalse("alice@example.com"))
         .thenReturn(Optional.of(new User()));
     CreateUserRequest request =
-        new CreateUserRequest(10L, "alice@example.com", "alice", "Alice", "Example", null, false);
+        new CreateUserRequest(
+            10L, "alice@example.com", "alice", "Alice", "Example", null, false, null);
 
     assertThatThrownBy(() -> userService.createUser(request))
         .isInstanceOf(IllegalArgumentException.class);
@@ -115,7 +126,8 @@ class UserServiceTest {
     when(userRepository.findByUsernameAndIsDeletedFalse("alice"))
         .thenReturn(Optional.of(new User()));
     CreateUserRequest request =
-        new CreateUserRequest(10L, "alice@example.com", "alice", "Alice", "Example", null, false);
+        new CreateUserRequest(
+            10L, "alice@example.com", "alice", "Alice", "Example", null, false, null);
 
     assertThatThrownBy(() -> userService.createUser(request))
         .isInstanceOf(IllegalArgumentException.class);
@@ -125,7 +137,8 @@ class UserServiceTest {
   void createUserShouldRejectNonAdmin() {
     context("USER", "1", "2", "USER");
     CreateUserRequest request =
-        new CreateUserRequest(10L, "alice@example.com", "alice", "Alice", "Example", null, false);
+        new CreateUserRequest(
+            10L, "alice@example.com", "alice", "Alice", "Example", null, false, null);
 
     assertThatThrownBy(() -> userService.createUser(request))
         .isInstanceOf(AccessDeniedException.class);
@@ -135,7 +148,8 @@ class UserServiceTest {
   void createUserShouldRejectMissingAccountContext() {
     context("OWNER", null, "1", "ACCOUNT");
     CreateUserRequest request =
-        new CreateUserRequest(10L, "alice@example.com", "alice", "Alice", "Example", null, false);
+        new CreateUserRequest(
+            10L, "alice@example.com", "alice", "Alice", "Example", null, false, null);
 
     assertThatThrownBy(() -> userService.createUser(request))
         .isInstanceOf(AccessDeniedException.class);
@@ -252,7 +266,7 @@ class UserServiceTest {
     UpdateUserRequest request =
         new UpdateUserRequest("New", "Name", "Middle", "newuser", "new@example.com", true);
 
-    User result = userService.updateUser(5L, request);
+    User result = userService.updateUser(5L, request, "Bearer token");
 
     assertThat(result.getFirstName()).isEqualTo("New");
     assertThat(result.getLastName()).isEqualTo("Name");
@@ -270,7 +284,7 @@ class UserServiceTest {
     UpdateUserRequest request =
         new UpdateUserRequest("New", "Name", null, "newuser", "new@example.com", false);
 
-    assertThatThrownBy(() -> userService.updateUser(5L, request))
+    assertThatThrownBy(() -> userService.updateUser(5L, request, "Bearer token"))
         .isInstanceOf(EntityNotFoundException.class);
   }
 
@@ -280,7 +294,106 @@ class UserServiceTest {
     UpdateUserRequest request =
         new UpdateUserRequest("New", "Name", null, "newuser", "new@example.com", false);
 
-    assertThatThrownBy(() -> userService.updateUser(5L, request))
+    assertThatThrownBy(() -> userService.updateUser(5L, request, "Bearer token"))
         .isInstanceOf(AccessDeniedException.class);
+  }
+
+  @Test
+  void createUserShouldUseProvidedParentId() {
+    context("OWNER", "1", "1", "ACCOUNT");
+    when(userRepository.findByEmailAndIsDeletedFalse(anyString())).thenReturn(Optional.empty());
+    when(userRepository.findByUsernameAndIsDeletedFalse(anyString())).thenReturn(Optional.empty());
+
+    CreateUserRequest request =
+        new CreateUserRequest(
+            10L, "alice@example.com", "alice", "Alice", "Example", null, false, 7L);
+    User result = userService.createUser(request);
+
+    assertThat(result.getParentId()).isEqualTo(7L);
+  }
+
+  @Test
+  void updateUserShouldSyncAuthServiceBeforeWritingLocallyWhenEmailChanges() {
+    context("OWNER", "1", "1", "ACCOUNT");
+    User user = user(5L, 1L);
+    user.setEmail("old@example.com");
+    user.setUsername("olduser");
+    when(userRepository.findByIdAndIsDeletedFalse(5L)).thenReturn(Optional.of(user));
+    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    UpdateUserRequest request =
+        new UpdateUserRequest("New", "Name", null, "newuser", "new@example.com", false);
+
+    userService.updateUser(5L, request, "Bearer token");
+
+    InOrder inOrder = inOrder(authServiceClient, userRepository);
+    inOrder
+        .verify(authServiceClient)
+        .syncUser("Bearer token", 5L, new EmailUsernameRequest("new@example.com", "newuser"));
+    inOrder.verify(userRepository).save(user);
+    assertThat(user.getEmail()).isEqualTo("new@example.com");
+    assertThat(user.getUsername()).isEqualTo("newuser");
+  }
+
+  @Test
+  void updateUserShouldNotSyncAuthServiceWhenEmailAndUsernameAreUnchanged() {
+    context("OWNER", "1", "1", "ACCOUNT");
+    User user = user(5L, 1L);
+    user.setEmail("old@example.com");
+    user.setUsername("olduser");
+    when(userRepository.findByIdAndIsDeletedFalse(5L)).thenReturn(Optional.of(user));
+    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    UpdateUserRequest request =
+        new UpdateUserRequest("New", "Name", null, "olduser", "old@example.com", false);
+
+    userService.updateUser(5L, request, "Bearer token");
+
+    verify(authServiceClient, never()).syncUser(anyString(), anyLong(), any());
+    verify(userRepository).save(user);
+  }
+
+  @Test
+  void updateUserShouldNotWriteLocallyWhenAuthServiceSyncFails() {
+    context("OWNER", "1", "1", "ACCOUNT");
+    User user = user(5L, 1L);
+    user.setEmail("old@example.com");
+    user.setUsername("olduser");
+    when(userRepository.findByIdAndIsDeletedFalse(5L)).thenReturn(Optional.of(user));
+    doThrow(new RuntimeException("auth-service down"))
+        .when(authServiceClient)
+        .syncUser(anyString(), anyLong(), any());
+
+    UpdateUserRequest request =
+        new UpdateUserRequest("New", "Name", null, "newuser", "new@example.com", false);
+
+    assertThatThrownBy(() -> userService.updateUser(5L, request, "Bearer token"))
+        .isInstanceOf(RuntimeException.class);
+    verify(userRepository, never()).save(any());
+  }
+
+  @Test
+  void syncUserShouldUpdateEmailAndUsername() {
+    context("OWNER", "1", "1", "ACCOUNT");
+    User user = user(5L, 1L);
+    user.setEmail("old@example.com");
+    user.setUsername("olduser");
+    when(userRepository.findByIdAndIsDeletedFalse(5L)).thenReturn(Optional.of(user));
+    when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+    userService.syncUser(5L, new EmailUsernameRequest("new@example.com", "newuser"));
+
+    assertThat(user.getEmail()).isEqualTo("new@example.com");
+    assertThat(user.getUsername()).isEqualTo("newuser");
+    verify(userRepository).save(user);
+  }
+
+  @Test
+  void syncUserShouldThrowWhenUserNotFound() {
+    context("OWNER", "1", "1", "ACCOUNT");
+    when(userRepository.findByIdAndIsDeletedFalse(5L)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> userService.syncUser(5L, new EmailUsernameRequest("a@b.com", "ab")))
+        .isInstanceOf(EntityNotFoundException.class);
   }
 }

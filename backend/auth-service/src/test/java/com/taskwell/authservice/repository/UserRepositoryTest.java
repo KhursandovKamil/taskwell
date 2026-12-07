@@ -45,8 +45,7 @@ class UserRepositoryTest {
 
     account.setEmail("owner@example.com");
     account.setPasswordHash("hash");
-    account.setFirstName("Jane");
-    account.setLastName("Doe");
+    account.setUsername("jdoe");
     account.setParentId(null);
     account.setRole(Role.OWNER);
 
@@ -59,8 +58,31 @@ class UserRepositoryTest {
 
     assertThat(found).isPresent();
     assertThat(found.get().getEmail()).isEqualTo("owner@example.com");
+    assertThat(found.get().getUsername()).isEqualTo("jdoe");
     assertThat(found.get().getParentId()).isNull();
     assertThat(found.get().getRole()).isEqualTo(Role.OWNER);
+  }
+
+  @Test
+  void findByUsernameShouldReturnUserWhenExists() {
+    User account = new User();
+
+    account.setEmail("owner@example.com");
+    account.setPasswordHash("hash");
+    account.setUsername("jdoe");
+    account.setRole(Role.OWNER);
+
+    userRepository.save(account);
+
+    Optional<User> found = userRepository.findByUsername("jdoe");
+
+    assertThat(found).isPresent();
+    assertThat(found.get().getEmail()).isEqualTo("owner@example.com");
+  }
+
+  @Test
+  void findByUsernameShouldReturnEmptyWhenMissing() {
+    assertThat(userRepository.findByUsername("unknown")).isEmpty();
   }
 
   @Test
@@ -69,8 +91,7 @@ class UserRepositoryTest {
 
     account.setEmail("owner@example.com");
     account.setPasswordHash("hash");
-    account.setFirstName("Jane");
-    account.setLastName("Doe");
+    account.setUsername("jdoe");
     account.setRole(Role.OWNER);
 
     userRepository.save(account);
@@ -78,7 +99,7 @@ class UserRepositoryTest {
     Optional<User> found = userRepository.findByEmail("owner@example.com");
 
     assertThat(found).isPresent();
-    assertThat(found.get().getFirstName()).isEqualTo("Jane");
+    assertThat(found.get().getUsername()).isEqualTo("jdoe");
   }
 
   @Test
@@ -92,8 +113,7 @@ class UserRepositoryTest {
 
     account.setEmail("owner@example.com");
     account.setPasswordHash("hash");
-    account.setFirstName("Jane");
-    account.setLastName("Doe");
+    account.setUsername("jdoe");
     account.setRole(Role.OWNER);
     User savedAccount = userRepository.save(account);
 
@@ -101,8 +121,7 @@ class UserRepositoryTest {
 
     user.setEmail("user@example.com");
     user.setPasswordHash("hash");
-    user.setFirstName("John");
-    user.setLastName("Smith");
+    user.setUsername("jsmith");
     user.setParentId(savedAccount.getId());
     user.setRole(Role.USER);
     userRepository.save(user);
@@ -124,8 +143,7 @@ class UserRepositoryTest {
 
     account.setEmail("owner@example.com");
     account.setPasswordHash("hash");
-    account.setFirstName("Jane");
-    account.setLastName("Doe");
+    account.setUsername("jdoe");
     account.setRole(Role.OWNER);
     User savedAccount = userRepository.save(account);
 
@@ -133,8 +151,7 @@ class UserRepositoryTest {
 
     otherAccount.setEmail("other@example.com");
     otherAccount.setPasswordHash("hash");
-    otherAccount.setFirstName("Other");
-    otherAccount.setLastName("Owner");
+    otherAccount.setUsername("oo");
     otherAccount.setRole(Role.OWNER);
     User savedOther = userRepository.save(otherAccount);
 
@@ -142,8 +159,7 @@ class UserRepositoryTest {
 
     user1.setEmail("user1@example.com");
     user1.setPasswordHash("hash");
-    user1.setFirstName("User");
-    user1.setLastName("One");
+    user1.setUsername("user1");
     user1.setParentId(savedAccount.getId());
     user1.setRole(Role.ADMIN);
 
@@ -151,8 +167,7 @@ class UserRepositoryTest {
 
     user2.setEmail("user2@example.com");
     user2.setPasswordHash("hash");
-    user2.setFirstName("User");
-    user2.setLastName("Two");
+    user2.setUsername("user2");
     user2.setParentId(savedAccount.getId());
     user2.setRole(Role.USER);
 
@@ -160,8 +175,7 @@ class UserRepositoryTest {
 
     otherUser.setEmail("otheruser@example.com");
     otherUser.setPasswordHash("hash");
-    otherUser.setFirstName("Other");
-    otherUser.setLastName("User");
+    otherUser.setUsername("otheruser");
     otherUser.setParentId(savedOther.getId());
     otherUser.setRole(Role.USER);
 
@@ -189,8 +203,7 @@ class UserRepositoryTest {
 
     account.setEmail("owner@example.com");
     account.setPasswordHash("hash");
-    account.setFirstName("Jane");
-    account.setLastName("Doe");
+    account.setUsername("jdoe");
     account.setRole(Role.OWNER);
 
     User saved = userRepository.save(account);

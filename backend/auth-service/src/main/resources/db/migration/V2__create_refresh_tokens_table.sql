@@ -7,7 +7,7 @@ CREATE TABLE refresh_tokens (
     ip_address VARCHAR(45),
     user_agent TEXT,
     inserted_on TIMESTAMP NOT NULL,
-    updated_on TIMESTAMP NOT NULL,
+    updated_on TIMESTAMP NOT NULL
 );
 
 CREATE INDEX idx_refresh_tokens_subject ON refresh_tokens(subject_id);

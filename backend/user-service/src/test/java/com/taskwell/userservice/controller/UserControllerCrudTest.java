@@ -1,7 +1,12 @@
 package com.taskwell.userservice.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -10,7 +15,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.taskwell.common.dto.EmailUsernameRequest;
 import com.taskwell.userservice.UserServiceApplication;
+import com.taskwell.userservice.client.AuthServiceClient;
 import com.taskwell.userservice.repository.UserRepository;
 import java.time.Instant;
 import java.util.Map;
@@ -53,9 +60,12 @@ class UserControllerCrudTest {
 
   @Autowired private JwtDecoder jwtDecoder;
 
+  @Autowired private AuthServiceClient authServiceClient;
+
   @BeforeEach
   void setUp() {
     userRepository.deleteAll();
+    reset(authServiceClient);
   }
 
   private void token(String role, String accountId, String subject, String type) {
@@ -281,12 +291,141 @@ class UserControllerCrudTest {
     org.assertj.core.api.Assertions.assertThat(deletedFlag).isEqualTo(1);
   }
 
+  @Test
+  void updateUserPropagatesEmailAndUsernameToAuthServiceBeforeWritingLocally() throws Exception {
+    token("OWNER", "1", "1", "ACCOUNT");
+
+    mockMvc
+        .perform(
+            post("/users")
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createUserJson(10L, "alice@example.com", "alice", "Alice", "Example")))
+        .andExpect(status().isCreated());
+
+    String updateBody =
+        """
+        {"firstName":"Alicia","lastName":"Updated","surname":"Middle","username":"alicia","email":"alicia@example.com","isHidden":true}
+        """;
+
+    mockMvc
+        .perform(
+            put("/users/10")
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(updateBody))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.email").value("alicia@example.com"))
+        .andExpect(jsonPath("$.username").value("alicia"));
+
+    verify(authServiceClient)
+        .syncUser("Bearer token", 10L, new EmailUsernameRequest("alicia@example.com", "alicia"));
+
+    String email =
+        jdbcTemplate.queryForObject("SELECT email FROM users WHERE id = 10", String.class);
+    String username =
+        jdbcTemplate.queryForObject("SELECT username FROM users WHERE id = 10", String.class);
+    org.assertj.core.api.Assertions.assertThat(email).isEqualTo("alicia@example.com");
+    org.assertj.core.api.Assertions.assertThat(username).isEqualTo("alicia");
+  }
+
+  @Test
+  void updateUserAbortsLocalUpdateWhenAuthServiceFails() throws Exception {
+    token("OWNER", "1", "1", "ACCOUNT");
+
+    mockMvc
+        .perform(
+            post("/users")
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createUserJson(10L, "alice@example.com", "alice", "Alice", "Example")))
+        .andExpect(status().isCreated());
+
+    doThrow(new RuntimeException("auth-service down"))
+        .when(authServiceClient)
+        .syncUser(anyString(), anyLong(), any());
+
+    String updateBody =
+        """
+        {"firstName":"Alicia","lastName":"Updated","surname":"Middle","username":"alicia","email":"alicia@example.com","isHidden":true}
+        """;
+
+    mockMvc
+        .perform(
+            put("/users/10")
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(updateBody))
+        .andExpect(status().isInternalServerError());
+
+    String email =
+        jdbcTemplate.queryForObject("SELECT email FROM users WHERE id = 10", String.class);
+    org.assertj.core.api.Assertions.assertThat(email).isEqualTo("alice@example.com");
+  }
+
+  @Test
+  void syncUserUpdatesEmailAndUsernameInUsersDb() throws Exception {
+    token("OWNER", "1", "1", "ACCOUNT");
+
+    mockMvc
+        .perform(
+            post("/users")
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createUserJson(10L, "alice@example.com", "alice", "Alice", "Example")))
+        .andExpect(status().isCreated());
+
+    String body =
+        """
+        {"email":"alicia@example.com","username":"alicia"}
+        """;
+
+    mockMvc
+        .perform(
+            put("/users/10/sync")
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isNoContent());
+
+    String email =
+        jdbcTemplate.queryForObject("SELECT email FROM users WHERE id = 10", String.class);
+    String username =
+        jdbcTemplate.queryForObject("SELECT username FROM users WHERE id = 10", String.class);
+    org.assertj.core.api.Assertions.assertThat(email).isEqualTo("alicia@example.com");
+    org.assertj.core.api.Assertions.assertThat(username).isEqualTo("alicia");
+  }
+
+  @Test
+  void syncUserForUnknownUserReturnsNotFound() throws Exception {
+    token("OWNER", "1", "1", "ACCOUNT");
+
+    String body =
+        """
+        {"email":"nobody@example.com","username":"nobody"}
+        """;
+
+    mockMvc
+        .perform(
+            put("/users/999/sync")
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isNotFound());
+  }
+
   @TestConfiguration
   static class TestConfig {
     @Bean
     @Primary
     JwtDecoder mockJwtDecoder() {
       return mock(JwtDecoder.class);
+    }
+
+    @Bean
+    @Primary
+    AuthServiceClient mockAuthServiceClient() {
+      return mock(AuthServiceClient.class);
     }
   }
 }

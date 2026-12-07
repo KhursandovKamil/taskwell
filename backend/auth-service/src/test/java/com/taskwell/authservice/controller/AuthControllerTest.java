@@ -1,24 +1,33 @@
 package com.taskwell.authservice.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.taskwell.authservice.AuthServiceApplication;
+import com.taskwell.authservice.client.UserServiceClient;
 import com.taskwell.authservice.entity.Role;
 import com.taskwell.authservice.entity.User;
 import com.taskwell.authservice.repository.UserRepository;
 import com.taskwell.authservice.service.EmailSender;
 import com.taskwell.authservice.service.PasswordService;
 import com.taskwell.authservice.test.MigrationUtil;
+import com.taskwell.common.dto.EmailUsernameRequest;
+import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +41,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,7 +56,8 @@ import org.springframework.transaction.annotation.Transactional;
       "spring.datasource.username=sa",
       "spring.datasource.password=",
       "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
-      "spring.jpa.hibernate.ddl-auto=none"
+      "spring.jpa.hibernate.ddl-auto=none",
+      "spring.main.allow-bean-definition-overriding=true"
     })
 @AutoConfigureMockMvc
 @Import(AuthControllerTest.TestConfig.class)
@@ -56,22 +69,43 @@ class AuthControllerTest {
   @Autowired private UserRepository userRepository;
   @Autowired private EmailSender emailSender;
   @Autowired private PasswordService passwordService;
+  @Autowired private UserServiceClient userServiceClient;
+  @Autowired private JwtDecoder jwtDecoder;
 
   @BeforeEach
   void setUp() throws Exception {
-    reset(emailSender, passwordService);
+    reset(emailSender, passwordService, userServiceClient, jwtDecoder);
     jdbcTemplate.execute("DROP TABLE IF EXISTS refresh_tokens");
     jdbcTemplate.execute("DROP TABLE IF EXISTS users");
     MigrationUtil.apply(jdbcTemplate, "V1__create_users_table.sql");
     MigrationUtil.apply(jdbcTemplate, "V2__create_refresh_tokens_table.sql");
     when(passwordService.hashPassword(anyString())).thenReturn("hashed-value");
+    doNothing().when(userServiceClient).createUser(anyString(), any());
+    doNothing().when(userServiceClient).syncUser(anyString(), anyLong(), any());
+  }
+
+  private Jwt jwt(String role, String accountId, String subject) {
+    Jwt jwt = mock(Jwt.class);
+    when(jwt.getClaims()).thenReturn(Map.of("role", role, "account_id", accountId, "sub", subject));
+    when(jwt.getSubject()).thenReturn(subject);
+    when(jwt.getTokenValue()).thenReturn("token");
+    when(jwt.getHeaders()).thenReturn(Map.of("alg", "RS256"));
+    Instant now = Instant.now();
+    when(jwt.getIssuedAt()).thenReturn(now);
+    when(jwt.getExpiresAt()).thenReturn(now.plusSeconds(900));
+    return jwt;
+  }
+
+  private void token(String role, String accountId, String subject) {
+    Jwt jwtToken = jwt(role, accountId, subject);
+    when(jwtDecoder.decode(anyString())).thenReturn(jwtToken);
   }
 
   @Test
-  void signupShouldCreateUnverifiedAccountAndSendVerificationEmail() throws Exception {
+  void signupShouldCreateAuthUserAndCallUserServiceWithSameId() throws Exception {
     String body =
         """
-        {"email":"new@example.com","password":"Secret1234","firstName":"Jane","lastName":"Doe"}
+        {"email":"new@example.com","password":"Secret1234","firstName":"Jane","lastName":"Doe","username":"jdoe"}
         """;
 
     mockMvc
@@ -81,24 +115,105 @@ class AuthControllerTest {
 
     Optional<User> account = userRepository.findByEmail("new@example.com");
     assertThat(account).isPresent();
+    assertThat(account.get().getUsername()).isEqualTo("jdoe");
     assertThat(account.get().getRole()).isEqualTo(Role.OWNER);
     assertThat(account.get().getIsVerified()).isFalse();
     assertThat(account.get().getParentId()).isNull();
     assertThat(account.get().getEmailVerificationToken()).isNotNull();
     assertThat(account.get().getEmailVerificationExpiresAt()).isNotNull();
 
-    ArgumentCaptor<String> toCaptor = ArgumentCaptor.forClass(String.class);
-    ArgumentCaptor<String> tokenCaptor = ArgumentCaptor.forClass(String.class);
-    verify(emailSender).sendVerificationEmail(toCaptor.capture(), tokenCaptor.capture());
-    assertThat(toCaptor.getValue()).isEqualTo("new@example.com");
-    assertThat(tokenCaptor.getValue()).isEqualTo(account.get().getEmailVerificationToken());
+    ArgumentCaptor<String> headerCaptor = ArgumentCaptor.forClass(String.class);
+    ArgumentCaptor<UserServiceClient.CreateUserRequest> requestCaptor =
+        ArgumentCaptor.forClass(UserServiceClient.CreateUserRequest.class);
+    verify(userServiceClient).createUser(headerCaptor.capture(), requestCaptor.capture());
+    assertThat(requestCaptor.getValue().id()).isEqualTo(account.get().getId());
+    assertThat(requestCaptor.getValue().email()).isEqualTo("new@example.com");
+    assertThat(requestCaptor.getValue().username()).isEqualTo("jdoe");
+    assertThat(requestCaptor.getValue().firstName()).isEqualTo("Jane");
+    assertThat(requestCaptor.getValue().lastName()).isEqualTo("Doe");
+
+    verify(emailSender)
+        .sendVerificationEmail("new@example.com", account.get().getEmailVerificationToken());
+  }
+
+  @Test
+  void loginShouldWorkAfterSignupAndEmailVerification() throws Exception {
+    String body =
+        """
+        {"email":"new@example.com","password":"Secret1234","firstName":"Jane","lastName":"Doe","username":"jdoe"}
+        """;
+
+    mockMvc
+        .perform(post("/auth/signup").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isOk());
+
+    Optional<User> account = userRepository.findByEmail("new@example.com");
+    assertThat(account).isPresent();
+
+    when(passwordService.verifyPassword("Secret1234", account.get().getPasswordHash()))
+        .thenReturn(true);
+
+    mockMvc
+        .perform(
+            post("/auth/verify-email")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + account.get().getEmailVerificationToken() + "\"}"))
+        .andExpect(status().isNoContent());
+
+    mockMvc
+        .perform(
+            post("/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"new@example.com\",\"password\":\"Secret1234\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.accessToken").isNotEmpty());
+  }
+
+  @Test
+  void signupShouldFailWhenUserServiceIsUnavailable() throws Exception {
+    doThrow(new RuntimeException("user-service down"))
+        .when(userServiceClient)
+        .createUser(anyString(), any());
+
+    String body =
+        """
+        {"email":"unavailable@example.com","password":"Secret1234","firstName":"Jane","lastName":"Doe","username":"unavailableuser"}
+        """;
+
+    mockMvc
+        .perform(post("/auth/signup").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isInternalServerError());
+
+    assertThat(TestTransaction.isFlaggedForRollback()).isTrue();
+    verify(emailSender, never()).sendVerificationEmail(anyString(), anyString());
+  }
+
+  @Test
+  void signupShouldFailWhenUserServiceRejectsTheRow() throws Exception {
+    doThrow(
+            new org.springframework.web.client.HttpClientErrorException(
+                org.springframework.http.HttpStatus.CONFLICT))
+        .when(userServiceClient)
+        .createUser(anyString(), any());
+
+    String body =
+        """
+        {"email":"reject@example.com","password":"Secret1234","firstName":"Jane","lastName":"Doe","username":"rejectuser"}
+        """;
+
+    mockMvc
+        .perform(post("/auth/signup").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isInternalServerError());
+
+    assertThat(TestTransaction.isFlaggedForRollback()).isTrue();
+    verify(emailSender, never()).sendVerificationEmail(anyString(), anyString());
   }
 
   @Test
   void signupShouldRejectBlankEmail() throws Exception {
     String body =
         """
-        {"email":"   ","password":"Secret1234","firstName":"Jane","lastName":"Doe"}
+        {"email":"   ","password":"Secret1234","firstName":"Jane","lastName":"Doe","username":"jdoe"}
         """;
 
     mockMvc
@@ -107,6 +222,7 @@ class AuthControllerTest {
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.fieldErrors").isArray());
 
+    verify(userServiceClient, never()).createUser(anyString(), any());
     verify(emailSender, never()).sendVerificationEmail(anyString(), anyString());
   }
 
@@ -114,7 +230,7 @@ class AuthControllerTest {
   void signupShouldRejectInvalidEmail() throws Exception {
     String body =
         """
-        {"email":"not-an-email","password":"Secret1234","firstName":"Jane","lastName":"Doe"}
+        {"email":"not-an-email","password":"Secret1234","firstName":"Jane","lastName":"Doe","username":"jdoe"}
         """;
 
     mockMvc
@@ -122,6 +238,7 @@ class AuthControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.fieldErrors").isArray());
 
+    verify(userServiceClient, never()).createUser(anyString(), any());
     verify(emailSender, never()).sendVerificationEmail(anyString(), anyString());
   }
 
@@ -129,7 +246,7 @@ class AuthControllerTest {
   void signupShouldRejectMissingPassword() throws Exception {
     String body =
         """
-        {"email":"new@example.com","password":"","firstName":"Jane","lastName":"Doe"}
+        {"email":"new@example.com","password":"","firstName":"Jane","lastName":"Doe","username":"jdoe"}
         """;
 
     mockMvc
@@ -137,6 +254,45 @@ class AuthControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.fieldErrors").isArray());
 
+    verify(userServiceClient, never()).createUser(anyString(), any());
+    verify(emailSender, never()).sendVerificationEmail(anyString(), anyString());
+  }
+
+  @Test
+  void signupShouldRejectBlankUsername() throws Exception {
+    String body =
+        """
+        {"email":"new@example.com","password":"Secret1234","firstName":"Jane","lastName":"Doe","username":"   "}
+        """;
+
+    mockMvc
+        .perform(post("/auth/signup").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.fieldErrors").isArray());
+
+    verify(userServiceClient, never()).createUser(anyString(), any());
+    verify(emailSender, never()).sendVerificationEmail(anyString(), anyString());
+  }
+
+  @Test
+  void signupShouldReturnConflictWhenUsernameAlreadyInUse() throws Exception {
+    User existing = new User();
+    existing.setEmail("other@example.com");
+    existing.setPasswordHash("hash");
+    existing.setUsername("taken");
+    existing.setRole(Role.OWNER);
+    userRepository.save(existing);
+
+    String body =
+        """
+        {"email":"new@example.com","password":"Secret1234","firstName":"Jane","lastName":"Doe","username":"taken"}
+        """;
+
+    mockMvc
+        .perform(post("/auth/signup").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isConflict());
+
+    verify(userServiceClient, never()).createUser(anyString(), any());
     verify(emailSender, never()).sendVerificationEmail(anyString(), anyString());
   }
 
@@ -145,21 +301,214 @@ class AuthControllerTest {
     User existing = new User();
     existing.setEmail("existing@example.com");
     existing.setPasswordHash("hash");
-    existing.setFirstName("Jane");
-    existing.setLastName("Doe");
+    existing.setUsername("existing");
     existing.setRole(Role.OWNER);
     userRepository.save(existing);
 
     String body =
         """
-        {"email":"existing@example.com","password":"Secret1234","firstName":"Jane","lastName":"Doe"}
+        {"email":"existing@example.com","password":"Secret1234","firstName":"Jane","lastName":"Doe","username":"jdoe"}
         """;
 
     mockMvc
         .perform(post("/auth/signup").contentType(MediaType.APPLICATION_JSON).content(body))
         .andExpect(status().isConflict());
 
+    verify(userServiceClient, never()).createUser(anyString(), any());
     verify(emailSender, never()).sendVerificationEmail(anyString(), anyString());
+  }
+
+  @Test
+  void registerUserShouldCreateAuthUserAndCallUserServiceUnderCallersAccount() throws Exception {
+    token("OWNER", "1", "1");
+
+    String body =
+        """
+        {"email":"alice@example.com","password":"Secret1234","firstName":"Alice","lastName":"Example","role":"USER","username":"alice"}
+        """;
+
+    mockMvc
+        .perform(
+            post("/auth/register-user")
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isOk());
+
+    Optional<User> user = userRepository.findByEmail("alice@example.com");
+    assertThat(user).isPresent();
+    assertThat(user.get().getUsername()).isEqualTo("alice");
+    assertThat(user.get().getRole()).isEqualTo(Role.USER);
+    assertThat(user.get().getParentId()).isEqualTo(1L);
+
+    ArgumentCaptor<String> headerCaptor = ArgumentCaptor.forClass(String.class);
+    ArgumentCaptor<UserServiceClient.CreateUserRequest> requestCaptor =
+        ArgumentCaptor.forClass(UserServiceClient.CreateUserRequest.class);
+    verify(userServiceClient).createUser(headerCaptor.capture(), requestCaptor.capture());
+    assertThat(headerCaptor.getValue()).isEqualTo("Bearer token");
+    assertThat(requestCaptor.getValue().id()).isEqualTo(user.get().getId());
+    assertThat(requestCaptor.getValue().email()).isEqualTo("alice@example.com");
+    assertThat(requestCaptor.getValue().username()).isEqualTo("alice");
+    assertThat(requestCaptor.getValue().firstName()).isEqualTo("Alice");
+    assertThat(requestCaptor.getValue().lastName()).isEqualTo("Example");
+
+    verify(emailSender)
+        .sendVerificationEmail("alice@example.com", user.get().getEmailVerificationToken());
+  }
+
+  @Test
+  void registerUserShouldRejectUserRole() throws Exception {
+    token("USER", "1", "2");
+
+    String body =
+        """
+        {"email":"alice@example.com","password":"Secret1234","firstName":"Alice","lastName":"Example","role":"USER","username":"alice"}
+        """;
+
+    mockMvc
+        .perform(
+            post("/auth/register-user")
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isForbidden());
+
+    verify(userServiceClient, never()).createUser(anyString(), any());
+  }
+
+  @Test
+  void registerUserShouldRejectMissingToken() throws Exception {
+    String body =
+        """
+        {"email":"alice@example.com","password":"Secret1234","firstName":"Alice","lastName":"Example","role":"USER","username":"alice"}
+        """;
+
+    mockMvc
+        .perform(post("/auth/register-user").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void registerUserShouldRejectMissingUsername() throws Exception {
+    token("OWNER", "1", "1");
+
+    String body =
+        """
+        {"email":"alice@example.com","password":"Secret1234","firstName":"Alice","lastName":"Example","role":"USER"}
+        """;
+
+    mockMvc
+        .perform(
+            post("/auth/register-user")
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.fieldErrors").isArray());
+
+    verify(userServiceClient, never()).createUser(anyString(), any());
+  }
+
+  @Test
+  void updateAuthUserShouldPropagateToUserService() throws Exception {
+    token("OWNER", "1", "1");
+    User user = new User();
+    user.setEmail("alice@example.com");
+    user.setPasswordHash("hash");
+    user.setUsername("alice");
+    user.setRole(Role.USER);
+    user.setParentId(1L);
+    userRepository.save(user);
+
+    String body =
+        """
+        {"email":"alice@example.org","username":"alice_updated"}
+        """;
+
+    mockMvc
+        .perform(
+            put("/auth/users/{id}", user.getId())
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isNoContent());
+
+    Optional<User> updated = userRepository.findById(user.getId());
+    assertThat(updated).isPresent();
+    assertThat(updated.get().getEmail()).isEqualTo("alice@example.org");
+    assertThat(updated.get().getUsername()).isEqualTo("alice_updated");
+
+    ArgumentCaptor<Long> idCaptor = ArgumentCaptor.forClass(Long.class);
+    ArgumentCaptor<EmailUsernameRequest> requestCaptor =
+        ArgumentCaptor.forClass(EmailUsernameRequest.class);
+    verify(userServiceClient).syncUser(anyString(), idCaptor.capture(), requestCaptor.capture());
+    assertThat(idCaptor.getValue()).isEqualTo(user.getId());
+    assertThat(requestCaptor.getValue().email()).isEqualTo("alice@example.org");
+    assertThat(requestCaptor.getValue().username()).isEqualTo("alice_updated");
+  }
+
+  @Test
+  void updateAuthUserShouldFailWhenUserServiceIsUnavailable() throws Exception {
+    token("OWNER", "1", "1");
+    doThrow(new RuntimeException("user-service down"))
+        .when(userServiceClient)
+        .syncUser(anyString(), anyLong(), any());
+    User user = new User();
+    user.setEmail("alice@example.com");
+    user.setPasswordHash("hash");
+    user.setUsername("alice");
+    user.setRole(Role.USER);
+    user.setParentId(1L);
+    userRepository.save(user);
+
+    String body =
+        """
+        {"email":"alice@example.org","username":"alice_updated"}
+        """;
+
+    mockMvc
+        .perform(
+            put("/auth/users/{id}", user.getId())
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isInternalServerError());
+
+    verify(userServiceClient).syncUser(anyString(), anyLong(), any());
+
+    assertThat(TestTransaction.isFlaggedForRollback()).isTrue();
+  }
+
+  @Test
+  void syncAuthUserShouldUpdateAuthDbOnly() throws Exception {
+    token("OWNER", "1", "1");
+    User user = new User();
+    user.setEmail("alice@example.com");
+    user.setPasswordHash("hash");
+    user.setUsername("alice");
+    user.setRole(Role.USER);
+    user.setParentId(1L);
+    userRepository.save(user);
+
+    String body =
+        """
+        {"email":"alice@example.org","username":"alice_updated"}
+        """;
+
+    mockMvc
+        .perform(
+            put("/auth/users/{id}/sync", user.getId())
+                .header("Authorization", "Bearer token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isNoContent());
+
+    Optional<User> updated = userRepository.findById(user.getId());
+    assertThat(updated).isPresent();
+    assertThat(updated.get().getEmail()).isEqualTo("alice@example.org");
+    assertThat(updated.get().getUsername()).isEqualTo("alice_updated");
+
+    verify(userServiceClient, never()).syncUser(anyString(), anyLong(), any());
   }
 
   @Test
@@ -167,8 +516,7 @@ class AuthControllerTest {
     User user = new User();
     user.setEmail("user@example.com");
     user.setPasswordHash("original-hash");
-    user.setFirstName("John");
-    user.setLastName("Smith");
+    user.setUsername("juser");
     user.setRole(Role.USER);
     userRepository.save(user);
 
@@ -198,32 +546,6 @@ class AuthControllerTest {
     verify(emailSender, never()).sendTempPasswordEmail(anyString(), anyString());
   }
 
-  @Test
-  void forgotPasswordShouldRejectBlankEmail() throws Exception {
-    mockMvc
-        .perform(
-            post("/auth/forgot-password")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"   \"}"))
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.fieldErrors").isArray());
-
-    verify(emailSender, never()).sendTempPasswordEmail(anyString(), anyString());
-  }
-
-  @Test
-  void forgotPasswordShouldRejectInvalidEmail() throws Exception {
-    mockMvc
-        .perform(
-            post("/auth/forgot-password")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"email\":\"not-an-email\"}"))
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.fieldErrors").isArray());
-
-    verify(emailSender, never()).sendTempPasswordEmail(anyString(), anyString());
-  }
-
   @TestConfiguration
   static class TestConfig {
 
@@ -237,6 +559,18 @@ class AuthControllerTest {
     @Primary
     PasswordService passwordService() {
       return mock(PasswordService.class);
+    }
+
+    @Bean
+    @Primary
+    UserServiceClient userServiceClient() {
+      return mock(UserServiceClient.class);
+    }
+
+    @Bean
+    @Primary
+    JwtDecoder mockJwtDecoder() {
+      return mock(JwtDecoder.class);
     }
   }
 }

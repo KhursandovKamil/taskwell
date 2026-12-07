@@ -1,11 +1,13 @@
 package com.taskwell.userservice.controller;
 
+import com.taskwell.common.dto.EmailUsernameRequest;
 import com.taskwell.userservice.dto.CreateUserRequest;
 import com.taskwell.userservice.dto.UpdateUserRequest;
 import com.taskwell.userservice.dto.UserResponse;
 import com.taskwell.userservice.mapper.UserMapper;
 import com.taskwell.userservice.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -55,9 +57,22 @@ public class UserController {
   @Transactional
   @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
   public ResponseEntity<UserResponse> updateUser(
-      @PathVariable Long id, @RequestBody UpdateUserRequest request) {
-    com.taskwell.userservice.entity.User user = userService.updateUser(id, request);
+      @PathVariable Long id,
+      @RequestBody UpdateUserRequest request,
+      HttpServletRequest httpRequest) {
+    String authorizationHeader = httpRequest.getHeader("Authorization");
+    com.taskwell.userservice.entity.User user =
+        userService.updateUser(id, request, authorizationHeader);
     return ResponseEntity.ok(userMapper.toDTO(user));
+  }
+
+  @PutMapping("/{id}/sync")
+  @Transactional
+  @PreAuthorize("hasAnyRole('OWNER','ADMIN')")
+  public ResponseEntity<Void> syncUser(
+      @PathVariable Long id, @RequestBody EmailUsernameRequest request) {
+    userService.syncUser(id, request);
+    return ResponseEntity.noContent().build();
   }
 
   @DeleteMapping("/{id}")
