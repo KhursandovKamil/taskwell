@@ -5,8 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.taskwell.authservice.AuthServiceApplication;
 import com.taskwell.authservice.entity.RefreshToken;
 import com.taskwell.authservice.test.MigrationUtil;
+import com.taskwell.authservice.test.TestKeyMaterial;
+import java.io.File;
+import java.security.KeyPair;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,13 +26,28 @@ import org.springframework.transaction.annotation.Transactional;
       "spring.datasource.username=sa",
       "spring.datasource.password=",
       "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
-      "spring.jpa.hibernate.ddl-auto=none"
+      "spring.jpa.hibernate.ddl-auto=none",
+      "auth.jwt.private-key-location=file:${java.io.tmpdir}/taskwell-auth-repository-test/jwt-private.pem",
+      "auth.jwt.public-key-location=file:${java.io.tmpdir}/taskwell-auth-repository-test/jwt-public.pem"
     })
 @Transactional
 class RefreshTokenRepositoryTest {
 
   @Autowired private JdbcTemplate jdbcTemplate;
   @Autowired private RefreshTokenRepository refreshTokenRepository;
+
+  @BeforeAll
+  static void generateTestKeys() throws Exception {
+    KeyPair keyPair = TestKeyMaterial.generateRsaKeyPair();
+    File privateKeyFile =
+        new File(
+            System.getProperty("java.io.tmpdir")
+                + "/taskwell-auth-repository-test/jwt-private.pem");
+    File publicKeyFile =
+        new File(
+            System.getProperty("java.io.tmpdir") + "/taskwell-auth-repository-test/jwt-public.pem");
+    TestKeyMaterial.writeKeyPair(privateKeyFile, publicKeyFile, keyPair);
+  }
 
   @BeforeEach
   void setUp() throws Exception {

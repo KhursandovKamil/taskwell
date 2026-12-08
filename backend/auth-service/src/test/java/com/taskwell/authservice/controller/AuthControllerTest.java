@@ -17,6 +17,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.crypto.RSASSAVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import com.taskwell.authservice.AuthServiceApplication;
 import com.taskwell.authservice.client.UserServiceClient;
 import com.taskwell.authservice.entity.Role;
@@ -25,10 +30,15 @@ import com.taskwell.authservice.repository.UserRepository;
 import com.taskwell.authservice.service.EmailSender;
 import com.taskwell.authservice.service.PasswordService;
 import com.taskwell.authservice.test.MigrationUtil;
+import com.taskwell.authservice.test.TestKeyMaterial;
 import com.taskwell.common.dto.EmailUsernameRequest;
+import java.io.File;
+import java.security.KeyPair;
+import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -45,6 +55,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest(
@@ -57,7 +68,9 @@ import org.springframework.transaction.annotation.Transactional;
       "spring.datasource.password=",
       "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
       "spring.jpa.hibernate.ddl-auto=none",
-      "spring.main.allow-bean-definition-overriding=true"
+      "spring.main.allow-bean-definition-overriding=true",
+      "auth.jwt.private-key-location=file:${java.io.tmpdir}/taskwell-auth-controller-test/jwt-private.pem",
+      "auth.jwt.public-key-location=file:${java.io.tmpdir}/taskwell-auth-controller-test/jwt-public.pem"
     })
 @AutoConfigureMockMvc
 @Import(AuthControllerTest.TestConfig.class)
@@ -71,6 +84,22 @@ class AuthControllerTest {
   @Autowired private PasswordService passwordService;
   @Autowired private UserServiceClient userServiceClient;
   @Autowired private JwtDecoder jwtDecoder;
+
+  private static RSAPublicKey testPublicKey;
+
+  @BeforeAll
+  static void generateTestKeys() throws Exception {
+    KeyPair keyPair = TestKeyMaterial.generateRsaKeyPair();
+    testPublicKey = TestKeyMaterial.publicKey(keyPair);
+    File privateKeyFile =
+        new File(
+            System.getProperty("java.io.tmpdir")
+                + "/taskwell-auth-controller-test/jwt-private.pem");
+    File publicKeyFile =
+        new File(
+            System.getProperty("java.io.tmpdir") + "/taskwell-auth-controller-test/jwt-public.pem");
+    TestKeyMaterial.writeKeyPair(privateKeyFile, publicKeyFile, keyPair);
+  }
 
   @BeforeEach
   void setUp() throws Exception {
@@ -544,6 +573,59 @@ class AuthControllerTest {
         .andExpect(status().isNoContent());
 
     verify(emailSender, never()).sendTempPasswordEmail(anyString(), anyString());
+  }
+
+  @Test
+  void loginShouldIssueVerifiableRs256AccessToken() throws Exception {
+    String signupBody =
+        """
+        {"email":"verify@example.com","password":"Secret1234","firstName":"Jane","lastName":"Doe","username":"verifyuser"}
+        """;
+
+    mockMvc
+        .perform(post("/auth/signup").contentType(MediaType.APPLICATION_JSON).content(signupBody))
+        .andExpect(status().isOk());
+
+    Optional<User> user = userRepository.findByEmail("verify@example.com");
+    assertThat(user).isPresent();
+
+    mockMvc
+        .perform(
+            post("/auth/verify-email")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + user.get().getEmailVerificationToken() + "\"}"))
+        .andExpect(status().isNoContent());
+
+    when(passwordService.verifyPassword("Secret1234", user.get().getPasswordHash()))
+        .thenReturn(true);
+
+    MvcResult result =
+        mockMvc
+            .perform(
+                post("/auth/login")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"email\":\"verify@example.com\",\"password\":\"Secret1234\"}"))
+            .andExpect(status().isOk())
+            .andReturn();
+
+    String accessToken =
+        JsonPath.parse(result.getResponse().getContentAsString()).read("$.accessToken");
+    assertThat(accessToken).isNotBlank();
+
+    SignedJWT parsed = SignedJWT.parse(accessToken);
+    assertThat(parsed.verify(new RSASSAVerifier(testPublicKey))).isTrue();
+    assertThat(parsed.getHeader().getAlgorithm()).isEqualTo(JWSAlgorithm.RS256);
+
+    JWTClaimsSet claims = parsed.getJWTClaimsSet();
+    assertThat(claims.getSubject()).isEqualTo(String.valueOf(user.get().getId()));
+    assertThat(claims.getStringClaim("account_id")).isEqualTo(String.valueOf(user.get().getId()));
+    assertThat(claims.getStringClaim("role")).isEqualTo("OWNER");
+    assertThat(claims.getStringClaim("type")).isEqualTo("ACCOUNT");
+    assertThat(claims.getIssueTime()).isNotNull();
+    assertThat(claims.getExpirationTime()).isNotNull();
+    assertThat(claims.getExpirationTime().getTime() - claims.getIssueTime().getTime())
+        .isEqualTo(900 * 1000);
+    assertThat(claims.getJWTID()).isNotNull();
   }
 
   @TestConfiguration

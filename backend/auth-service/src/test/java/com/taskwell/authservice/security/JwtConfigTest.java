@@ -9,6 +9,7 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.crypto.RSASSAVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.taskwell.authservice.test.TestKeyMaterial;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
@@ -99,6 +100,52 @@ class JwtConfigTest {
 
     assertThatThrownBy(() -> JwtConfig.loadPrivateKey(new FileSystemResource(invalidFile)))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void jwtEncoderShouldLoadPrivateKeyFromDefaultFileLocationWhenNotOverridden() throws Exception {
+    KeyPair keyPair = TestKeyMaterial.generateRsaKeyPair();
+    File defaultPrivateKeyFile = new File("/tmp/taskwell/auth/jwt-private.pem");
+    File publicKeyFile = File.createTempFile("jwt-public", ".pem");
+    TestKeyMaterial.writePem(
+        defaultPrivateKeyFile, "PRIVATE KEY", keyPair.getPrivate().getEncoded());
+    TestKeyMaterial.writePem(publicKeyFile, "PUBLIC KEY", keyPair.getPublic().getEncoded());
+
+    ApplicationContextRunner runner =
+        new ApplicationContextRunner()
+            .withUserConfiguration(JwtConfig.class)
+            .withPropertyValues(
+                "auth.jwt.public-key-location=file:" + publicKeyFile.getAbsolutePath());
+
+    runner.run(context -> {
+      JwtEncoder encoder = context.getBean(JwtEncoder.class);
+      assertThat(encoder).isNotNull();
+
+      Instant now = Instant.now();
+      JwtClaimsSet claims =
+          JwtClaimsSet.builder()
+              .subject("user-1")
+              .claim("account_id", "account-1")
+              .claim("role", "OWNER")
+              .claim("type", "USER")
+              .issuedAt(now)
+              .expiresAt(now.plusSeconds(900))
+              .id("jti-1")
+              .build();
+
+      String token = encoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
+      assertThat(token).isNotBlank();
+
+      SignedJWT parsed = SignedJWT.parse(token);
+      assertThat(parsed.verify(new RSASSAVerifier((RSAPublicKey) keyPair.getPublic()))).isTrue();
+      assertThat(parsed.getHeader().getAlgorithm()).isEqualTo(JWSAlgorithm.RS256);
+      JWTClaimsSet jwtClaims = parsed.getJWTClaimsSet();
+      assertThat(jwtClaims.getSubject()).isEqualTo("user-1");
+      assertThat(jwtClaims.getStringClaim("account_id")).isEqualTo("account-1");
+      assertThat(jwtClaims.getStringClaim("role")).isEqualTo("OWNER");
+      assertThat(jwtClaims.getStringClaim("type")).isEqualTo("USER");
+      assertThat(jwtClaims.getJWTID()).isEqualTo("jti-1");
+    });
   }
 
   private static KeyPair generateRsaKeyPair() throws Exception {
