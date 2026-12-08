@@ -87,3 +87,6 @@ _Avoid_: profile details, user details, extended user info
 **Username**:
 A mandatory, unique username shared between the authentication and user databases. A **Username** identifies a **User** across services.
 _Avoid_: handle, screen name, nickname
+
+**Signing key**:
+The RSA key pair used to sign access and refresh tokens with RS256. `auth-service` holds the private key (signs tokens); `user-service` holds the public key (verifies tokens without being able to forge them).
