@@ -4,9 +4,9 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `tools/keys/generate.sh` generates an RSA key pair matching existing RS256 keys
-- [ ] Script copies `jwt-private.pem` into `auth-service` at its expected classpath location
-- [ ] Script copies `jwt-public.pem` into `user-service` at its expected classpath location
-- [ ] Script is runnable by new developers and CI as a one-time setup step
+- [x] `tools/keys/generate.sh` generates an RSA key pair matching existing RS256 keys
+- [x] Script copies `jwt-private.pem` into `auth-service` at its expected classpath location
+- [x] Script copies `jwt-public.pem` into `user-service` at its expected classpath location
+- [x] Script is runnable by new developers and CI as a one-time setup step

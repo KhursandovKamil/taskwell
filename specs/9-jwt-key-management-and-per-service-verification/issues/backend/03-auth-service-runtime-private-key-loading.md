@@ -4,10 +4,10 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `auth-service` loads the private key from `auth.jwt.private-key-location`, env-overridable with a non-committed default
-- [ ] No hardcoded or committed private key remains in `auth-service`
-- [ ] `JwtService` still signs valid RS256 access tokens after the change
-- [ ] Config-level test verifies key loading from a non-classpath location
-- [ ] Controller-layer test verifies signing still produces a verifiable JWT
+- [x] `auth-service` loads the private key from `auth.jwt.private-key-location`, env-overridable with a non-committed default
+- [x] No hardcoded or committed private key remains in `auth-service`
+- [x] `JwtService` still signs valid RS256 access tokens after the change
+- [x] Config-level test verifies key loading from a non-classpath location
+- [x] Controller-layer test verifies signing still produces a verifiable JWT

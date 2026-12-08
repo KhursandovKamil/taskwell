@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] JWT signing keys removed from git tracking in `auth-service` and `user-service`
-- [ ] Committed key copies removed from local git history (unpushed commits)
-- [ ] `.gitignore` ignores `jwt-private.pem` and `jwt-public.pem` so they cannot be re-committed
-- [ ] Keys still present on disk for local development after the change
+- [x] JWT signing keys removed from git tracking in `auth-service` and `user-service`
+- [x] Committed key copies removed from local git history (unpushed commits)
+- [x] `.gitignore` ignores `jwt-private.pem` and `jwt-public.pem` so they cannot be re-committed
+- [x] Keys still present on disk for local development after the change
