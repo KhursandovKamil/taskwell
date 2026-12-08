@@ -1,3 +1,9 @@
+server:
+  port: 8082
+
+authservice:
+  url: http://localhost:8081
+
 spring:
   application:
     name: user-service
@@ -13,12 +19,6 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
-server:
-  port: 8082
-
-authservice:
-  url: http://localhost:8081
-
 auth:
   jwt:
-    public-key-location: file:/etc/taskwell/user-service/jwt-public.pem
+    public-key-location: classpath:keys/jwt-public.pem

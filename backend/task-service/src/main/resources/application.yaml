@@ -1,3 +1,9 @@
+server:
+  port: 8083
+
+userservice:
+  url: http://localhost:8082
+
 spring:
   application:
     name: task-service
@@ -15,12 +21,6 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
 
-userservice:
-  url: http://localhost:8082
-
 auth:
   jwt:
-    public-key-location: file:/etc/taskwell/task-service/jwt-public.pem
-
-server:
-  port: 8083
+    public-key-location: classpath:keys/jwt-public.pem

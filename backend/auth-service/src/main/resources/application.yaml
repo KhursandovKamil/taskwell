@@ -1,3 +1,6 @@
+server:
+  port: 8081
+
 spring:
   application:
     name: auth-service
@@ -30,9 +33,6 @@ management:
   health:
     mail:
       enabled: false
-
-server:
-  port: 8081
 
 auth:
   jwt:

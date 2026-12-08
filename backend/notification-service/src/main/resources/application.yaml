@@ -1,3 +1,6 @@
+server:
+  port: 8084
+
 spring:
   application:
     name: notification-service
@@ -42,7 +45,4 @@ spring:
 
 auth:
   jwt:
-    public-key-location: file:/etc/taskwell/notification-service/jwt-public.pem
-
-server:
-  port: 8082
+    public-key-location: classpath:keys/jwt-public.pem

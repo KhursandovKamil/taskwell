@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { Routes, Route } from 'react-router-dom';
 import { PageLayout } from '@taskwell/ui';
 import { AppHeader } from '@ui/AppHeader';
@@ -7,6 +7,7 @@ import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { ToastStack } from '@modules/websocket/_ui';
 import { useWebSocketListener } from '@modules/websocket/_hooks/useWebSocketListener';
 import { LoginPage } from '@modules/auth/login';
+import { selectIsAuthenticated } from '@modules/auth/_slices/authSlice';
 import { SignupPage } from '@modules/auth/signup';
 import { RegisterUserPage } from '@modules/auth/register-user';
 import { VerifyEmailPage } from '@modules/auth/verify-email';
@@ -28,9 +29,14 @@ export const App = () => {
 
   useWebSocketListener();
 
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+
   useEffect(() => {
+    if (!isAuthenticated) {
+      return;
+    }
     dispatch(notificationsSlice.actions.fetchUnreadCount());
-  }, []);
+  }, [dispatch, isAuthenticated]);
 
   return (
     <Router>
