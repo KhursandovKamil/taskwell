@@ -1,4 +1,5 @@
 import { all } from 'redux-saga/effects';
+import { authSaga } from '@modules/auth/_sagas';
 import { dashboardSaga } from '@modules/tasks/board/_sagas';
 import {
   notificationsSaga,
@@ -10,6 +11,7 @@ import { watchWebSocket } from '@modules/websocket/_sagas';
 
 export function* rootSaga(): Generator<any, void, any> {
   yield all([
+    authSaga(),
     dashboardSaga(),
     tasksSaga(),
     watchSetTheme(),

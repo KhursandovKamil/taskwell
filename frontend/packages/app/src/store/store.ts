@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
+import { authSlice } from '@modules/auth/_slices';
 import { dashboardSlice } from '@modules/tasks/board/_slices';
 import { notificationsSlice } from '@modules/notifications/_slices';
 import { tasksSlice } from '@modules/tasks/_slices';
@@ -11,6 +12,7 @@ const sagaMiddleware = createSagaMiddleware();
 
 export const store = configureStore({
   reducer: {
+    [authSlice.name]: authSlice.reducer,
     [dashboardSlice.name]: dashboardSlice.reducer,
     [tasksSlice.name]: tasksSlice.reducer,
     [themeSlice.name]: themeSlice.reducer,

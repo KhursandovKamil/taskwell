@@ -1,0 +1,161 @@
+import { runSaga } from 'redux-saga';
+import { takeEvery } from 'redux-saga/effects';
+import { handleLogin, handleLogout, watchLogin, watchLogout } from './authSaga';
+import { authSlice } from '@modules/auth/_slices';
+import { apiClient } from '@api/client';
+import { clearAccessToken, setAccessToken } from '@modules/auth/_api/authToken';
+import type { AuthCredentials } from '@modules/auth/_types';
+
+jest.mock('@api/client', () => ({
+  apiClient: { post: jest.fn() },
+}));
+
+jest.mock('@modules/auth/_api/authToken', () => ({
+  setAccessToken: jest.fn(),
+  clearAccessToken: jest.fn(),
+}));
+
+const postMock = apiClient.post as jest.Mock;
+const setAccessTokenMock = setAccessToken as jest.Mock;
+const clearAccessTokenMock = clearAccessToken as jest.Mock;
+
+const dispatched: any[] = [];
+const mockDispatch = (action: any) => {
+  dispatched.push(action);
+};
+const mockGetState = () => ({});
+
+const credentials: AuthCredentials = {
+  user: {
+    id: 'u-1',
+    email: 'user@example.com',
+    firstName: 'Jane',
+    lastName: 'Doe',
+    role: 'USER',
+  },
+  account: { id: 'acc-1' },
+  role: 'USER',
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  dispatched.length = 0;
+  postMock.mockReset();
+  setAccessTokenMock.mockReset();
+  clearAccessTokenMock.mockReset();
+});
+
+describe('handleLogin', () => {
+  it('calls POST /auth/login with withCredentials, stores token, and dispatches loginSuccess', async () => {
+    postMock.mockResolvedValue({
+      data: { accessToken: 'access-token-123', ...credentials },
+    });
+
+    await runSaga(
+      { dispatch: mockDispatch, getState: mockGetState },
+      handleLogin,
+      authSlice.actions.loginRequest({
+        email: 'user@example.com',
+        password: 'secret',
+      }),
+    ).toPromise();
+
+    expect(postMock).toHaveBeenCalledTimes(1);
+    expect(postMock).toHaveBeenCalledWith(
+      '/auth/login',
+      { email: 'user@example.com', password: 'secret' },
+      { withCredentials: true },
+    );
+    expect(setAccessTokenMock).toHaveBeenCalledTimes(1);
+    expect(setAccessTokenMock).toHaveBeenCalledWith('access-token-123');
+    expect(dispatched).toContainEqual(
+      expect.objectContaining({
+        type: authSlice.actions.loginSuccess(credentials).type,
+        payload: credentials,
+      }),
+    );
+  });
+
+  it('does not store token and dispatches loginFailure on API error', async () => {
+    postMock.mockRejectedValue(new Error('Invalid credentials'));
+
+    await runSaga(
+      { dispatch: mockDispatch, getState: mockGetState },
+      handleLogin,
+      authSlice.actions.loginRequest({
+        email: 'user@example.com',
+        password: 'wrong',
+      }),
+    ).toPromise();
+
+    expect(postMock).toHaveBeenCalledTimes(1);
+    expect(setAccessTokenMock).not.toHaveBeenCalled();
+    expect(dispatched).toContainEqual(
+      expect.objectContaining({
+        type: authSlice.actions.loginFailure('Invalid credentials').type,
+        payload: 'Invalid credentials',
+      }),
+    );
+  });
+});
+
+describe('handleLogout', () => {
+  it('calls POST /auth/logout, clears token, and dispatches clearCredentials', async () => {
+    postMock.mockResolvedValue({ status: 204 });
+
+    await runSaga(
+      { dispatch: mockDispatch, getState: mockGetState },
+      handleLogout,
+    ).toPromise();
+
+    expect(postMock).toHaveBeenCalledTimes(1);
+    expect(postMock.mock.calls[0]).toEqual([
+      '/auth/logout',
+      undefined,
+      { withCredentials: true },
+    ]);
+    expect(clearAccessTokenMock).toHaveBeenCalledTimes(1);
+    expect(dispatched).toContainEqual(
+      expect.objectContaining({
+        type: authSlice.actions.clearCredentials().type,
+      }),
+    );
+  });
+
+  it('still clears token and credentials when logout API fails', async () => {
+    postMock.mockRejectedValue(new Error('Network down'));
+
+    await runSaga(
+      { dispatch: mockDispatch, getState: mockGetState },
+      handleLogout,
+    ).toPromise();
+
+    expect(postMock).toHaveBeenCalledTimes(1);
+    expect(clearAccessTokenMock).toHaveBeenCalledTimes(1);
+    expect(dispatched).toContainEqual(
+      expect.objectContaining({
+        type: authSlice.actions.clearCredentials().type,
+      }),
+    );
+  });
+});
+
+describe('watchLogin', () => {
+  it('registers takeEvery for loginRequest', () => {
+    const gen = watchLogin();
+    const first = gen.next();
+    expect(first.value).toEqual(
+      takeEvery(authSlice.actions.loginRequest.type, handleLogin),
+    );
+  });
+});
+
+describe('watchLogout', () => {
+  it('registers takeEvery for logout', () => {
+    const gen = watchLogout();
+    const first = gen.next();
+    expect(first.value).toEqual(
+      takeEvery(authSlice.actions.logout.type, handleLogout),
+    );
+  });
+});
