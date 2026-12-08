@@ -23,7 +23,7 @@ public class SecurityConfig {
 
   @Bean
   public NimbusJwtDecoder nimbusJwtDecoder(
-      @Value("${auth.jwt.public-key-location:classpath:keys/jwt-public.pem}")
+      @Value("${auth.jwt.public-key-location:file:/etc/taskwell/user-service/jwt-public.pem}")
           Resource publicKeyLocation) {
     try {
       return NimbusJwtDecoder.withPublicKey(JwtConfig.loadPublicKey(publicKeyLocation)).build();

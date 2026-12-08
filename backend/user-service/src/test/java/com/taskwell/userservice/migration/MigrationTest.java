@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.taskwell.userservice.UserServiceApplication;
+import com.taskwell.userservice.security.JwtTestContextInitializer;
 import com.taskwell.userservice.test.MigrationUtil;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest(
@@ -25,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
       "spring.jpa.hibernate.ddl-auto=none",
       "spring.flyway.enabled=false"
     })
+@ContextConfiguration(initializers = JwtTestContextInitializer.class)
 @Transactional
 class MigrationTest {
 

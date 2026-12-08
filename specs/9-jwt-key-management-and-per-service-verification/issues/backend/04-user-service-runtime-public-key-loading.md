@@ -4,10 +4,10 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `user-service` loads the public key from `auth.jwt.public-key-location`, env-overridable
-- [ ] No committed private key exists in `user-service`; it cannot forge tokens
-- [ ] JWT verification still succeeds with the runtime-loaded public key
-- [ ] Config-level test verifies key loading from a non-classpath location
-- [ ] Security filter-chain test verifies `JwtDecoder` and `SecurityFilterChain` beans are registered
+- [x] `user-service` loads the public key from `auth.jwt.public-key-location`, env-overridable
+- [x] No committed private key exists in `user-service`; it cannot forge tokens
+- [x] JWT verification still succeeds with the runtime-loaded public key
+- [x] Config-level test verifies key loading from a non-classpath location
+- [x] Security filter-chain test verifies `JwtDecoder` and `SecurityFilterChain` beans are registered

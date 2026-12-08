@@ -21,4 +21,4 @@ authservice:
 
 auth:
   jwt:
-    public-key-location: classpath:keys/jwt-public.pem
+    public-key-location: file:/etc/taskwell/user-service/jwt-public.pem

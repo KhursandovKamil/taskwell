@@ -19,6 +19,7 @@ import com.taskwell.userservice.dto.CreateUserRequest;
 import com.taskwell.userservice.dto.UpdateUserRequest;
 import com.taskwell.userservice.entity.User;
 import com.taskwell.userservice.security.AccountContext;
+import com.taskwell.userservice.security.JwtTestContextInitializer;
 import com.taskwell.userservice.service.UserService;
 import java.time.Instant;
 import java.util.List;
@@ -36,6 +37,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(
@@ -51,6 +53,7 @@ import org.springframework.test.web.servlet.MockMvc;
       "spring.main.allow-bean-definition-overriding=true",
       "spring.flyway.enabled=false"
     })
+@ContextConfiguration(initializers = JwtTestContextInitializer.class)
 @AutoConfigureMockMvc
 @Import(UserControllerTest.TestConfig.class)
 class UserControllerTest {

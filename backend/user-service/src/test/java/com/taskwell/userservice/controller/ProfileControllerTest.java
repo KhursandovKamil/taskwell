@@ -14,6 +14,7 @@ import com.taskwell.userservice.UserServiceApplication;
 import com.taskwell.userservice.client.AuthServiceClient;
 import com.taskwell.userservice.repository.ProfileRepository;
 import com.taskwell.userservice.repository.UserRepository;
+import com.taskwell.userservice.security.JwtTestContextInitializer;
 import java.time.Instant;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +29,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(
@@ -42,6 +44,7 @@ import org.springframework.test.web.servlet.MockMvc;
       "spring.jpa.hibernate.ddl-auto=create-drop",
       "spring.flyway.enabled=false"
     })
+@ContextConfiguration(initializers = JwtTestContextInitializer.class)
 @AutoConfigureMockMvc
 @Import(ProfileControllerTest.TestConfig.class)
 class ProfileControllerTest {
