@@ -30,3 +30,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# JWT signing keys - never commit secret material (generated locally per environment)
+jwt-private.pem
+jwt-public.pem

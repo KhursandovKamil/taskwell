@@ -11,7 +11,7 @@ Remove JWT signing keys from version control and gitignore them, provide a gener
 ## User Stories
 
 1. As a developer, I want JWT signing keys removed from git and gitignored, so that no secret material exists in version control or commit history.
-2. As a developer, I want to run `tools/keys/generate.sh` to create an RSA key pair and copy the public and private keys into `auth-service` and `user-service`, so each environment has its own keys without checking secrets into git.
+2. As a developer, I want to run `backend/tools/generate-keys.sh` to create an RSA key pair and copy the private key into `auth-service` and the public key into every JWT-verifying service (`auth-service`, `user-service`, `task-service`, `notification-service`, `websocket-service`), so each environment has its own keys without checking secrets into git.
 3. As a developer, I want `auth-service` to load its RSA private key at runtime from a configurable location (environment variable or mounted file) rather than a committed classpath resource, so the private key never enters the repo.
 4. As a developer, I want `user-service` to load its RSA public key at runtime from a configurable location rather than a committed classpath resource, so the public key is deployed out of band.
 5. As an account owner, I want every service to reject requests that do not carry a valid RS256-signed JWT, so no service accepts unauthenticated or spoofed calls.
@@ -25,9 +25,9 @@ Remove JWT signing keys from version control and gitignore them, provide a gener
 
 ## Implementation Decisions
 
-- **Modules modified**: `auth-service`, `user-service`, `task-service`, `notification-service`, `websocket-service`. Plus a new `tools/keys/` directory holding `generate.sh`.
+- **Modules modified**: `auth-service`, `user-service`, `task-service`, `notification-service`, `websocket-service`. Plus `backend/tools/generate-keys.sh` holding the key-pair generator.
 - **Key storage**: neither `jwt-private.pem` nor `jwt-public.pem` is committed to git. Both are added to `.gitignore`. Any already-committed copies are removed from git history (these commits are not yet pushed).
-- **Key generation**: `tools/keys/generate.sh` creates an RSA key pair (matching the existing RS256 keys) and copies `jwt-private.pem` into `auth-service` and `jwt-public.pem` into `user-service` at the classpath location each service expects. New developers and CI run this script before services can sign or verify JWTs.
+- **Key generation**: `backend/tools/generate-keys.sh` creates an RSA key pair (matching the existing RS256 keys) and copies `jwt-private.pem` into `auth-service` and `jwt-public.pem` into every JWT-verifying service (`auth-service`, `user-service`, `task-service`, `notification-service`, `websocket-service`) at the classpath location each service expects. New developers and CI run this script before services can sign or verify JWTs.
 - **Runtime key loading**: `auth-service` reads the private key from `auth.jwt.private-key-location` (env-overridable, defaulting to a non-committed location); `user-service` reads the public key from `auth.jwt.public-key-location` (env-overridable). Neither hardcodes keys.
 - **Per-service verification**: `task-service`, `notification-service`, and `websocket-service` each add Spring Security resource-server configuration with a `NimbusJwtDecoder` bean loaded from the RS256 public key, a `JwtAuthenticationFilter` validating the `Authorization: Bearer` JWT, and an `AccountContext` populated from claims (`sub`, `account_id`, `role`, `type`). Mirrors the existing `user-service` implementation (ADR 0015, Option 2).
 - **No gateway trust**: the API gateway does not terminate or forward JWT identity; each service verifies independently. No central introspection call to `auth-service` per request (stateless JWT preserved).
@@ -47,12 +47,12 @@ Remove JWT signing keys from version control and gitignore them, provide a gener
 - Key rotation procedure, grace windows, or key-versioning (deferred; handled by regenerating the pair out of band if compromised).
 - Runtime secret injection via a secrets manager (env var / mounted file is sufficient for now; `generate.sh` covers local and CI setup).
 - Third-party IdP migration / JWKS consumption (noted as future work in ADR 0003; not part of this spec).
-- Database/schema changes, cross-service REST propagation, or the `tools/keys/` script being run in production (production key delivery remains an ops concern outside this spec).
+- Database/schema changes, cross-service REST propagation, or the `backend/tools/generate-keys.sh` script being run in production (production key delivery remains an ops concern outside this spec).
 - Frontend changes (token storage, refresh interceptor, route protection) — covered by existing `specs/7-auth-user-services/issues/frontend/*`.
 
 ## Further Notes
 
-- ADR 0014 records the decision to keep keys out of git with `generate.sh`; ADR 0015 records per-service independent verification; ADR 0003 records RS256 algorithm selection. This spec implements those three ADRs.
+- ADR 0014 records the decision to keep keys out of git with `backend/tools/generate-keys.sh`; ADR 0015 records per-service independent verification; ADR 0003 records RS256 algorithm selection. This spec implements those three ADRs.
 - The existing `specs/7-auth-user-services/spec.md` covers the broader auth/user service buildout (controllers, schemas, email, argon2id, ports, docker-compose). This spec is scoped to key management and per-service verification only.
 - Publishing to an issue tracker with the `ready-for-agent` triage label requires an issue tracker to be configured (run `/setup-matt-pocock-skills`). Until then, this spec lives here as the source of truth.
-- Implementation status: COMPLETE — all 7 backend tickets implemented, committed, and marked Implemented (see issues/INDEX.md). JWT signing keys removed from git/gitignored, key-pair generator at tools/keys/generate.sh, auth-service and user-service load keys at runtime from configurable non-committed locations, and task-service/notification-service/websocket-service each enforce independent per-service RS256 JWT verification with account scoping.
+- Implementation status: COMPLETE — all 7 backend tickets implemented, committed, and marked Implemented (see issues/INDEX.md). JWT signing keys removed from git/gitignored, key-pair generator at backend/tools/generate-keys.sh distributes the private key to auth-service and the public key to every JWT-verifying service, auth-service and user-service load keys at runtime from configurable non-committed locations, and task-service/notification-service/websocket-service each enforce independent per-service RS256 JWT verification with account scoping.
