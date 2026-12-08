@@ -1,5 +1,12 @@
 package com.taskwell.common;
 
+import com.taskwell.common.exception.EmailAlreadyInUseException;
+import com.taskwell.common.exception.EmailVerificationTokenExpiredException;
+import com.taskwell.common.exception.EmailVerificationTokenNotFoundException;
+import com.taskwell.common.exception.InsufficientRoleException;
+import com.taskwell.common.exception.InvalidCredentialsException;
+import com.taskwell.common.exception.UserNotFoundException;
+import com.taskwell.common.exception.UsernameAlreadyInUseException;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -55,5 +62,87 @@ public class GlobalExceptionHandler {
     body.put("error", HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase());
 
     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
+  }
+
+  @ExceptionHandler(EmailAlreadyInUseException.class)
+  public ResponseEntity<Map<String, Object>> handleEmailAlreadyInUse(
+      EmailAlreadyInUseException ex) {
+    log.error("handleEmailAlreadyInUse", ex);
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("timestamp", LocalDateTime.now());
+    body.put("status", HttpStatus.CONFLICT.value());
+    body.put("error", HttpStatus.CONFLICT.getReasonPhrase());
+    body.put("message", ex.getMessage());
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+  }
+
+  @ExceptionHandler(UsernameAlreadyInUseException.class)
+  public ResponseEntity<Map<String, Object>> handleUsernameAlreadyInUse(
+      UsernameAlreadyInUseException ex) {
+    log.error("handleUsernameAlreadyInUse", ex);
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("timestamp", LocalDateTime.now());
+    body.put("status", HttpStatus.CONFLICT.value());
+    body.put("error", HttpStatus.CONFLICT.getReasonPhrase());
+    body.put("message", ex.getMessage());
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+  }
+
+  @ExceptionHandler(UserNotFoundException.class)
+  public ResponseEntity<Map<String, Object>> handleUserNotFound(UserNotFoundException ex) {
+    log.error("handleUserNotFound", ex);
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("timestamp", LocalDateTime.now());
+    body.put("status", HttpStatus.NOT_FOUND.value());
+    body.put("error", HttpStatus.NOT_FOUND.getReasonPhrase());
+    body.put("message", ex.getMessage());
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+  }
+
+  @ExceptionHandler(InvalidCredentialsException.class)
+  public ResponseEntity<Map<String, Object>> handleInvalidCredentials(
+      InvalidCredentialsException ex) {
+    log.error("handleInvalidCredentials", ex);
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("timestamp", LocalDateTime.now());
+    body.put("status", HttpStatus.UNAUTHORIZED.value());
+    body.put("error", HttpStatus.UNAUTHORIZED.getReasonPhrase());
+    body.put("message", ex.getMessage());
+    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+  }
+
+  @ExceptionHandler(InsufficientRoleException.class)
+  public ResponseEntity<Map<String, Object>> handleInsufficientRole(InsufficientRoleException ex) {
+    log.error("handleInsufficientRole", ex);
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("timestamp", LocalDateTime.now());
+    body.put("status", HttpStatus.FORBIDDEN.value());
+    body.put("error", HttpStatus.FORBIDDEN.getReasonPhrase());
+    body.put("message", ex.getMessage());
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+  }
+
+  @ExceptionHandler(EmailVerificationTokenNotFoundException.class)
+  public ResponseEntity<Map<String, Object>> handleEmailVerificationTokenNotFound(
+      EmailVerificationTokenNotFoundException ex) {
+    log.error("handleEmailVerificationTokenNotFound", ex);
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("timestamp", LocalDateTime.now());
+    body.put("status", HttpStatus.NOT_FOUND.value());
+    body.put("error", HttpStatus.NOT_FOUND.getReasonPhrase());
+    body.put("message", ex.getMessage());
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+  }
+
+  @ExceptionHandler(EmailVerificationTokenExpiredException.class)
+  public ResponseEntity<Map<String, Object>> handleEmailVerificationTokenExpired(
+      EmailVerificationTokenExpiredException ex) {
+    log.error("handleEmailVerificationTokenExpired", ex);
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("timestamp", LocalDateTime.now());
+    body.put("status", HttpStatus.GONE.value());
+    body.put("error", HttpStatus.GONE.getReasonPhrase());
+    body.put("message", ex.getMessage());
+    return ResponseEntity.status(HttpStatus.GONE).body(body);
   }
 }
