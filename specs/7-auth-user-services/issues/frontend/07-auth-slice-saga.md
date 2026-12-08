@@ -4,9 +4,9 @@
 
 **Blocked by:** 01-axios-auth-interceptors, 02-token-storage-closure
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `authSlice`: login request/success/failure, logout, setCredentials, clearCredentials
-- [ ] `authSaga`: handle login (API call + store token), handle logout (call API + clear token)
-- [ ] `authSlice` registered in `src/store/store.ts`
-- [ ] `authSaga` added to `rootSaga`
+- [x] `authSlice`: login request/success/failure, logout, setCredentials, clearCredentials
+- [x] `authSaga`: handle login (API call + store token), handle logout (call API + clear token)
+- [x] `authSlice` registered in `src/store/store.ts`
+- [x] `authSaga` added to `rootSaga`

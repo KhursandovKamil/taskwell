@@ -4,12 +4,12 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Configure Kafka consumer group websocket-service with auto-offset-reset: latest on the notifications topic
-- [ ] Implement a WebSocket handler that maintains in-memory client sessions
-- [ ] On each consumed NotificationEvent, broadcast to all connected sessions exactly once at creation time
-- [ ] On connect or reconnect, send no historical notifications
-- [ ] Add a consumer seam test: consuming a NotificationEvent pushes to all mocked WebSocket sessions exactly once
-- [ ] Add a WebSocket handler test: on connect nothing historical is sent
-- [ ] Verify websocket-service remains stateless with sessions held in memory only
+- [x] Configure Kafka consumer group websocket-service with auto-offset-reset: latest on the notifications topic
+- [x] Implement a WebSocket handler that maintains in-memory client sessions
+- [x] On each consumed NotificationEvent, broadcast to all connected sessions exactly once at creation time
+- [x] On connect or reconnect, send no historical notifications
+- [x] Add a consumer seam test: consuming a NotificationEvent pushes to all mocked WebSocket sessions exactly once
+- [x] Add a WebSocket handler test: on connect nothing historical is sent
+- [x] Verify websocket-service remains stateless with sessions held in memory only

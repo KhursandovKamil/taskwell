@@ -4,9 +4,9 @@
 
 **Blocked by:** 01, 03
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `tasks` has `is_deleted`; all task queries exclude soft-deleted tasks automatically
-- [ ] Task creation/update with an assignee validates via `user-service` (exists, not deleted, same account)
-- [ ] Assignment to a deleted or unknown user is rejected
-- [ ] `user-service` client is mocked in tests; controller-layer tests against an embedded database verify assignment validation
+- [x] `tasks` has `is_deleted`; all task queries exclude soft-deleted tasks automatically
+- [x] Task creation/update with an assignee validates via `user-service` (exists, not deleted, same account)
+- [x] Assignment to a deleted or unknown user is rejected
+- [x] `user-service` client is mocked in tests; controller-layer tests against an embedded database verify assignment validation

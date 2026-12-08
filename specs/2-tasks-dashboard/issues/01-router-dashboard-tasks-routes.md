@@ -4,8 +4,8 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] client-side router added with `/` → dashboard and `/tasks` → tasks table
-- [ ] tasks table relocated from root route to `/tasks` unchanged
-- [ ] all existing table features preserved at `/tasks` (pagination, sorting, filtering, page-size selector, context menu, theming)
+- [x] client-side router added with `/` → dashboard and `/tasks` → tasks table
+- [x] tasks table relocated from root route to `/tasks` unchanged
+- [x] all existing table features preserved at `/tasks` (pagination, sorting, filtering, page-size selector, context menu, theming)

@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `users_db` created locally and on the shared Postgres container in Docker Compose
-- [ ] `user-service` datasource points to `users_db`; `auth-service` stays on `auth_db`
-- [ ] `user-service` owns migrations for `users` and `profiles`; migrations apply cleanly against local PostgreSQL
-- [ ] `user-service` boots against `users_db` with `ddl-auto=update`
+- [x] `users_db` created locally and on the shared Postgres container in Docker Compose
+- [x] `user-service` datasource points to `users_db`; `auth-service` stays on `auth_db`
+- [x] `user-service` owns migrations for `users` and `profiles`; migrations apply cleanly against local PostgreSQL
+- [x] `user-service` boots against `users_db` with `ddl-auto=update`

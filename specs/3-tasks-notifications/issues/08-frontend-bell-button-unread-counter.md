@@ -4,9 +4,9 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Bell button component in header top-right
-- [ ] Unread counter display (capped at "10+")
-- [ ] Counter increments in real time via WebSocket on new notification
-- [ ] Clicking bell navigates to `/notifications`
+- [x] Bell button component in header top-right
+- [x] Unread counter display (capped at "10+")
+- [x] Counter increments in real time via WebSocket on new notification
+- [x] Clicking bell navigates to `/notifications`

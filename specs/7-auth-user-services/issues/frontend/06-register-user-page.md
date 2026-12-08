@@ -4,9 +4,9 @@
 
 **Blocked by:** 04-auth-service-auth-controller
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `/register-user` route added to Router
-- [ ] Form: email, password, firstName, lastName, role dropdown (ADMIN/USER)
-- [ ] Submit calls `POST /auth/register-user` with bearer token
-- [ ] On success: redirect to user list (`/users`)
+- [x] `/register-user` route added to Router
+- [x] Form: email, password, firstName, lastName, role dropdown (ADMIN/USER)
+- [x] Submit calls `POST /auth/register-user` with bearer token
+- [x] On success: redirect to user list (`/users`)

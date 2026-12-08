@@ -4,10 +4,10 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `GET /users/{id}/profile` returns the profile or empty when none exists
-- [ ] First profile save creates the row; subsequent saves update the same row (no duplicates)
-- [ ] Phone mandatory; all other profile fields optional and leaveable blank
-- [ ] No profile row is created during signup
-- [ ] Controller-layer tests against an embedded database verify lazy creation and updates
+- [x] `GET /users/{id}/profile` returns the profile or empty when none exists
+- [x] First profile save creates the row; subsequent saves update the same row (no duplicates)
+- [x] Phone mandatory; all other profile fields optional and leaveable blank
+- [x] No profile row is created during signup
+- [x] Controller-layer tests against an embedded database verify lazy creation and updates

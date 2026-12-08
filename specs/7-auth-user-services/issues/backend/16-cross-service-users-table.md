@@ -4,7 +4,7 @@
 
 **Blocked by:** 02-auth-service-schema, 05-user-service-scaffold
 
-**Status:** implemented
+**Status:** Implemented
 
 ## Decision
 

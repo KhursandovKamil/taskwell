@@ -4,10 +4,10 @@
 
 **Blocked by:** 02 (Dashboard board)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] task card displays title only
-- [ ] title truncated with CSS ellipsis when overflowing card width
-- [ ] hovering title opens a popover
-- [ ] popover shows full title, description, checklist items
-- [ ] status badge in top-right corner of popover
+- [x] task card displays title only
+- [x] title truncated with CSS ellipsis when overflowing card width
+- [x] hovering title opens a popover
+- [x] popover shows full title, description, checklist items
+- [x] status badge in top-right corner of popover

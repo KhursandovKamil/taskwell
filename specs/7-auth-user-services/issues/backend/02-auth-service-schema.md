@@ -4,10 +4,10 @@
 
 **Blocked by:** 01-auth-service-scaffold
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `User` entity extends `BaseEntity`, fields: parentId, email, passwordHash, firstName, lastName, surname, avatarUrl, isHidden, isDeleted, isVerified, emailVerificationToken, emailVerificationExpiresAt, role
-- [ ] `RefreshToken` entity: subjectId, tokenHash, expiresAt, revokedAt, insertedOn, updatedOn, ipAddress, userAgent
-- [ ] `UserRepository extends JpaRepository<User, Long>` with `findByEmail`, `findByIdAndParentIdIsNull` (accounts), `findByParentId` (users in account)
-- [ ] `RefreshTokenRepository` with `findByTokenHash`, `deleteBySubjectId`
-- [ ] Migrations applied and verified against local PostgreSQL
+- [x] `User` entity extends `BaseEntity`, fields: parentId, email, passwordHash, firstName, lastName, surname, avatarUrl, isHidden, isDeleted, isVerified, emailVerificationToken, emailVerificationExpiresAt, role
+- [x] `RefreshToken` entity: subjectId, tokenHash, expiresAt, revokedAt, insertedOn, updatedOn, ipAddress, userAgent
+- [x] `UserRepository extends JpaRepository<User, Long>` with `findByEmail`, `findByIdAndParentIdIsNull` (accounts), `findByParentId` (users in account)
+- [x] `RefreshTokenRepository` with `findByTokenHash`, `deleteBySubjectId`
+- [x] Migrations applied and verified against local PostgreSQL

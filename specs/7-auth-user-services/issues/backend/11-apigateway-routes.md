@@ -4,10 +4,10 @@
 
 **Blocked by:** 01-auth-service-scaffold, 05-user-service-scaffold, 10-port-reassignment
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Route `/api/auth/**` → `http://localhost:8081`
-- [ ] Route `/api/users/**` → `http://localhost:8082`
-- [ ] Route `/api/tasks/**` → `http://localhost:8083` (was 8081)
-- [ ] Route `/api/notifications/**` → `http://localhost:8084` (was 8082)
-- [ ] CORS allows credentials for cookie-based refresh token transport
+- [x] Route `/api/auth/**` → `http://localhost:8081`
+- [x] Route `/api/users/**` → `http://localhost:8082`
+- [x] Route `/api/tasks/**` → `http://localhost:8083` (was 8081)
+- [x] Route `/api/notifications/**` → `http://localhost:8084` (was 8082)
+- [x] CORS allows credentials for cookie-based refresh token transport

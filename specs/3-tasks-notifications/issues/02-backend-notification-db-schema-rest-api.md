@@ -4,13 +4,13 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Flyway migration creates notifications table
-- [ ] `GET /notifications` returns paginated notifications ordered by `inserted_on desc`
-- [ ] `GET /notifications` supports read/unread filter
-- [ ] `PATCH /notifications/{id}/read` marks a single notification as read
-- [ ] `PATCH /notifications/bulk/read` accepts a list of IDs
-- [ ] `PATCH /notifications/bulk/unread` accepts a list of IDs
-- [ ] `PATCH /notifications/bulk/delete` accepts a list of IDs
-- [ ] Global exception handler covers not-found and validation errors
+- [x] Flyway migration creates notifications table
+- [x] `GET /notifications` returns paginated notifications ordered by `inserted_on desc`
+- [x] `GET /notifications` supports read/unread filter
+- [x] `PATCH /notifications/{id}/read` marks a single notification as read
+- [x] `PATCH /notifications/bulk/read` accepts a list of IDs
+- [x] `PATCH /notifications/bulk/unread` accepts a list of IDs
+- [x] `PATCH /notifications/bulk/delete` accepts a list of IDs
+- [x] Global exception handler covers not-found and validation errors

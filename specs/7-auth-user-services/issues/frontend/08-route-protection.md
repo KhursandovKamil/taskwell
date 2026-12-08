@@ -4,9 +4,9 @@
 
 **Blocked by:** 07-auth-slice-saga
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `RequireAuth` wrapper component or route guard
-- [ ] `/tasks`, `/notifications`, `/users`, `/register-user` require authentication
-- [ ] `/login`, `/signup`, `/verify-email`, `/forgot-password`, `/reset-password` redirect if already authenticated
-- [ ] Unauthenticated access to protected route redirects to `/login` with return URL
+- [x] `RequireAuth` wrapper component or route guard
+- [x] `/tasks`, `/notifications`, `/users`, `/register-user` require authentication
+- [x] `/login`, `/signup`, `/verify-email`, `/forgot-password`, `/reset-password` redirect if already authenticated
+- [x] Unauthenticated access to protected route redirects to `/login` with return URL

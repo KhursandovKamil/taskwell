@@ -4,11 +4,11 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `auth_db.users` is auth-only with mandatory unique username; name columns moved to `users_db`
-- [ ] Signup creates `Auth user` in `auth_db` and matching `User` in `users_db` via synchronous REST call with the same id
-- [ ] Signup fails when `user-service` is unavailable or rejects the row (verified with the REST client mocked)
-- [ ] `register-user` creates the `Auth user` and matching `User` under the caller's account; only OWNER/ADMIN may do so; username mandatory
-- [ ] Email/username changes in `auth_db` propagate to `users_db` via REST; `user-service` forwards email/username updates to `auth-service` before writing `users_db`
-- [ ] Controller-layer tests against an embedded database cover signup → inter-service call → `users_db` creation, login, and propagation
+- [x] `auth_db.users` is auth-only with mandatory unique username; name columns moved to `users_db`
+- [x] Signup creates `Auth user` in `auth_db` and matching `User` in `users_db` via synchronous REST call with the same id
+- [x] Signup fails when `user-service` is unavailable or rejects the row (verified with the REST client mocked)
+- [x] `register-user` creates the `Auth user` and matching `User` under the caller's account; only OWNER/ADMIN may do so; username mandatory
+- [x] Email/username changes in `auth_db` propagate to `users_db` via REST; `user-service` forwards email/username updates to `auth-service` before writing `users_db`
+- [x] Controller-layer tests against an embedded database cover signup → inter-service call → `users_db` creation, login, and propagation

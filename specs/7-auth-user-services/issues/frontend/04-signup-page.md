@@ -4,9 +4,9 @@
 
 **Blocked by:** 04-auth-service-auth-controller
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `/signup` route added to Router
-- [ ] Signup form: email, password, firstName, lastName
-- [ ] Form submit calls signup API
-- [ ] On success: redirect to `/verify-email` with account context
+- [x] `/signup` route added to Router
+- [x] Signup form: email, password, firstName, lastName
+- [x] Form submit calls signup API
+- [x] On success: redirect to `/verify-email` with account context

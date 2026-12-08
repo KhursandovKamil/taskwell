@@ -4,10 +4,10 @@
 
 **Blocked by:** 01 (Router)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] dashboard page at `/` with three columns: TODO, IN PROGRESS, DONE
-- [ ] columns displayed in fixed order TODO → IN PROGRESS → DONE
-- [ ] each column is an independent scrollable container
-- [ ] cancelled tasks excluded from dashboard queries
-- [ ] no CANCELLED column rendered
+- [x] dashboard page at `/` with three columns: TODO, IN PROGRESS, DONE
+- [x] columns displayed in fixed order TODO → IN PROGRESS → DONE
+- [x] each column is an independent scrollable container
+- [x] cancelled tasks excluded from dashboard queries
+- [x] no CANCELLED column rendered

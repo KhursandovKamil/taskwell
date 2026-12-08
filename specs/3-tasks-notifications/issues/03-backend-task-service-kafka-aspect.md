@@ -4,10 +4,10 @@
 
 **Blocked by:** 01 (Kafka broker present)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `spring-kafka` dependency added to `task-service`
-- [ ] Kafka producer config (KafkaTemplate) in `task-service`
-- [ ] AOP aspect emits task CUD events to Kafka `notifications` topic
-- [ ] Aspect is controller-unaware (no per-endpoint instrumentation)
-- [ ] Controller tests verify events are emitted on create/update/delete
+- [x] `spring-kafka` dependency added to `task-service`
+- [x] Kafka producer config (KafkaTemplate) in `task-service`
+- [x] AOP aspect emits task CUD events to Kafka `notifications` topic
+- [x] Aspect is controller-unaware (no per-endpoint instrumentation)
+- [x] Controller tests verify events are emitted on create/update/delete

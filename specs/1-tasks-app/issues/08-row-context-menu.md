@@ -4,10 +4,10 @@
 
 **Blocked by:** 04 (Tasks CRUD API), 06 (Tasks table)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] right-click on a table row opens a context menu at the cursor (`frontend/packages/app/src/`)
-- [ ] Mark completed flips the task status via the update endpoint
-- [ ] View opens a read-only task detail (get endpoint)
-- [ ] Edit pre-fills the create-task form; submit persists via the update endpoint
-- [ ] Delete requires explicit confirmation before calling the delete endpoint
+- [x] right-click on a table row opens a context menu at the cursor (`frontend/packages/app/src/`)
+- [x] Mark completed flips the task status via the update endpoint
+- [x] View opens a read-only task detail (get endpoint)
+- [x] Edit pre-fills the create-task form; submit persists via the update endpoint
+- [x] Delete requires explicit confirmation before calling the delete endpoint

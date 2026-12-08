@@ -4,10 +4,10 @@
 
 **Blocked by:** 02-auth-service-schema
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `AuthRequestDTO` (email, password), `AuthResponseDTO` (accessToken)
-- [ ] `UserDTO` (id, email, firstName, lastName, role, isVerified, isHidden, isDeleted)
-- [ ] `AccountDTO` (id, email, firstName, lastName, isVerified)
-- [ ] `SignupRequestDTO`, `RegisterUserRequestDTO`
-- [ ] DTOs use Jakarta validation annotations matching spec constraints
+- [x] `AuthRequestDTO` (email, password), `AuthResponseDTO` (accessToken)
+- [x] `UserDTO` (id, email, firstName, lastName, role, isVerified, isHidden, isDeleted)
+- [x] `AccountDTO` (id, email, firstName, lastName, isVerified)
+- [x] `SignupRequestDTO`, `RegisterUserRequestDTO`
+- [x] DTOs use Jakarta validation annotations matching spec constraints

@@ -4,10 +4,10 @@
 
 **Blocked by:** 02 (frontend scaffold)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `ThemeProvider` + `useTheme()` hook at application level (`frontend/packages/app/src/`)
-- [ ] separate CSS file per theme; themes: dark default, light default, Nord (dark), Solarized dark (dark), Dracula (dark), Rose Pine moon (dark), Solarized light (light)
-- [ ] theme switcher toggles between all registered themes
-- [ ] selected theme stored in `localStorage` and restored on reload
-- [ ] adding a new theme requires only registering it in the theme registry (no app rework)
+- [x] `ThemeProvider` + `useTheme()` hook at application level (`frontend/packages/app/src/`)
+- [x] separate CSS file per theme; themes: dark default, light default, Nord (dark), Solarized dark (dark), Dracula (dark), Rose Pine moon (dark), Solarized light (light)
+- [x] theme switcher toggles between all registered themes
+- [x] selected theme stored in `localStorage` and restored on reload
+- [x] adding a new theme requires only registering it in the theme registry (no app rework)

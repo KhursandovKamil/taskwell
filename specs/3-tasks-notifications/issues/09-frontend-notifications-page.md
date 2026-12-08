@@ -4,13 +4,13 @@
 
 **Blocked by:** 06, 07
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `/notifications` route added to router
-- [ ] Notifications list page with reused card component
-- [ ] Pagination (default 20, options 10/20/50/100/200)
-- [ ] Order by `inserted_on desc`
-- [ ] Filter Read/Unread above the list
-- [ ] Read/unread visual distinction
-- [ ] Per-item mark-as-read toggle
-- [ ] Multiselect with bulk Read/Unread/Delete
+- [x] `/notifications` route added to router
+- [x] Notifications list page with reused card component
+- [x] Pagination (default 20, options 10/20/50/100/200)
+- [x] Order by `inserted_on desc`
+- [x] Filter Read/Unread above the list
+- [x] Read/unread visual distinction
+- [x] Per-item mark-as-read toggle
+- [x] Multiselect with bulk Read/Unread/Delete

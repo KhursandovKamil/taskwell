@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] task-service `application.yaml` server.port = 8083
-- [ ] notification-service `application.yaml` server.port = 8084
-- [ ] docker-compose.yml: task-service port mapping 8083:8083, notification-service 8084:8084
-- [ ] Both services boot and respond to health endpoint on new ports
+- [x] task-service `application.yaml` server.port = 8083
+- [x] notification-service `application.yaml` server.port = 8084
+- [x] docker-compose.yml: task-service port mapping 8083:8083, notification-service 8084:8084
+- [x] Both services boot and respond to health endpoint on new ports

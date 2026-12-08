@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `frontend/turbo.json` + `frontend/pnpm-workspace.yaml` at workspace root; `frontend/package.json` resolves all packages with `pnpm install`
-- [ ] `frontend/packages/design-system/` exposes atoms and molecules only (Button, Icon, Form, Form.Field, Table, ContextMenu, Dropdown, DatePicker, PageLayout, Modal, SidePopup, InputText, TextArea); `frontend/packages/app/` imports via `@ui` alias only
-- [ ] `frontend/packages/app/`: React + TypeScript SPA, Tailwind CSS, Redux Toolkit store + root saga skeleton
-- [ ] axios client consolidated in one place, `BASE_API_URL` sourced from `.env`
-- [ ] `@app` dev server starts on port 3000 (served from `frontend/packages/app/`) and serves the root-route page layout
+- [x] `frontend/turbo.json` + `frontend/pnpm-workspace.yaml` at workspace root; `frontend/package.json` resolves all packages with `pnpm install`
+- [x] `frontend/packages/design-system/` exposes atoms and molecules only (Button, Icon, Form, Form.Field, Table, ContextMenu, Dropdown, DatePicker, PageLayout, Modal, SidePopup, InputText, TextArea); `frontend/packages/app/` imports via `@ui` alias only
+- [x] `frontend/packages/app/`: React + TypeScript SPA, Tailwind CSS, Redux Toolkit store + root saga skeleton
+- [x] axios client consolidated in one place, `BASE_API_URL` sourced from `.env`
+- [x] `@app` dev server starts on port 3000 (served from `frontend/packages/app/`) and serves the root-route page layout

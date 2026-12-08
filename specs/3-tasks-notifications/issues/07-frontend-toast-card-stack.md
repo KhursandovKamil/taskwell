@@ -4,11 +4,11 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Notification card component (title, task id/entity id, event type color, X button, theme-aware)
-- [ ] Toast stack manager (max 5, newest on top, insert at top)
-- [ ] Per-card 2-second auto-close timer
-- [ ] Hover suspends all auto-close timers; resume on mouse leave
-- [ ] Animated show/hide
-- [ ] X-close and auto-close mark notification as read (via API)
+- [x] Notification card component (title, task id/entity id, event type color, X button, theme-aware)
+- [x] Toast stack manager (max 5, newest on top, insert at top)
+- [x] Per-card 2-second auto-close timer
+- [x] Hover suspends all auto-close timers; resume on mouse leave
+- [x] Animated show/hide
+- [x] X-close and auto-close mark notification as read (via API)

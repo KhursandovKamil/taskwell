@@ -4,8 +4,8 @@
 
 **Blocked by:** 02 (Dashboard board)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] three parallel API requests on mount, one per column status
-- [ ] each request fetches page 1, size 20
-- [ ] tasks for each column stored and displayed in that column only
+- [x] three parallel API requests on mount, one per column status
+- [x] each request fetches page 1, size 20
+- [x] tasks for each column stored and displayed in that column only

@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] ADR 0013 committed; ADR 0012 noted as superseded
-- [ ] Glossary terms Auth user, User profile, Username committed
+- [x] ADR 0013 committed; ADR 0012 noted as superseded
+- [x] Glossary terms Auth user, User profile, Username committed

@@ -4,10 +4,10 @@
 
 **Blocked by:** 01 (backend scaffold)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `audit_log` Flyway migration under `backend/task-service/src/main/resources/db/migration/`: id PK, method, request_url, request_payload, status, inserted_on; no response body column
-- [ ] global Spring AOP `@Around` aspect (in `backend/task-service/`) intercepts all controller methods automatically
-- [ ] aspect logs method, request URL, request payload, status, inserted_on; does not log response body
-- [ ] smoke controller endpoint exists (in `backend/task-service/`); calling it inserts an audit row automatically with zero logging code in the controller
-- [ ] aspect applies to all task-service controllers without per-endpoint code
+- [x] `audit_log` Flyway migration under `backend/task-service/src/main/resources/db/migration/`: id PK, method, request_url, request_payload, status, inserted_on; no response body column
+- [x] global Spring AOP `@Around` aspect (in `backend/task-service/`) intercepts all controller methods automatically
+- [x] aspect logs method, request URL, request payload, status, inserted_on; does not log response body
+- [x] smoke controller endpoint exists (in `backend/task-service/`); calling it inserts an audit row automatically with zero logging code in the controller
+- [x] aspect applies to all task-service controllers without per-endpoint code

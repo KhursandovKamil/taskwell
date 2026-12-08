@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Dashboard board)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] "No tasks" placeholder shown in empty columns
-- [ ] placeholder centered in the column container
+- [x] "No tasks" placeholder shown in empty columns
+- [x] placeholder centered in the column container

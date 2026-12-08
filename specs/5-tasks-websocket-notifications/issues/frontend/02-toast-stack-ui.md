@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Toast cards are 400 × 80 px with rounded corners
-- [ ] Max 5 toast cards stacked at once, newest on top, ordered by insertion
-- [ ] Each toast card auto-closes after 2 seconds
-- [ ] Hovering over any toast card suspends auto-close for all cards in the stack
-- [ ] Each toast card has an X button in the top-right corner to dismiss it manually
+- [x] Toast cards are 400 × 80 px with rounded corners
+- [x] Max 5 toast cards stacked at once, newest on top, ordered by insertion
+- [x] Each toast card auto-closes after 2 seconds
+- [x] Hovering over any toast card suspends auto-close for all cards in the stack
+- [x] Each toast card has an X button in the top-right corner to dismiss it manually

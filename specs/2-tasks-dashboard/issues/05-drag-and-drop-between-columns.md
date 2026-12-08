@@ -4,10 +4,10 @@
 
 **Blocked by:** 02 (Dashboard board)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] drag-and-drop built from scratch, no new dependencies
-- [ ] tasks can be dragged between columns
-- [ ] same-column reordering not supported
-- [ ] smooth drag, drop, and movement animations
-- [ ] drag-and-drop logic scoped to the dashboard module only
+- [x] drag-and-drop built from scratch, no new dependencies
+- [x] tasks can be dragged between columns
+- [x] same-column reordering not supported
+- [x] smooth drag, drop, and movement animations
+- [x] drag-and-drop logic scoped to the dashboard module only

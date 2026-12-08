@@ -4,8 +4,8 @@
 
 **Blocked by:** 03 (Parallel column loading)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Intersection Observer at the bottom of each column's task list
-- [ ] scrolling to bottom of a column triggers loading the next page for that column only
-- [ ] each column maintains its own page state independently
+- [x] Intersection Observer at the bottom of each column's task list
+- [x] scrolling to bottom of a column triggers loading the next page for that column only
+- [x] each column maintains its own page state independently

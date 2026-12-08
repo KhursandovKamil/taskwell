@@ -4,9 +4,9 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Kafka consumer reads from `notifications` topic and persists rows
-- [ ] WebSocket endpoint configured for frontend push
-- [ ] API gateway route added for WebSocket traffic to `notification-service`
-- [ ] New notification received via Kafka → persisted → pushed via WebSocket (end-to-end)
+- [x] Kafka consumer reads from `notifications` topic and persists rows
+- [x] WebSocket endpoint configured for frontend push
+- [x] API gateway route added for WebSocket traffic to `notification-service`
+- [x] New notification received via Kafka → persisted → pushed via WebSocket (end-to-end)

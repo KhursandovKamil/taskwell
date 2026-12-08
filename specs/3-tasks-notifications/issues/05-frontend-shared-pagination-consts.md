@@ -4,8 +4,8 @@
 
 **Blocked by:** None
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Pagination constants defined in shared location
-- [ ] Tasks module imports from shared consts (no duplication)
-- [ ] Notifications module imports from shared consts
+- [x] Pagination constants defined in shared location
+- [x] Tasks module imports from shared consts (no duplication)
+- [x] Notifications module imports from shared consts

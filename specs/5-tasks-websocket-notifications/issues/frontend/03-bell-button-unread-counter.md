@@ -4,9 +4,9 @@
 
 **Blocked by:** frontend/01
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Unread counter increments in real time on WebSocket addNotification for unread notifications
-- [ ] Counter caps at "10+" and does not grow unbounded
-- [ ] Clicking the bell button navigates to /notifications
-- [ ] Counter decrements as notifications are marked read
+- [x] Unread counter increments in real time on WebSocket addNotification for unread notifications
+- [x] Counter caps at "10+" and does not grow unbounded
+- [x] Clicking the bell button navigates to /notifications
+- [x] Counter decrements as notifications are marked read

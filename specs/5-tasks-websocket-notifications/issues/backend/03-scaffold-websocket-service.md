@@ -4,11 +4,11 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Create backend/websocket-service as a new Spring Boot module on port 8083 with no datasource/JPA
-- [ ] Add a NotificationEvent record for deserializing Kafka messages from the notifications topic
-- [ ] Add a Dockerfile (multi-stage Java build, port 8083 exposed)
-- [ ] Register websocket-service in the parent pom.xml modules
-- [ ] Add websocket-service service to backend/docker-compose.yml
-- [ ] Verify the module builds and starts with no database dependency
+- [x] Create backend/websocket-service as a new Spring Boot module on port 8083 with no datasource/JPA
+- [x] Add a NotificationEvent record for deserializing Kafka messages from the notifications topic
+- [x] Add a Dockerfile (multi-stage Java build, port 8083 exposed)
+- [x] Register websocket-service in the parent pom.xml modules
+- [x] Add websocket-service service to backend/docker-compose.yml
+- [x] Verify the module builds and starts with no database dependency

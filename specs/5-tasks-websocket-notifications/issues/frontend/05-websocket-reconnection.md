@@ -4,9 +4,9 @@
 
 **Blocked by:** frontend/01
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] WebSocket saga reconnects with exponential backoff after a connection drop
-- [ ] Backoff base is 1000ms, capped at 30000ms
-- [ ] Reconnection stops after 10 failed attempts
-- [ ] After reconnect, toasts come only from live events; no historical replay
+- [x] WebSocket saga reconnects with exponential backoff after a connection drop
+- [x] Backoff base is 1000ms, capped at 30000ms
+- [x] Reconnection stops after 10 failed attempts
+- [x] After reconnect, toasts come only from live events; no historical replay

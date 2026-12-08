@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Rename the producer-side Kafka event record TaskNotificationEvent → NotificationEvent, keeping the same fields (entityType, entityId, title, message, url)
-- [ ] Update TaskEventProducer to send NotificationEvent on task CUD
-- [ ] Update TaskEventAspect to build and publish NotificationEvent
-- [ ] Update TaskEventAspectTest so task CUD still publishes NotificationEvent to the topic with the Kafka producer mocked
-- [ ] Verify no other task-service code references TaskNotificationEvent
+- [x] Rename the producer-side Kafka event record TaskNotificationEvent → NotificationEvent, keeping the same fields (entityType, entityId, title, message, url)
+- [x] Update TaskEventProducer to send NotificationEvent on task CUD
+- [x] Update TaskEventAspect to build and publish NotificationEvent
+- [x] Update TaskEventAspectTest so task CUD still publishes NotificationEvent to the topic with the Kafka producer mocked
+- [x] Verify no other task-service code references TaskNotificationEvent

@@ -4,9 +4,9 @@
 
 **Blocked by:** 05 (Drag-and-drop)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] dropped task appears as first item in target column immediately
-- [ ] `PUT /api/tasks/{id}` called to persist status change
-- [ ] optimistic move rolled back on server error
-- [ ] target column refetched in background after drop
+- [x] dropped task appears as first item in target column immediately
+- [x] `PUT /api/tasks/{id}` called to persist status change
+- [x] optimistic move rolled back on server error
+- [x] target column refetched in background after drop

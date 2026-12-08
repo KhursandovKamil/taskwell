@@ -4,10 +4,10 @@
 
 **Blocked by:** 01-auth-service-scaffold
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] SMTP host/port/credentials from config/environment
-- [ ] `EmailSender` service: `sendVerificationEmail(to, token)`, `sendTempPasswordEmail(to, tempPassword)`
-- [ ] Email verification token email body includes the token and expiry
-- [ ] Temp password email body includes the temp password and expiry
-- [ ] auth-service controller calls email sender after generating tokens/passwords
+- [x] SMTP host/port/credentials from config/environment
+- [x] `EmailSender` service: `sendVerificationEmail(to, token)`, `sendTempPasswordEmail(to, tempPassword)`
+- [x] Email verification token email body includes the token and expiry
+- [x] Temp password email body includes the temp password and expiry
+- [x] auth-service controller calls email sender after generating tokens/passwords

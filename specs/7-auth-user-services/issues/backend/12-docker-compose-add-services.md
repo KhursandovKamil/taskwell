@@ -4,9 +4,9 @@
 
 **Blocked by:** 01-auth-service-scaffold, 05-user-service-scaffold, 10-port-reassignment
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] auth-service container: port 8081, `auth_db` database
-- [ ] user-service container: port 8082, database (shared or separate per open question #1)
-- [ ] Existing services reference new ports (8083, 8084)
-- [ ] `docker-compose up` brings all services up and they respond to health endpoints
+- [x] auth-service container: port 8081, `auth_db` database
+- [x] user-service container: port 8082, database (shared or separate per open question #1)
+- [x] Existing services reference new ports (8083, 8084)
+- [x] `docker-compose up` brings all services up and they respond to health endpoints

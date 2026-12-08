@@ -4,10 +4,10 @@
 
 **Blocked by:** 01-auth-service-scaffold
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Generate RSA key pair (private key for auth-service, public key for user-service)
-- [ ] `JwtConfig` Spring configuration: `NimbusJwtEncoder` bean (private key) in auth-service
-- [ ] `JwtService`: generates access JWT with claims (`sub`, `account_id`, `role`, `type`, `iat`, `exp`, `jti`), 15-min TTL
-- [ ] `RefreshTokenService`: issues, validates, rotates, revokes refresh tokens; reuse detection (revoke all on replay)
-- [ ] Keys loaded from environment/config, never hardcoded
+- [x] Generate RSA key pair (private key for auth-service, public key for user-service)
+- [x] `JwtConfig` Spring configuration: `NimbusJwtEncoder` bean (private key) in auth-service
+- [x] `JwtService`: generates access JWT with claims (`sub`, `account_id`, `role`, `type`, `iat`, `exp`, `jti`), 15-min TTL
+- [x] `RefreshTokenService`: issues, validates, rotates, revokes refresh tokens; reuse detection (revoke all on replay)
+- [x] Keys loaded from environment/config, never hardcoded

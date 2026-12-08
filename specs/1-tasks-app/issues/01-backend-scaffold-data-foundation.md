@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `backend/common/` module compiles with BaseEntity and GlobalExceptionHandler
-- [ ] `backend/apigateway/` module compiles; routes `/api/tasks` to task-service on port 8081
-- [ ] CORS configured at gateway level only, allowing `localhost:3000`
-- [ ] `backend/task-service/` module compiles, listening on port 8081
-- [ ] Dockerfile per service (multi-stage Java build, port exposure), located beside each module under `backend/`
-- [ ] `backend/docker-compose.yml` spins up gateway, task-service, and PostgreSQL per service on a shared network
-- [ ] Flyway versioned migration directories exist for each service under `backend/*/src/main/resources/db/migration/` (ready for ticket 03/04 schemas)
-- [ ] `mvn -P` profile or equivalent builds all modules from `backend/` root
+- [x] `backend/common/` module compiles with BaseEntity and GlobalExceptionHandler
+- [x] `backend/apigateway/` module compiles; routes `/api/tasks` to task-service on port 8081
+- [x] CORS configured at gateway level only, allowing `localhost:3000`
+- [x] `backend/task-service/` module compiles, listening on port 8081
+- [x] Dockerfile per service (multi-stage Java build, port exposure), located beside each module under `backend/`
+- [x] `backend/docker-compose.yml` spins up gateway, task-service, and PostgreSQL per service on a shared network
+- [x] Flyway versioned migration directories exist for each service under `backend/*/src/main/resources/db/migration/` (ready for ticket 03/04 schemas)
+- [x] `mvn -P` profile or equivalent builds all modules from `backend/` root

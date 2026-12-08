@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] NotificationsWebSocketListener dispatches addNotification only for WebSocket messages with a numeric id
-- [ ] Page-load REST API fetches of unread notifications do not create toasts
-- [ ] addNotification dedupes by notification ID as a safety net
-- [ ] Task created/updated/deleted events each produce a toast
-- [ ] Multiple events for the same task each produce a separate toast (distinct notification IDs)
+- [x] NotificationsWebSocketListener dispatches addNotification only for WebSocket messages with a numeric id
+- [x] Page-load REST API fetches of unread notifications do not create toasts
+- [x] addNotification dedupes by notification ID as a safety net
+- [x] Task created/updated/deleted events each produce a toast
+- [x] Multiple events for the same task each produce a separate toast (distinct notification IDs)

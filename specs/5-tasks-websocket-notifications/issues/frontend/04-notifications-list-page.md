@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] List all notifications ordered by insertion newest first
-- [ ] Paginate with default page size 20 and selectable sizes 10, 20, 50, 100, 200
-- [ ] Visually distinguish read vs unread notifications
-- [ ] Toggle read/unread state of an individual notification
-- [ ] Toggle read/unread state of multiple notifications in bulk
-- [ ] Delete notifications individually and in bulk
-- [ ] Filter the list to show only Read, only Unread, or All
-- [ ] Multiselect items and apply Read/Unread/Delete actions to the selection
+- [x] List all notifications ordered by insertion newest first
+- [x] Paginate with default page size 20 and selectable sizes 10, 20, 50, 100, 200
+- [x] Visually distinguish read vs unread notifications
+- [x] Toggle read/unread state of an individual notification
+- [x] Toggle read/unread state of multiple notifications in bulk
+- [x] Delete notifications individually and in bulk
+- [x] Filter the list to show only Read, only Unread, or All
+- [x] Multiselect items and apply Read/Unread/Delete actions to the selection

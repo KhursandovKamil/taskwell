@@ -4,11 +4,11 @@
 
 **Blocked by:** 01-auth-service-scaffold
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `backend/user-service/pom.xml` with Spring Boot web, data-jpa, validation, oauth2-resource-server, postgresql, lombok, mapstruct
-- [ ] `backend/user-service/src/main/java/com/taskwell/userservice/UserServiceApplication.java`
-- [ ] `backend/user-service/src/main/resources/application.yaml` (port 8082, datasource)
-- [ ] `backend/user-service/Dockerfile` (port 8082)
-- [ ] Module added to `backend/pom.xml` `<modules>`
-- [ ] Service boots and responds to health endpoint
+- [x] `backend/user-service/pom.xml` with Spring Boot web, data-jpa, validation, oauth2-resource-server, postgresql, lombok, mapstruct
+- [x] `backend/user-service/src/main/java/com/taskwell/userservice/UserServiceApplication.java`
+- [x] `backend/user-service/src/main/resources/application.yaml` (port 8082, datasource)
+- [x] `backend/user-service/Dockerfile` (port 8082)
+- [x] Module added to `backend/pom.xml` `<modules>`
+- [x] Service boots and responds to health endpoint

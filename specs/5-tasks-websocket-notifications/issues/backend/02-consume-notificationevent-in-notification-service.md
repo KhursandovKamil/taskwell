@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Rename the consumer-side mirror event record TaskNotificationEvent → NotificationEvent
-- [ ] Update NotificationKafkaConsumer to consume NotificationEvent directly and persist each event as a Notification row
-- [ ] Update application.yaml deserialization default type to NotificationEvent
-- [ ] Update consumer tests so a consumed event persists a Notification row
-- [ ] Verify consumer group-id and auto-offset-reset are unchanged (earliest)
+- [x] Rename the consumer-side mirror event record TaskNotificationEvent → NotificationEvent
+- [x] Update NotificationKafkaConsumer to consume NotificationEvent directly and persist each event as a Notification row
+- [x] Update application.yaml deserialization default type to NotificationEvent
+- [x] Update consumer tests so a consumed event persists a Notification row
+- [x] Verify consumer group-id and auto-offset-reset are unchanged (earliest)

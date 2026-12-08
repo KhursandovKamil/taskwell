@@ -25,11 +25,11 @@
 
 | # | File | Status |
 |---|------|--------|
-| 1 | `frontend/01-axios-auth-interceptors.md` | Proposed |
-| 2 | `frontend/02-token-storage-closure.md` | Proposed |
-| 3 | `frontend/03-login-page.md` | Proposed |
-| 4 | `frontend/04-signup-page.md` | Proposed |
-| 5 | `frontend/05-email-pages.md` | Proposed |
-| 6 | `frontend/06-register-user-page.md` | Proposed |
-| 7 | `frontend/07-auth-slice-saga.md` | Proposed |
-| 8 | `frontend/08-route-protection.md` | Proposed |
+| 1 | `frontend/01-axios-auth-interceptors.md` | Implemented |
+| 2 | `frontend/02-token-storage-closure.md` | Implemented |
+| 3 | `frontend/03-login-page.md` | Implemented |
+| 4 | `frontend/04-signup-page.md` | Implemented |
+| 5 | `frontend/05-email-pages.md` | Implemented |
+| 6 | `frontend/06-register-user-page.md` | Implemented |
+| 7 | `frontend/07-auth-slice-saga.md` | Implemented |
+| 8 | `frontend/08-route-protection.md` | Implemented |

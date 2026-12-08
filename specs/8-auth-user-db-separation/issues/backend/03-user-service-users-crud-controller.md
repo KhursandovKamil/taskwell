@@ -4,11 +4,11 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `POST /users` creates a row with the caller-supplied id; rejects duplicate email/username
-- [ ] `GET /users` lists non-deleted users; soft-deleted users never appear
-- [ ] `GET /users/{id}` returns a single user by id
-- [ ] `PUT /users/{id}` updates first name, last name, surname, username, email, hidden flag
-- [ ] `DELETE /users/{id}` marks `is_deleted` without removing the row
-- [ ] Controller-layer tests against an embedded database verify all of the above
+- [x] `POST /users` creates a row with the caller-supplied id; rejects duplicate email/username
+- [x] `GET /users` lists non-deleted users; soft-deleted users never appear
+- [x] `GET /users/{id}` returns a single user by id
+- [x] `PUT /users/{id}` updates first name, last name, surname, username, email, hidden flag
+- [x] `DELETE /users/{id}` marks `is_deleted` without removing the row
+- [x] Controller-layer tests against an embedded database verify all of the above

@@ -4,9 +4,9 @@
 
 **Blocked by:** 01-auth-service-scaffold
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `PasswordEncoder` bean implementing argon2id hashing
-- [ ] Configured in auth-service security configuration
-- [ ] Used when hashing passwords on signup and reset-password
-- [ ] Used when verifying passwords on login
+- [x] `PasswordEncoder` bean implementing argon2id hashing
+- [x] Configured in auth-service security configuration
+- [x] Used when hashing passwords on signup and reset-password
+- [x] Used when verifying passwords on login

@@ -4,8 +4,8 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Add a Spring Cloud Gateway route /api/notifications/ws → ws://localhost:8083 on apigateway
-- [ ] Verify WebSocket traffic routes through the gateway on port 8080
-- [ ] Verify end-to-end: task CUD → Kafka → websocket-service → browser toast via the gateway
+- [x] Add a Spring Cloud Gateway route /api/notifications/ws → ws://localhost:8083 on apigateway
+- [x] Verify WebSocket traffic routes through the gateway on port 8080
+- [x] Verify end-to-end: task CUD → Kafka → websocket-service → browser toast via the gateway

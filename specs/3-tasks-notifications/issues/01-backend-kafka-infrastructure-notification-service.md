@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately once spec is approved)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Kafka broker added to `docker-compose.yml` (root or backend compose)
-- [ ] `notification-service` module compiles, listening on its own port (8082+)
-- [ ] `notification-service` depends on Kafka and PostgreSQL in compose
-- [ ] Flyway migration directory exists for `notification-service`
-- [ ] `notification-service` Dockerfile (multi-stage Java build, port exposure)
-- [ ] `mvn` build from `backend/` root includes `notification-service`
+- [x] Kafka broker added to `docker-compose.yml` (root or backend compose)
+- [x] `notification-service` module compiles, listening on its own port (8082+)
+- [x] `notification-service` depends on Kafka and PostgreSQL in compose
+- [x] Flyway migration directory exists for `notification-service`
+- [x] `notification-service` Dockerfile (multi-stage Java build, port exposure)
+- [x] `mvn` build from `backend/` root includes `notification-service`

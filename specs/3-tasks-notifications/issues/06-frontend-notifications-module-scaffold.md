@@ -4,11 +4,11 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] Module directory structure created (`_types`, `_api`, `_slices`, `_sagas`, `_ui`, `_consts`)
-- [ ] Notification DTO types defined
-- [ ] API client functions for notifications endpoints
-- [ ] Redux slice with items, pagination, filters, read/unread state
-- [ ] Sagas for fetch notifications and WebSocket message handling
-- [ ] Module registered in root store and root saga
+- [x] Module directory structure created (`_types`, `_api`, `_slices`, `_sagas`, `_ui`, `_consts`)
+- [x] Notification DTO types defined
+- [x] API client functions for notifications endpoints
+- [x] Redux slice with items, pagination, filters, read/unread state
+- [x] Sagas for fetch notifications and WebSocket message handling
+- [x] Module registered in root store and root saga

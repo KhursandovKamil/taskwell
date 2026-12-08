@@ -4,9 +4,9 @@
 
 **Blocked by:** 02 (frontend scaffold)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] responsive header renders at root route: menu icon top-left, `+Create task` button top-right (`frontend/packages/app/src/`)
-- [ ] `+Create task` button wired to open the create-task side popup (ticket 07 integration)
-- [ ] root-route page layout hosts the tasks table below the header
-- [ ] header adapts to different screen sizes
+- [x] responsive header renders at root route: menu icon top-left, `+Create task` button top-right (`frontend/packages/app/src/`)
+- [x] `+Create task` button wired to open the create-task side popup (ticket 07 integration)
+- [x] root-route page layout hosts the tasks table below the header
+- [x] header adapts to different screen sizes

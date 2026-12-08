@@ -4,8 +4,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `@WhereNotDeleted` annotation exists in `common` and compiles
-- [ ] Both `user-service` and `task-service` can reference the annotation from `common`
-- [ ] Existing `user-service` and `task-service` tests still pass (no behavior change)
+- [x] `@WhereNotDeleted` annotation exists in `common` and compiles
+- [x] Both `user-service` and `task-service` can reference the annotation from `common`
+- [x] Existing `user-service` and `task-service` tests still pass (no behavior change)

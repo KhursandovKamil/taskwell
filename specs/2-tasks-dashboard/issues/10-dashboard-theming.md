@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Dashboard board)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] dashboard uses the currently selected theme
-- [ ] no new theme variants added
+- [x] dashboard uses the currently selected theme
+- [x] no new theme variants added

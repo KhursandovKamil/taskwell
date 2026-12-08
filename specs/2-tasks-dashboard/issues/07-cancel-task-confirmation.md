@@ -4,9 +4,9 @@
 
 **Blocked by:** 05 (Drag-and-drop)
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] cancel action available on task cards
-- [ ] confirmation dialog before cancelling
-- [ ] cancelled task removed from board after confirmation
-- [ ] task status set to CANCELLED via existing API
+- [x] cancel action available on task cards
+- [x] confirmation dialog before cancelling
+- [x] cancelled task removed from board after confirmation
+- [x] task status set to CANCELLED via existing API

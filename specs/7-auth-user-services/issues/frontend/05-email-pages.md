@@ -4,9 +4,9 @@
 
 **Blocked by:** 04-auth-service-auth-controller
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `/verify-email` route: token input form, calls `POST /auth/verify-email`
-- [ ] `/forgot-password` route: email input form, calls `POST /auth/forgot-password`
-- [ ] `/reset-password` route: temp password + new password form, calls `POST /auth/reset-password`
-- [ ] Each shows success/error states and appropriate redirects
+- [x] `/verify-email` route: token input form, calls `POST /auth/verify-email`
+- [x] `/forgot-password` route: email input form, calls `POST /auth/forgot-password`
+- [x] `/reset-password` route: temp password + new password form, calls `POST /auth/reset-password`
+- [x] Each shows success/error states and appropriate redirects
