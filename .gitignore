@@ -1,1 +1,5 @@
 node_modules
+
+# JWT signing keys - never commit secret material (generated locally per environment)
+jwt-private.pem
+jwt-public.pem
