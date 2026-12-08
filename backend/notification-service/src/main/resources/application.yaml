@@ -39,5 +39,10 @@ spring:
             value:
               default:
                 type: com.taskwell.common.dto.NotificationCreateDTO
+
+auth:
+  jwt:
+    public-key-location: file:/etc/taskwell/notification-service/jwt-public.pem
+
 server:
-  port: 8084
+  port: 8082

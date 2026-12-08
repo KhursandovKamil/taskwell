@@ -18,10 +18,21 @@ public class Notification extends BaseEntity {
   @Column(name = "event_name", nullable = false, length = 15)
   private String eventName;
 
+  @Column(name = "account_id", nullable = false)
+  private Long accountId;
+
   @Column(name = "is_read", nullable = false)
   private boolean isRead;
 
   public Notification() {}
+
+  public Notification(String entityType, Long entityId, String eventName, Long accountId) {
+    this.entityType = entityType;
+    this.entityId = entityId;
+    this.eventName = eventName;
+    this.accountId = accountId;
+    this.isRead = false;
+  }
 
   public Notification(String entityType, Long entityId, String eventName) {
     this.entityType = entityType;
@@ -68,5 +79,13 @@ public class Notification extends BaseEntity {
 
   public void setEventName(String eventName) {
     this.eventName = eventName;
+  }
+
+  public Long getAccountId() {
+    return accountId;
+  }
+
+  public void setAccountId(Long accountId) {
+    this.accountId = accountId;
   }
 }

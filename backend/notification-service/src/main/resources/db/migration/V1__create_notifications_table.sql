@@ -5,5 +5,5 @@ CREATE TABLE notifications (
     event_name VARCHAR(15) NOT NULL,
     is_read BOOLEAN NOT NULL DEFAULT FALSE,
     inserted_on TIMESTAMP NOT NULL,
-    updated_on TIMESTAMP NOT NULL,
+    updated_on TIMESTAMP NOT NULL
 );

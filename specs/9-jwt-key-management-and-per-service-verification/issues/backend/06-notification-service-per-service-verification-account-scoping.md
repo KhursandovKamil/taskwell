@@ -4,10 +4,10 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `notification-service` adds per-service JWT verification mirroring `user-service`
-- [ ] Requests without a valid JWT are rejected with 401
-- [ ] Tampered or expired JWTs are rejected with 401
-- [ ] Notifications are scoped to the caller's `account_id`
-- [ ] Controller + config tests cover unauthenticated rejection, valid JWT acceptance with account scoping, and tampered/expired rejection
+- [x] `notification-service` adds per-service JWT verification mirroring `user-service`
+- [x] Requests without a valid JWT are rejected with 401
+- [x] Tampered or expired JWTs are rejected with 401
+- [x] Notifications are scoped to the caller's `account_id`
+- [x] Controller + config tests cover unauthenticated rejection, valid JWT acceptance with account scoping, and tampered/expired rejection

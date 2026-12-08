@@ -4,8 +4,10 @@ import com.taskwell.common.dto.NotificationCreateDTO;
 import com.taskwell.common.dto.NotificationDTO;
 import com.taskwell.notification.controller.ReadStatus;
 import com.taskwell.notification.entity.Notification;
+import com.taskwell.notification.exception.NotificationAccessDeniedException;
 import com.taskwell.notification.kafka.NotificationDTOProducer;
 import com.taskwell.notification.repository.NotificationRepository;
+import com.taskwell.notification.security.AccountContext;
 import java.util.List;
 import java.util.Optional;
 import lombok.AllArgsConstructor;
@@ -26,27 +28,43 @@ public class NotificationService {
 
   @Transactional(readOnly = true)
   public Page<NotificationDTO> findNotifications(ReadStatus readStatus, Pageable pageable) {
+    Long accountId = parseAccountId(AccountContext.getAccountIdOrNull());
+    if (accountId == null) {
+      return Page.empty(pageable);
+    }
+
     Page<Notification> page =
         readStatus == null
-            ? repository.findAllByOrderByIsReadAscUpdatedOnDesc(pageable)
-            : repository.findByIsReadOrderByUpdatedOnDesc(readStatus == ReadStatus.READ, pageable);
+            ? repository.findByAccountIdOrderByIsReadAscUpdatedOnDesc(accountId, pageable)
+            : repository.findByAccountIdAndIsReadOrderByUpdatedOnDesc(
+                accountId, readStatus == ReadStatus.READ, pageable);
 
     return page.map(this.mapper::toDTO);
   }
 
   @Transactional
   public Optional<NotificationDTO> markRead(Long id) {
-    return repository
-        .findById(id)
-        .map(notification -> {
-          notification.setRead(true);
-          return this.mapper.toDTO(repository.save(notification));
-        });
+    Long accountId = parseAccountId(AccountContext.getAccountIdOrNull());
+
+    Notification notification = repository.findById(id).orElse(null);
+    if (notification == null) {
+      return Optional.empty();
+    }
+    if (accountId == null || !accountId.equals(notification.getAccountId())) {
+      throw new NotificationAccessDeniedException("Notification belongs to a different account");
+    }
+
+    notification.setRead(true);
+    return Optional.of(this.mapper.toDTO(repository.save(notification)));
   }
 
   @Transactional(readOnly = true)
   public long getUnreadCount() {
-    return repository.countByIsReadFalse();
+    Long accountId = parseAccountId(AccountContext.getAccountIdOrNull());
+    if (accountId == null) {
+      return 0;
+    }
+    return repository.countByAccountIdAndIsReadFalse(accountId);
   }
 
   @Transactional
@@ -61,7 +79,12 @@ public class NotificationService {
 
   @Transactional
   public void bulkDelete(List<Long> ids) {
-    repository.deleteAllByIdInBatch(ids);
+    Long accountId = parseAccountId(AccountContext.getAccountIdOrNull());
+    if (accountId == null) {
+      return;
+    }
+    List<Notification> notifications = repository.findByIdInAndAccountId(ids, accountId);
+    repository.deleteAllInBatch(notifications);
   }
 
   @Transactional
@@ -83,7 +106,11 @@ public class NotificationService {
   }
 
   private void bulkUpdateIsRead(List<Long> ids, boolean isRead) {
-    List<Notification> notifications = repository.findAllById(ids);
+    Long accountId = parseAccountId(AccountContext.getAccountIdOrNull());
+    if (accountId == null) {
+      return;
+    }
+    List<Notification> notifications = repository.findByIdInAndAccountId(ids, accountId);
 
     for (Notification notification : notifications) {
       notification.setRead(isRead);
@@ -102,8 +129,20 @@ public class NotificationService {
     notification.setEntityType(event.entityType());
     notification.setEntityId(event.entityId());
     notification.setEventName(event.eventName());
+    notification.setAccountId(parseAccountId(AccountContext.getAccountIdOrNull()));
     notification.setRead(false);
 
     return notification;
+  }
+
+  private Long parseAccountId(String accountId) {
+    if (accountId == null) {
+      return null;
+    }
+    try {
+      return Long.valueOf(accountId);
+    } catch (NumberFormatException e) {
+      return null;
+    }
   }
 }
