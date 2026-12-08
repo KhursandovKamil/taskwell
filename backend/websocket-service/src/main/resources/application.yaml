@@ -24,8 +24,12 @@ spring:
             value:
               default:
                 type: com.taskwell.common.dto.NotificationDTO
+auth:
+  jwt:
+    public-key-location: file:/etc/taskwell/websocket-service/jwt-public.pem
+
 server:
-  port: 8085
+  port: 8083
 
 app:
   websocket:

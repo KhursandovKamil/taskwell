@@ -4,10 +4,10 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `websocket-service` adds per-service JWT verification mirroring `user-service`
-- [ ] WebSocket connections without a valid JWT are rejected at handshake
-- [ ] Push notifications are delivered only to the authenticated caller's `account_id`
-- [ ] No cross-account push is possible
-- [ ] Handler + config tests cover unauthenticated rejection, authenticated delivery to the caller's account, and tampered/expired rejection
+- [x] `websocket-service` adds per-service JWT verification mirroring `user-service`
+- [x] WebSocket connections without a valid JWT are rejected at handshake
+- [x] Push notifications are delivered only to the authenticated caller's `account_id`
+- [x] No cross-account push is possible
+- [x] Handler + config tests cover unauthenticated rejection, authenticated delivery to the caller's account, and tampered/expired rejection

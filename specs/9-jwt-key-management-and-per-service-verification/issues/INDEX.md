@@ -10,4 +10,4 @@
 | 4 | `backend/04-user-service-runtime-public-key-loading.md` | Implemented |
 | 5 | `backend/05-task-service-per-service-verification-account-scoping.md` | Implemented |
 | 6 | `backend/06-notification-service-per-service-verification-account-scoping.md` | ready-for-agent |
-| 7 | `backend/07-websocket-service-per-service-verification-account-scoping.md` | ready-for-agent |
+| 7 | `backend/07-websocket-service-per-service-verification-account-scoping.md` | Implemented |
