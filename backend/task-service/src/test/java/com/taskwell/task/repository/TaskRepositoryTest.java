@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.taskwell.task.TaskServiceApplication;
 import com.taskwell.task.entity.ChecklistItem;
 import com.taskwell.task.entity.Task;
+import com.taskwell.task.security.JwtTestContextInitializer;
 import com.taskwell.task.test.MigrationUtil;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,9 +13,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest(classes = TaskServiceApplication.class)
+@ContextConfiguration(initializers = JwtTestContextInitializer.class)
 @Transactional
 class TaskRepositoryTest {
 

@@ -18,5 +18,9 @@ spring:
 userservice:
   url: http://localhost:8082
 
+auth:
+  jwt:
+    public-key-location: file:/etc/taskwell/task-service/jwt-public.pem
+
 server:
   port: 8083

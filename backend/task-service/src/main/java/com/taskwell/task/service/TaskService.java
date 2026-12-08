@@ -10,7 +10,9 @@ import com.taskwell.task.dto.TaskUpdateDTO;
 import com.taskwell.task.entity.ChecklistItem;
 import com.taskwell.task.entity.Task;
 import com.taskwell.task.exception.InvalidAssigneeException;
+import com.taskwell.task.exception.TaskAccessDeniedException;
 import com.taskwell.task.repository.TaskRepository;
+import com.taskwell.task.security.AccountContext;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -52,8 +54,16 @@ public class TaskService {
               org.springframework.data.domain.Sort.by("name").ascending());
     }
 
+    Long accountId = parseAccountId(AccountContext.getAccountIdOrNull());
+    if (accountId == null) {
+      return Page.empty(pageable);
+    }
+
     Specification<Task> spec =
-        (root, query, criteriaBuilder) -> criteriaBuilder.isFalse(root.get("isDeleted"));
+        (root, query, criteriaBuilder) ->
+            criteriaBuilder.and(
+                criteriaBuilder.isFalse(root.get("isDeleted")),
+                criteriaBuilder.equal(root.get("accountId"), accountId));
 
     if (name != null && !name.isBlank()) {
       String pattern = "%" + name.toLowerCase() + "%";
@@ -110,7 +120,12 @@ public class TaskService {
 
   @Transactional(readOnly = true)
   public Optional<TaskDTO> findById(Long id) {
-    return taskRepository.findByIdAndIsDeletedFalse(id).map(mapper::toDTO);
+    Task task = taskRepository.findByIdAndIsDeletedFalse(id).orElse(null);
+    if (task == null) {
+      return Optional.empty();
+    }
+    requireSameAccount(task);
+    return Optional.of(mapper.toDTO(task));
   }
 
   @Transactional
@@ -118,6 +133,12 @@ public class TaskService {
     return taskRepository
         .findByIdAndIsDeletedFalse(id)
         .map(task -> {
+          requireSameAccount(task);
+
+          if (updateDTO.accountId() != null && !updateDTO.accountId().equals(task.getAccountId())) {
+            throw new TaskAccessDeniedException("Cannot move task to another account");
+          }
+
           mapper.updateEntity(updateDTO, task);
 
           if (updateDTO.accountId() != null) {
@@ -160,6 +181,7 @@ public class TaskService {
     return taskRepository
         .findByIdAndIsDeletedFalse(id)
         .map(task -> {
+          requireSameAccount(task);
           task.setIsDeleted(true);
           taskRepository.save(task);
           log.info("Soft-deleted task taskId={}", id);
@@ -188,6 +210,24 @@ public class TaskService {
     if (accountId == null || !accountId.equals(user.parentId())) {
       throw new InvalidAssigneeException(
           "User " + assigneeId + " does not belong to account " + accountId);
+    }
+  }
+
+  private void requireSameAccount(Task task) {
+    Long accountId = parseAccountId(AccountContext.getAccountIdOrNull());
+    if (accountId == null || !accountId.equals(task.getAccountId())) {
+      throw new TaskAccessDeniedException("Task belongs to a different account");
+    }
+  }
+
+  private Long parseAccountId(String accountId) {
+    if (accountId == null) {
+      return null;
+    }
+    try {
+      return Long.valueOf(accountId);
+    } catch (NumberFormatException e) {
+      return null;
     }
   }
 }

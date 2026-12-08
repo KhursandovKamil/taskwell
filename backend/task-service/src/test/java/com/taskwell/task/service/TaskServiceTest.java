@@ -1,6 +1,7 @@
 package com.taskwell.task.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
@@ -15,9 +16,12 @@ import com.taskwell.task.dto.TaskCreateDTO;
 import com.taskwell.task.dto.TaskUpdateDTO;
 import com.taskwell.task.entity.ChecklistItem;
 import com.taskwell.task.entity.Task;
+import com.taskwell.task.exception.TaskAccessDeniedException;
 import com.taskwell.task.repository.TaskRepository;
+import com.taskwell.task.security.AccountContext;
 import java.util.List;
 import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,11 +45,18 @@ class TaskServiceTest {
 
   @BeforeEach
   void setUp() {
+    AccountContext.set("1", "subject-1", "OWNER", "USER");
     task = new Task();
     task.setId(1L);
     task.setName("Task");
     task.setDescription("description");
     task.setStatus("TODO");
+    task.setAccountId(1L);
+  }
+
+  @AfterEach
+  void tearDown() {
+    AccountContext.clear();
   }
 
   @Test
@@ -268,5 +279,46 @@ class TaskServiceTest {
 
     assertThat(result).isEmpty();
     verify(taskRepository).findAll(any(Specification.class), any(Pageable.class));
+  }
+
+  @Test
+  void findByIdShouldThrowWhenAccountMismatch() {
+    task.setAccountId(2L);
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
+
+    assertThatThrownBy(() -> taskService.findById(1L))
+        .isInstanceOf(TaskAccessDeniedException.class);
+    verify(taskRepository, never()).save(any(Task.class));
+  }
+
+  @Test
+  void updateShouldThrowWhenAccountMismatch() {
+    task.setAccountId(2L);
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
+    TaskUpdateDTO updateDTO = new TaskUpdateDTO("Renamed", "d", "TODO", null, null, null);
+
+    assertThatThrownBy(() -> taskService.update(1L, updateDTO))
+        .isInstanceOf(TaskAccessDeniedException.class);
+    verify(taskRepository, never()).save(any(Task.class));
+  }
+
+  @Test
+  void deleteShouldThrowWhenAccountMismatch() {
+    task.setAccountId(2L);
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
+
+    assertThatThrownBy(() -> taskService.delete(1L)).isInstanceOf(TaskAccessDeniedException.class);
+    verify(taskRepository, never()).save(any(Task.class));
+  }
+
+  @Test
+  void findTasksShouldReturnEmptyPageWhenNoAccountContext() {
+    AccountContext.clear();
+
+    Page<TaskListDTO> result = taskService.findTasks("name", "TODO", null, PageRequest.of(0, 20));
+
+    assertThat(result).isEmpty();
+    verify(taskRepository, never()).findAll(any(Specification.class), any(Pageable.class));
+    AccountContext.set("1", "subject-1", "OWNER", "USER");
   }
 }

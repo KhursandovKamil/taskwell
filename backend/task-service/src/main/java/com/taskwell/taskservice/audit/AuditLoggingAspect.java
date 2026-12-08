@@ -20,59 +20,60 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class AuditLoggingAspect {
 
-    private final ObjectMapper objectMapper;
-    private final AuditLoggingService auditLoggingService;
+  private final ObjectMapper objectMapper;
+  private final AuditLoggingService auditLoggingService;
 
-    public AuditLoggingAspect(ObjectMapper objectMapper, AuditLoggingService auditLoggingService) {
-        this.objectMapper = objectMapper;
-        this.auditLoggingService = auditLoggingService;
+  public AuditLoggingAspect(ObjectMapper objectMapper, AuditLoggingService auditLoggingService) {
+    this.objectMapper = objectMapper;
+    this.auditLoggingService = auditLoggingService;
+  }
+
+  @Pointcut(
+      "((within(com.taskwell.taskservice..*) || within(com.taskwell.task..*)) && "
+          + "@target(org.springframework.web.bind.annotation.RestController))"
+          + " && !within(com.taskwell.task.security..*)")
+  public void taskServiceRestControllers() {}
+
+  @Around("taskServiceRestControllers()")
+  public Object logApiCall(ProceedingJoinPoint joinPoint) throws Throwable {
+    ServletRequestAttributes attributes =
+        (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+    HttpServletRequest request = attributes != null ? attributes.getRequest() : null;
+    HttpServletResponse response = attributes != null ? attributes.getResponse() : null;
+
+    String method = request != null ? request.getMethod() : "UNKNOWN";
+    String requestUrl = request != null ? request.getRequestURI() : "";
+    String requestPayload = extractPayload(joinPoint.getArgs());
+
+    try {
+      return joinPoint.proceed();
+    } finally {
+      int status = response != null ? response.getStatus() : 0;
+      auditLoggingService.logAuditEntry(method, requestUrl, requestPayload, status);
+    }
+  }
+
+  private String extractPayload(Object[] args) {
+    List<Object> safeArgs = new ArrayList<>();
+
+    for (Object arg : args) {
+      if (arg == null) {
+        continue;
+      }
+
+      if (arg instanceof ServletRequest
+          || arg instanceof ServletResponse
+          || arg instanceof Principal) {
+        continue;
+      }
+
+      safeArgs.add(arg);
     }
 
-    @Pointcut(
-            "(within(com.taskwell.taskservice..*) || within(com.taskwell.task..*)) && "
-                    + "@target(org.springframework.web.bind.annotation.RestController)")
-    public void taskServiceRestControllers() {}
-
-    @Around("taskServiceRestControllers()")
-    public Object logApiCall(ProceedingJoinPoint joinPoint) throws Throwable {
-        ServletRequestAttributes attributes =
-                (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-        HttpServletRequest request = attributes != null ? attributes.getRequest() : null;
-        HttpServletResponse response = attributes != null ? attributes.getResponse() : null;
-
-        String method = request != null ? request.getMethod() : "UNKNOWN";
-        String requestUrl = request != null ? request.getRequestURI() : "";
-        String requestPayload = extractPayload(joinPoint.getArgs());
-
-        try {
-            return joinPoint.proceed();
-        } finally {
-            int status = response != null ? response.getStatus() : 0;
-            auditLoggingService.logAuditEntry(method, requestUrl, requestPayload, status);
-        }
+    try {
+      return objectMapper.writeValueAsString(safeArgs);
+    } catch (Exception e) {
+      return "payload-unavailable";
     }
-
-    private String extractPayload(Object[] args) {
-        List<Object> safeArgs = new ArrayList<>();
-
-        for (Object arg : args) {
-            if (arg == null) {
-                continue;
-            }
-
-            if (arg instanceof ServletRequest
-                    || arg instanceof ServletResponse
-                    || arg instanceof Principal) {
-                continue;
-            }
-
-            safeArgs.add(arg);
-        }
-
-        try {
-            return objectMapper.writeValueAsString(safeArgs);
-        } catch (Exception e) {
-            return "payload-unavailable";
-        }
-    }
+  }
 }

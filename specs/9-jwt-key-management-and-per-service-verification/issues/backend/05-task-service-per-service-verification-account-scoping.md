@@ -4,10 +4,10 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] `task-service` adds per-service JWT verification mirroring `user-service`
-- [ ] Requests without a valid JWT are rejected with 401
-- [ ] Tampered or expired JWTs are rejected with 401
-- [ ] Task access is enforced: token `account_id` must match the task's `account_id`
-- [ ] Controller + config tests cover unauthenticated rejection, valid JWT acceptance with account enforcement, and tampered/expired rejection
+- [x] `task-service` adds per-service JWT verification mirroring `user-service`
+- [x] Requests without a valid JWT are rejected with 401
+- [x] Tampered or expired JWTs are rejected with 401
+- [x] Task access is enforced: token `account_id` must match the task's `account_id`
+- [x] Controller + config tests cover unauthenticated rejection, valid JWT acceptance with account enforcement, and tampered/expired rejection

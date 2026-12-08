@@ -14,6 +14,8 @@ import com.taskwell.task.entity.Task;
 import com.taskwell.task.kafka.TaskEventProducer;
 import com.taskwell.task.repository.ChecklistItemRepository;
 import com.taskwell.task.repository.TaskRepository;
+import com.taskwell.task.security.JwtTestContextInitializer;
+import com.taskwell.task.security.JwtTestKeys;
 import com.taskwell.task.test.MigrationUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -31,6 +33,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
     classes = TaskServiceApplication.class,
     webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
+@ContextConfiguration(initializers = JwtTestContextInitializer.class)
 @Import(TaskControllerTest.TestConfig.class)
 @Transactional
 class TaskControllerTest {
@@ -84,19 +88,20 @@ class TaskControllerTest {
     taskRepository.save(another);
 
     mockMvc
-        .perform(get("/api/tasks?status=TODO&sort=name,asc"))
+        .perform(get("/api/tasks?status=TODO&sort=name,asc").header("Authorization", bearerToken()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.totalElements").value(1))
         .andExpect(jsonPath("$.content[0].name").value("Existing task"));
 
     mockMvc
-        .perform(get("/api/tasks?name=other"))
+        .perform(get("/api/tasks?name=other").header("Authorization", bearerToken()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.totalElements").value(1))
         .andExpect(jsonPath("$.content[0].name").value("Other task"));
 
     mockMvc
-        .perform(get("/api/tasks?insertedOn=" + LocalDate.now()))
+        .perform(
+            get("/api/tasks?insertedOn=" + LocalDate.now()).header("Authorization", bearerToken()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.totalElements").value(2));
   }
@@ -113,7 +118,11 @@ class TaskControllerTest {
         """;
 
     mockMvc
-        .perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
+        .perform(
+            post("/api/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .header("Authorization", bearerToken()))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.name").value("New task"))
         .andExpect(jsonPath("$.status").value("TODO"))
@@ -141,7 +150,11 @@ class TaskControllerTest {
         """;
 
     mockMvc
-        .perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
+        .perform(
+            post("/api/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .header("Authorization", bearerToken()))
         .andExpect(status().isBadRequest());
 
     assertThat(taskRepository.findAll()).hasSize(1);
@@ -159,7 +172,11 @@ class TaskControllerTest {
             .formatted("a".repeat(101));
 
     mockMvc
-        .perform(post("/api/tasks").contentType(MediaType.APPLICATION_JSON).content(body))
+        .perform(
+            post("/api/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .header("Authorization", bearerToken()))
         .andExpect(status().isBadRequest());
   }
 
@@ -168,12 +185,14 @@ class TaskControllerTest {
     Task saved = taskRepository.findAll().get(0);
 
     mockMvc
-        .perform(get("/api/tasks/{id}", saved.getId()))
+        .perform(get("/api/tasks/{id}", saved.getId()).header("Authorization", bearerToken()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(saved.getId()))
         .andExpect(jsonPath("$.name").value("Existing task"));
 
-    mockMvc.perform(get("/api/tasks/{id}", 999L)).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/tasks/{id}", 999L).header("Authorization", bearerToken()))
+        .andExpect(status().isNotFound());
   }
 
   @Test
@@ -192,13 +211,18 @@ class TaskControllerTest {
         .perform(
             put("/api/tasks/{id}", saved.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
+                .content(body)
+                .header("Authorization", bearerToken()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.name").value("Updated name"))
         .andExpect(jsonPath("$.status").value("DONE"));
 
     mockMvc
-        .perform(put("/api/tasks/{id}", 999L).contentType(MediaType.APPLICATION_JSON).content(body))
+        .perform(
+            put("/api/tasks/{id}", 999L)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
+                .header("Authorization", bearerToken()))
         .andExpect(status().isNotFound());
   }
 
@@ -219,7 +243,8 @@ class TaskControllerTest {
         .perform(
             put("/api/tasks/{id}", saved.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
+                .content(body)
+                .header("Authorization", bearerToken()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.name").value("Updated name"))
         .andExpect(jsonPath("$.checklistItems").isArray())
@@ -261,7 +286,8 @@ class TaskControllerTest {
         .perform(
             put("/api/tasks/{id}", saved.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
+                .content(body)
+                .header("Authorization", bearerToken()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.checklistItems").isArray())
         .andExpect(jsonPath("$.checklistItems.length()").value(0));
@@ -296,7 +322,8 @@ class TaskControllerTest {
         .perform(
             put("/api/tasks/{id}", saved.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
+                .content(body)
+                .header("Authorization", bearerToken()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.checklistItems.length()").value(1))
         .andExpect(jsonPath("$.checklistItems[0].title").value("existing item"));
@@ -323,7 +350,8 @@ class TaskControllerTest {
         .perform(
             put("/api/tasks/{id}", saved.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(body))
+                .content(body)
+                .header("Authorization", bearerToken()))
         .andExpect(status().isBadRequest());
 
     assertThat(taskRepository.findById(saved.getId()).orElseThrow().getName())
@@ -342,12 +370,22 @@ class TaskControllerTest {
 
     Long taskId = saved.getId();
 
-    mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
+    mockMvc
+        .perform(delete("/api/tasks/{id}", taskId).header("Authorization", bearerToken()))
+        .andExpect(status().isNoContent());
 
     assertThat(taskRepository.findById(taskId)).isEmpty();
     assertThat(checklistItemRepository.findByTaskId(taskId)).isEmpty();
 
-    mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNotFound());
+    mockMvc
+        .perform(delete("/api/tasks/{id}", taskId).header("Authorization", bearerToken()))
+        .andExpect(status().isNotFound());
+  }
+
+  private String bearerToken() throws Exception {
+    return "Bearer "
+        + JwtTestKeys.signJwt(
+            JwtTestContextInitializer.getTestKeyPair(), "subject-1", "1", "OWNER", "USER", 900);
   }
 
   @TestConfiguration

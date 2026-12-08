@@ -15,6 +15,8 @@ import com.taskwell.task.client.UserNotFoundException;
 import com.taskwell.task.client.UserServiceClient;
 import com.taskwell.task.entity.Task;
 import com.taskwell.task.repository.TaskRepository;
+import com.taskwell.task.security.JwtTestContextInitializer;
+import com.taskwell.task.security.JwtTestKeys;
 import com.taskwell.task.test.MigrationUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
     classes = TaskServiceApplication.class,
     webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
+@ContextConfiguration(initializers = JwtTestContextInitializer.class)
 @Import(TaskControllerAssignmentTest.TestConfig.class)
 @Transactional
 class TaskControllerAssignmentTest {
@@ -88,7 +92,8 @@ class TaskControllerAssignmentTest {
         .perform(
             post("/api/tasks")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(createTaskBody("New task", 1L, 10L)))
+                .content(createTaskBody("New task", 1L, 10L))
+                .header("Authorization", bearerToken()))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.name").value("New task"))
         .andExpect(jsonPath("$.accountId").value(1))
@@ -103,7 +108,8 @@ class TaskControllerAssignmentTest {
         .perform(
             post("/api/tasks")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(createTaskBody("New task", 1L, 999L)))
+                .content(createTaskBody("New task", 1L, 999L))
+                .header("Authorization", bearerToken()))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.message").exists());
@@ -117,7 +123,8 @@ class TaskControllerAssignmentTest {
         .perform(
             post("/api/tasks")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(createTaskBody("New task", 1L, 30L)))
+                .content(createTaskBody("New task", 1L, 30L))
+                .header("Authorization", bearerToken()))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400));
 
@@ -130,7 +137,8 @@ class TaskControllerAssignmentTest {
         .perform(
             post("/api/tasks")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(createTaskBody("New task", 1L, 20L)))
+                .content(createTaskBody("New task", 1L, 20L))
+                .header("Authorization", bearerToken()))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400));
 
@@ -145,7 +153,8 @@ class TaskControllerAssignmentTest {
         .perform(
             put("/api/tasks/{id}", saved.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(updateTaskBody("Updated name", 1L, 10L)))
+                .content(updateTaskBody("Updated name", 1L, 10L))
+                .header("Authorization", bearerToken()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.name").value("Updated name"))
         .andExpect(jsonPath("$.assigneeId").value(10));
@@ -159,7 +168,8 @@ class TaskControllerAssignmentTest {
         .perform(
             put("/api/tasks/{id}", saved.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(updateTaskBody("Updated name", 1L, 30L)))
+                .content(updateTaskBody("Updated name", 1L, 30L))
+                .header("Authorization", bearerToken()))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.message").exists());
@@ -173,7 +183,8 @@ class TaskControllerAssignmentTest {
         .perform(
             put("/api/tasks/{id}", saved.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(updateTaskBody("Updated name", 1L, 999L)))
+                .content(updateTaskBody("Updated name", 1L, 999L))
+                .header("Authorization", bearerToken()))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.message").exists());
@@ -187,7 +198,8 @@ class TaskControllerAssignmentTest {
         .perform(
             put("/api/tasks/{id}", saved.getId())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(updateTaskBody("Updated name", 1L, 20L)))
+                .content(updateTaskBody("Updated name", 1L, 20L))
+                .header("Authorization", bearerToken()))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.message").exists());
@@ -215,7 +227,7 @@ class TaskControllerAssignmentTest {
     taskRepository.flush();
 
     mockMvc
-        .perform(get("/api/tasks"))
+        .perform(get("/api/tasks").header("Authorization", bearerToken()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.totalElements").value(2));
   }
@@ -227,7 +239,9 @@ class TaskControllerAssignmentTest {
     taskRepository.save(saved);
     taskRepository.flush();
 
-    mockMvc.perform(get("/api/tasks/{id}", saved.getId())).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/tasks/{id}", saved.getId()).header("Authorization", bearerToken()))
+        .andExpect(status().isNotFound());
   }
 
   @Test
@@ -235,11 +249,17 @@ class TaskControllerAssignmentTest {
     Task saved = taskRepository.findAll().get(0);
     Long taskId = saved.getId();
 
-    mockMvc.perform(delete("/api/tasks/{id}", taskId)).andExpect(status().isNoContent());
+    mockMvc
+        .perform(delete("/api/tasks/{id}", taskId).header("Authorization", bearerToken()))
+        .andExpect(status().isNoContent());
 
-    mockMvc.perform(get("/api/tasks/{id}", taskId)).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/tasks/{id}", taskId).header("Authorization", bearerToken()))
+        .andExpect(status().isNotFound());
 
-    mockMvc.perform(get("/api/tasks")).andExpect(jsonPath("$.totalElements").value(0));
+    mockMvc
+        .perform(get("/api/tasks").header("Authorization", bearerToken()))
+        .andExpect(jsonPath("$.totalElements").value(0));
 
     Long count =
         jdbcTemplate.queryForObject("SELECT COUNT(*) FROM tasks WHERE id = ?", Long.class, taskId);
@@ -253,7 +273,9 @@ class TaskControllerAssignmentTest {
     taskRepository.save(saved);
     taskRepository.flush();
 
-    mockMvc.perform(delete("/api/tasks/{id}", saved.getId())).andExpect(status().isNotFound());
+    mockMvc
+        .perform(delete("/api/tasks/{id}", saved.getId()).header("Authorization", bearerToken()))
+        .andExpect(status().isNotFound());
   }
 
   private String createTaskBody(String name, Long accountId, Long assigneeId) {
@@ -277,6 +299,12 @@ class TaskControllerAssignmentTest {
     }
     """
         .formatted(name, accountId, assigneeId);
+  }
+
+  private String bearerToken() throws Exception {
+    return "Bearer "
+        + JwtTestKeys.signJwt(
+            JwtTestContextInitializer.getTestKeyPair(), "subject-1", "1", "OWNER", "USER", 900);
   }
 
   @TestConfiguration

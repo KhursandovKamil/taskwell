@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.taskwell.common.dto.NotificationCreateDTO;
 import com.taskwell.task.TaskServiceApplication;
 import com.taskwell.task.repository.TaskRepository;
+import com.taskwell.task.security.JwtTestContextInitializer;
 import com.taskwell.task.test.MigrationUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,12 +26,14 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(
     classes = TaskServiceApplication.class,
     webEnvironment = SpringBootTest.WebEnvironment.MOCK)
 @AutoConfigureMockMvc
+@ContextConfiguration(initializers = JwtTestContextInitializer.class)
 @Import(TaskEventAspectTest.TestConfig.class)
 class TaskEventAspectTest {
 

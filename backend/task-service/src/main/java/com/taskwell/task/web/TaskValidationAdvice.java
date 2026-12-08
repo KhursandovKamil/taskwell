@@ -1,6 +1,7 @@
 package com.taskwell.task.web;
 
 import com.taskwell.task.exception.InvalidAssigneeException;
+import com.taskwell.task.exception.TaskAccessDeniedException;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -25,5 +26,18 @@ public class TaskValidationAdvice {
     body.put("message", ex.getMessage());
 
     return ResponseEntity.badRequest().body(body);
+  }
+
+  @ExceptionHandler(TaskAccessDeniedException.class)
+  public ResponseEntity<Map<String, Object>> handleTaskAccessDenied(TaskAccessDeniedException ex) {
+    log.error("handleTaskAccessDenied", ex);
+
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("timestamp", LocalDateTime.now());
+    body.put("status", HttpStatus.FORBIDDEN.value());
+    body.put("error", HttpStatus.FORBIDDEN.getReasonPhrase());
+    body.put("message", ex.getMessage());
+
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
   }
 }
