@@ -40,20 +40,6 @@ jest.mock('@taskwell/ui', () => ({
   Header: jest.fn(({ children }: any) => (
     <div data-testid="mock-header">{children}</div>
   )),
-  ContextMenu: jest.fn(({ items }: any) => (
-    <div data-testid="mock-context-menu">
-      {items
-        .filter((item: any) => !item.divider)
-        .map((item: any) => (
-          <button
-            key={item.text}
-            onClick={item.onClick}
-          >
-            {item.text}
-          </button>
-        ))}
-    </div>
-  )),
   DatePicker: jest.fn(({ ...props }: any) => (
     <input
       data-testid="mock-datepicker"
@@ -61,11 +47,18 @@ jest.mock('@taskwell/ui', () => ({
     />
   )),
   Dropdown: Object.assign(
-    jest.fn(({ children, ...props }: any) => (
+    jest.fn(({ children, show, onToggle, ...props }: any) => (
       <div
         data-testid="mock-dropdown"
+        data-show={show === undefined ? undefined : String(show)}
         {...props}
       >
+        {onToggle && (
+          <button
+            data-testid="mock-dropdown-trigger"
+            onClick={() => onToggle(!show)}
+          />
+        )}
         {children}
       </div>
     )),
@@ -207,6 +200,65 @@ describe('TasksTable', () => {
     expect(rowMenuCalls.length).toBeGreaterThan(0);
   });
 
+  it('mounts row action menus eagerly so the first open is positioned like later opens', () => {
+    const store = makeStore({ items: [makeTask()], total: 1 });
+    render(
+      <Provider store={store}>
+        <TasksTable />
+      </Provider>,
+    );
+
+    const { Dropdown } = jest.requireMock('@taskwell/ui');
+    const rowMenuCalls = (Dropdown.Menu as jest.Mock).mock.calls.filter(
+      ([props]) => props.popperConfig?.strategy === 'fixed',
+    );
+
+    expect(rowMenuCalls.length).toBeGreaterThan(0);
+    rowMenuCalls.forEach(([props]) => expect(props.renderOnMount).toBe(true));
+  });
+
+  it('keeps at most one row action menu open at a time', () => {
+    const store = makeStore();
+    render(
+      <Provider store={store}>
+        <TasksTable />
+      </Provider>,
+    );
+
+    const rowMenus = () =>
+      [1, 2].map((id) =>
+        within(screen.getByTestId(`task-row-${id}`))
+          .getByTestId('mock-dropdown')
+          .getAttribute('data-show'),
+      );
+    const trigger = (id: number) =>
+      within(screen.getByTestId(`task-row-${id}`)).getByTestId(
+        'mock-dropdown-trigger',
+      );
+
+    expect(rowMenus()).toEqual(['false', 'false']);
+
+    fireEvent.click(trigger(1));
+    expect(rowMenus()).toEqual(['true', 'false']);
+
+    fireEvent.click(trigger(2));
+    expect(rowMenus()).toEqual(['false', 'true']);
+
+    fireEvent.click(trigger(2));
+    expect(rowMenus()).toEqual(['false', 'false']);
+  });
+
+  it('does not open a context menu on row right-click', () => {
+    const store = makeStore({ items: [makeTask()], total: 1 });
+    render(
+      <Provider store={store}>
+        <TasksTable />
+      </Provider>,
+    );
+    fireEvent.contextMenu(screen.getByTestId('task-row-1'));
+    expect(screen.queryByTestId('mock-context-menu')).toBeNull();
+  });
+
   it('shows loading state when loading and no items', () => {
     const store = makeStore({ items: [], loading: true });
     render(
@@ -278,7 +330,7 @@ describe('TasksTable', () => {
     fireEvent.click(nextButton);
   });
 
-  describe('context menu status change', () => {
+  describe('row actions status change', () => {
     const openMenu = (status: string) => {
       const store = makeStore({ items: [makeTask({ status })], total: 1 });
       render(
@@ -286,14 +338,13 @@ describe('TasksTable', () => {
           <TasksTable />
         </Provider>,
       );
-      fireEvent.contextMenu(screen.getByTestId('task-row-1'));
     };
 
     it('sets status to DONE when marking a non-done task as done', async () => {
       (apiClient.put as jest.Mock).mockResolvedValue({});
       openMenu('TODO');
       fireEvent.click(
-        within(screen.getByTestId('mock-context-menu')).getByText('Mark done'),
+        within(screen.getByTestId('task-row-1')).getByText('Mark done'),
       );
       await waitFor(() =>
         expect(apiClient.put).toHaveBeenCalledWith('/api/tasks/1', {
@@ -308,7 +359,7 @@ describe('TasksTable', () => {
       (apiClient.put as jest.Mock).mockResolvedValue({});
       openMenu('DONE');
       fireEvent.click(
-        within(screen.getByTestId('mock-context-menu')).getByText('Reopen'),
+        within(screen.getByTestId('task-row-1')).getByText('Reopen'),
       );
       await waitFor(() =>
         expect(apiClient.put).toHaveBeenCalledWith('/api/tasks/1', {
@@ -326,7 +377,7 @@ describe('TasksTable', () => {
       (apiClient.put as jest.Mock).mockRejectedValue(new Error('boom'));
       openMenu('TODO');
       fireEvent.click(
-        within(screen.getByTestId('mock-context-menu')).getByText('Mark done'),
+        within(screen.getByTestId('task-row-1')).getByText('Mark done'),
       );
       await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('boom'));
       alertSpy.mockRestore();

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Button, Dropdown, Icon, Modal, Tooltip } from '@taskwell/ui';
@@ -10,10 +10,11 @@ interface NavMenuItem {
   value: string;
   label?: string;
   path?: string;
+  action?: string;
   isSeparator?: boolean;
 }
 
-const buildItems = (role: Role) => [
+const buildItems = (role: Role | null = 'USER') => [
   {
     value: 'home',
     label: 'Home',
@@ -60,20 +61,21 @@ export const NavMenu = () => {
 
   const items = buildItems(role);
 
-  const handleSelect = (item: NavMenuItem) => {
-    if (item.value === 'logout') {
+  const handleSelect = useCallback((item: NavMenuItem) => {
+    if (item.action === 'logout') {
       setLogoutConfirmOpen(true);
       return;
     }
+
     if (item.path) {
       navigate(item.path);
     }
-  };
+  }, []);
 
-  const handleConfirmLogout = () => {
+  const handleConfirmLogout = useCallback(() => {
     setLogoutConfirmOpen(false);
     logout();
-  };
+  }, []);
 
   return (
     <>
@@ -96,7 +98,7 @@ export const NavMenu = () => {
               return <Dropdown.Divider />;
             }
 
-            if (item.path) {
+            if (item.path || item.action) {
               return (
                 <Dropdown.Item onClick={() => handleSelect(item)}>
                   {item.label}

@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { apiClient } from '@api/client';
 import {
   Button,
-  ContextMenu,
   DatePicker,
   Dropdown,
   Header,
@@ -36,6 +35,7 @@ const VALID_SORT_FIELDS: readonly SortField[] = [
   'updatedOn',
   'status',
 ];
+
 const VALID_STATUSES: readonly TableFilters['status'][] = [
   ALL_STATUS_FILTER,
   TaskStatus.TODO,
@@ -59,16 +59,25 @@ function readUrlParams(): {
   const params = new URLSearchParams(window.location.search);
 
   let page = Number(params.get('page') ?? '1');
-  if (!Number.isFinite(page) || page < 1) page = 1;
+
+  if (!Number.isFinite(page) || page < 1) {
+    page = 1;
+  }
 
   let size = Number(params.get('size') ?? String(DEFAULT_PAGE_SIZE));
-  if (!PAGE_SIZE_OPTIONS.includes(size)) size = DEFAULT_PAGE_SIZE;
+
+  if (!PAGE_SIZE_OPTIONS.includes(size)) {
+    size = DEFAULT_PAGE_SIZE;
+  }
 
   let sortField: SortField | null = null;
   let sortDir: SortDir = 'asc';
+
   const rawSort = params.get('sort');
+
   if (rawSort) {
     const [field, dir] = rawSort.split(',');
+
     if (
       field != null &&
       VALID_SORT_FIELDS.includes(field as SortField) &&
@@ -83,21 +92,25 @@ function readUrlParams(): {
 }
 
 function readFilters(): TableFilters {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return initialFilters;
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return {
-        name: typeof parsed.name === 'string' ? parsed.name : '',
-        status: VALID_STATUSES.includes(parsed.status as TableFilters['status'])
-          ? (parsed.status as TableFilters['status'])
-          : ALL_STATUS_FILTER,
-        insertedOn:
-          typeof parsed.insertedOn === 'string' ? parsed.insertedOn : '',
-      };
-    }
-  } catch {}
+  const raw = localStorage.getItem(STORAGE_KEY);
+
+  if (!raw) {
+    return initialFilters;
+  }
+
+  const parsed = JSON.parse(raw);
+
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    return {
+      name: typeof parsed.name === 'string' ? parsed.name : '',
+      status: VALID_STATUSES.includes(parsed.status as TableFilters['status'])
+        ? (parsed.status as TableFilters['status'])
+        : ALL_STATUS_FILTER,
+      insertedOn:
+        typeof parsed.insertedOn === 'string' ? parsed.insertedOn : '',
+    };
+  }
+
   return initialFilters;
 }
 
@@ -125,10 +138,13 @@ function syncUrl(
   sortDir: SortDir,
 ) {
   const searchParams = new URLSearchParams();
+
   if (page !== 1) searchParams.set('page', String(page));
   if (size !== DEFAULT_PAGE_SIZE) searchParams.set('size', String(size));
   if (sortField) searchParams.set('sort', `${sortField},${sortDir}`);
+
   const query = searchParams.toString();
+
   window.history.replaceState(
     null,
     '',
@@ -198,7 +214,9 @@ export const TasksTable = () => {
     }
 
     prevDepsRef.current = params;
+
     syncUrl(page, size, sortField, sortDir);
+
     dispatch(tasksSlice.actions.fetchTasks(params));
   }, [dispatch, page, size, sortField, sortDir, debouncedFilters]);
 
@@ -210,7 +228,9 @@ export const TasksTable = () => {
       setSortField(f);
       setSortDir(d);
     };
+
     window.addEventListener('popstate', onPopState);
+
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
@@ -220,16 +240,11 @@ export const TasksTable = () => {
     }
   }, [loading, items.length, total, page]);
 
+  const [openMenuTaskId, setOpenMenuTaskId] = useState<number | null>(null);
   const [viewOpen, setViewOpen] = useState(false);
   const [viewTaskId, setViewTaskId] = useState<number | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteTaskId, setDeleteTaskId] = useState<number | null>(null);
-  const [contextMenuOpen, setContextMenuOpen] = useState(false);
-  const [contextMenuX, setContextMenuX] = useState(0);
-  const [contextMenuY, setContextMenuY] = useState(0);
-  const [contextMenuTask, setContextMenuTask] = useState<TaskListDTO | null>(
-    null,
-  );
   const [editTask, setEditTask] = useState<TaskDTO | null>(null);
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -255,35 +270,16 @@ export const TasksTable = () => {
     );
   }, [dispatch, page, size, sortField, sortDir, debouncedFilters]);
 
-  const handleToggleStatus = useCallback(
-    (task: TaskListDTO) => {
-      const nextStatus =
-        task.status === TaskStatus.TODO
-          ? TaskStatus.IN_PROGRESS
-          : task.status === TaskStatus.IN_PROGRESS
-            ? TaskStatus.DONE
-            : TaskStatus.TODO;
-      apiClient
-        .put(`/api/tasks/${task.id}`, {
-          name: task.name,
-          description: task.description,
-          status: nextStatus,
-        })
-        .then(() => refetch())
-        .catch((err) => {
-          window.alert(err.message || 'Failed to change the task status.');
-        });
-    },
-    [refetch],
-  );
-
   const handleDelete = useCallback((task: TaskListDTO) => {
     setDeleteTaskId(task.id);
     setDeleteConfirmOpen(true);
   }, []);
 
   const confirmDelete = useCallback(() => {
-    if (deleteTaskId == null) return;
+    if (deleteTaskId == null) {
+      return;
+    }
+
     apiClient
       .delete(`/api/tasks/${deleteTaskId}`)
       .then(() => {
@@ -298,56 +294,26 @@ export const TasksTable = () => {
       });
   }, [deleteTaskId, refetch]);
 
-  const handleRowContextMenu = useCallback(
-    (event: React.MouseEvent, task: TaskListDTO) => {
-      event.preventDefault();
-      setContextMenuX(event.clientX);
-      setContextMenuY(event.clientY);
-      setContextMenuTask(task);
-      setContextMenuOpen(true);
-    },
-    [],
-  );
-
-  const handleCloseContextMenu = useCallback(() => {
-    setContextMenuOpen(false);
-    setContextMenuTask(null);
-  }, []);
-
   const handleChangeStatus = useCallback(
-    (newStatus: TaskStatus) => {
-      const task = contextMenuTask;
-
-      if (task == null) return;
-
+    (task: TaskListDTO, newStatus: TaskStatus) => {
       apiClient
         .put(`/api/tasks/${task.id}`, {
           name: task.name,
           description: task.description,
           status: newStatus,
         })
-        .then(() => {
-          handleCloseContextMenu();
-          refetch();
-        })
+        .then(() => refetch())
         .catch((err) => {
-          handleCloseContextMenu();
           window.alert(err.message || 'Failed to update the task status.');
         });
     },
-    [contextMenuTask, handleCloseContextMenu, refetch],
+    [refetch],
   );
-
-  const handleViewFromMenu = useCallback(() => {
-    const task = contextMenuTask;
-    if (task == null) return;
-    handleCloseContextMenu();
-    openTaskDetails(task);
-  }, [contextMenuTask, handleCloseContextMenu, openTaskDetails]);
 
   const handleEdit = useCallback((task: TaskListDTO) => {
     setEditLoading(true);
     setEditError(null);
+
     apiClient
       .get<TaskDTO>(`/api/tasks/${task.id}`)
       .then((response) => {
@@ -361,36 +327,6 @@ export const TasksTable = () => {
         setEditLoading(false);
       });
   }, []);
-
-  const handleEditFromMenu = useCallback(() => {
-    const task = contextMenuTask;
-    if (task == null) return;
-    handleCloseContextMenu();
-    handleEdit(task);
-  }, [contextMenuTask, handleCloseContextMenu, handleEdit]);
-
-  const handleDeleteFromMenu = useCallback(() => {
-    const task = contextMenuTask;
-    if (task == null) return;
-    handleCloseContextMenu();
-    handleDelete(task);
-  }, [contextMenuTask, handleCloseContextMenu, handleDelete]);
-
-  useEffect(() => {
-    const onMouseDown = (event: MouseEvent) => {
-      if (contextMenuOpen && !event.target) return;
-      const target = event.target as Node | null;
-      if (target && document.body.contains(target)) {
-        const menu = document.querySelector('[role="menu"]');
-        if (menu && !menu.contains(target)) {
-          setContextMenuOpen(false);
-          setContextMenuTask(null);
-        }
-      }
-    };
-    document.addEventListener('mousedown', onMouseDown);
-    return () => document.removeEventListener('mousedown', onMouseDown);
-  }, [contextMenuOpen]);
 
   const handleFilterChange = useCallback(
     (key: keyof TableFilters, value: string) => {
@@ -473,6 +409,7 @@ export const TasksTable = () => {
           </Button>
         </div>
       </div>
+
       <div className="flex flex-col sm:flex-row items-center gap-3 border-b border-[var(--ts-color-border)] pb-2">
         <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
           <label className="text-xs font-medium text-[var(--ts-color-text-muted)] hidden sm:block">
@@ -488,6 +425,8 @@ export const TasksTable = () => {
             className="w-full sm:w-48 h-9"
           />
         </div>
+
+        {/* TODO: move into separate <TasksTableFilter /> component */}
         <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
           <label className="text-xs font-medium text-[var(--ts-color-text-muted)] hidden sm:block">
             Status
@@ -535,6 +474,8 @@ export const TasksTable = () => {
           </Dropdown>
         </div>
       </div>
+
+      {/* TODO: move into separate <TasksTableFilterModal /> component */}
       <Modal
         show={filterModalOpen}
         onHide={() => setFilterModalOpen(false)}
@@ -550,6 +491,7 @@ export const TasksTable = () => {
             Filter tasks
           </Modal.Title>
         </Modal.Header>
+
         <Modal.Body className="space-y-4">
           <div className="flex flex-col gap-1">
             <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">
@@ -645,6 +587,7 @@ export const TasksTable = () => {
           </Button>
         </Modal.Footer>
       </Modal>
+
       {error && (
         <div
           data-testid="tasks-error"
@@ -666,6 +609,7 @@ export const TasksTable = () => {
           </Button>
         </div>
       )}
+
       <div
         data-testid="tasks-table"
         className="overflow-x-auto"
@@ -743,7 +687,6 @@ export const TasksTable = () => {
                   data-testid={`task-row-${task.id}`}
                   className="cursor-pointer"
                   onClick={() => openTaskDetails(task)}
-                  onContextMenu={(event) => handleRowContextMenu(event, task)}
                 >
                   <td className="font-medium">{task.name}</td>
                   <td>{formatDateTime(task.insertedOn)}</td>
@@ -755,7 +698,13 @@ export const TasksTable = () => {
                     className="text-center"
                     onClick={(event) => event.stopPropagation()}
                   >
-                    <Dropdown>
+                    {/* TODO: move this Dropdown into separate TaskDropdownMenu component */}
+                    <Dropdown
+                      show={openMenuTaskId === task.id}
+                      onToggle={(nextShow: boolean) =>
+                        setOpenMenuTaskId(nextShow ? task.id : null)
+                      }
+                    >
                       <Dropdown.Toggle
                         variant="link"
                         size="sm"
@@ -767,7 +716,11 @@ export const TasksTable = () => {
                           size={16}
                         />
                       </Dropdown.Toggle>
-                      <Dropdown.Menu popperConfig={{ strategy: 'fixed' }}>
+
+                      <Dropdown.Menu
+                        renderOnMount
+                        popperConfig={{ strategy: 'fixed' }}
+                      >
                         <Dropdown.Item onClick={() => openTaskDetails(task)}>
                           <Icon
                             name="search"
@@ -777,18 +730,17 @@ export const TasksTable = () => {
                           />
                           View
                         </Dropdown.Item>
-                        <Dropdown.Item onClick={() => handleToggleStatus(task)}>
-                          {task.status === TaskStatus.TODO ? (
-                            <>
-                              <Icon
-                                name="check-lg"
-                                size={13}
-                                className="mr-1"
-                                aria-hidden="true"
-                              />
-                              Mark done
-                            </>
-                          ) : (
+                        <Dropdown.Item
+                          onClick={() =>
+                            handleChangeStatus(
+                              task,
+                              task.status === TaskStatus.DONE
+                                ? TaskStatus.TODO
+                                : TaskStatus.DONE,
+                            )
+                          }
+                        >
+                          {task.status === TaskStatus.DONE ? (
                             <>
                               <Icon
                                 name="arrow-repeat"
@@ -797,6 +749,16 @@ export const TasksTable = () => {
                                 aria-hidden="true"
                               />
                               Reopen
+                            </>
+                          ) : (
+                            <>
+                              <Icon
+                                name="check-lg"
+                                size={13}
+                                className="mr-1"
+                                aria-hidden="true"
+                              />
+                              Mark done
                             </>
                           )}
                         </Dropdown.Item>
@@ -831,6 +793,8 @@ export const TasksTable = () => {
           </tbody>
         </Table>
       </div>
+
+      {/* TODO: move into separate shared frontend/packages/app/src/ui/Pagination component and reuse here and by notifications/list/Page */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3">
         <div className="text-sm text-[var(--ts-color-text-muted)]">
           Showing <b>{startIndex}</b> to <b>{endIndex}</b> of <b>{total}</b>{' '}
@@ -885,6 +849,8 @@ export const TasksTable = () => {
           </Button>
         </div>
       </div>
+
+      {/* TODO: move next 3 modals into separate TaskRowModals component */}
       <TaskPopup
         open={viewOpen}
         onClose={closeTaskDetails}
@@ -895,6 +861,7 @@ export const TasksTable = () => {
         error={taskError}
         onRefetch={refetch}
       />
+
       <Modal
         show={deleteConfirmOpen}
         onHide={() => setDeleteConfirmOpen(false)}
@@ -919,6 +886,7 @@ export const TasksTable = () => {
           </Button>
         </Modal.Footer>
       </Modal>
+
       <TaskPopup
         open={editTask != null}
         onClose={() => {
@@ -932,42 +900,6 @@ export const TasksTable = () => {
         error={editError}
         onRefetch={refetch}
       />
-      {contextMenuOpen && contextMenuTask != null && (
-        <ContextMenu
-          isOpen={contextMenuOpen}
-          onClose={handleCloseContextMenu}
-          x={contextMenuX}
-          y={contextMenuY}
-          items={[
-            {
-              text:
-                contextMenuTask.status === TaskStatus.DONE
-                  ? 'Reopen'
-                  : 'Mark done',
-              icon:
-                contextMenuTask.status === TaskStatus.DONE
-                  ? 'arrow-repeat'
-                  : 'check-lg',
-              onClick: () =>
-                handleChangeStatus(
-                  contextMenuTask.status === TaskStatus.DONE
-                    ? TaskStatus.TODO
-                    : TaskStatus.DONE,
-                ),
-            },
-            { text: 'View', icon: 'search', onClick: handleViewFromMenu },
-            { text: 'Edit', icon: 'pencil', onClick: handleEditFromMenu },
-            { text: '', divider: true },
-            {
-              text: 'Delete',
-              icon: 'trash-fill',
-              onClick: handleDeleteFromMenu,
-            },
-          ]}
-        />
-      )}
     </section>
   );
 };
-
-TasksTable.displayName = 'TasksTable';
