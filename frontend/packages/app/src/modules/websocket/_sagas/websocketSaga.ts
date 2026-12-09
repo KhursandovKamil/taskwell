@@ -1,9 +1,9 @@
 import { eventChannel, END } from 'redux-saga';
-import { call, delay, put, race, take } from 'redux-saga/effects';
+import { call, cancelled, delay, put, race, take } from 'redux-saga/effects';
 import { getConfigValue } from '@config';
 import { refreshClient } from '@api/client';
 import { refreshAccessToken } from '@api/authInterceptors';
-import { getAccessToken } from '@modules/auth/_api/authToken';
+import { clearAccessToken, getAccessToken } from '@modules/auth/_api/authToken';
 import { authSlice } from '@modules/auth/_slices';
 import { websocketSlice } from '@modules/websocket/_slices';
 import { notify } from '../_utils/subscriptions';
@@ -72,6 +72,27 @@ function createEventChannel(url: string) {
   });
 }
 
+async function clearTokenOnceSettled(pending: Promise<unknown>) {
+  try {
+    await pending;
+  } catch {
+  } finally {
+    clearAccessToken();
+  }
+}
+
+function* refreshBeforeReconnect(): Generator<any, void, any> {
+  const pending = Promise.resolve(refreshAccessToken(refreshClient));
+
+  try {
+    yield pending;
+  } finally {
+    if (yield cancelled()) {
+      yield call(clearTokenOnceSettled, pending);
+    }
+  }
+}
+
 interface BackoffState {
   delayMs: number;
   failCount: number;
@@ -113,13 +134,7 @@ export function* connectWebSocket(): Generator<any, void, any> {
     if (refreshBeforeConnect) {
       refreshBeforeConnect = false;
 
-      const refreshed = yield call(refreshAccessToken, refreshClient);
-
-      if (!refreshed) {
-        yield* waitBeforeReconnect(backoff);
-
-        continue;
-      }
+      yield* refreshBeforeReconnect();
     }
 
     const token = yield call(getAccessToken);
@@ -189,13 +204,14 @@ export function* connectWebSocket(): Generator<any, void, any> {
       yield call([channel, channel.close]);
     }
 
-    if (openedAt === null) {
-      refreshBeforeConnect = true;
-    }
+    const healthy =
+      openedAt !== null && Date.now() - openedAt >= HEALTHY_CONNECTION_MS;
 
-    if (openedAt !== null && Date.now() - openedAt >= HEALTHY_CONNECTION_MS) {
+    if (healthy) {
       backoff.failCount = 0;
       backoff.delayMs = RECONNECT_BASE_MS;
+    } else {
+      refreshBeforeConnect = true;
     }
 
     yield* waitBeforeReconnect(

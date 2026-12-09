@@ -82,8 +82,19 @@ const originalWebSocket = (globalThis as any).WebSocket;
 const unsubscriptions: (() => void)[] = [];
 let dateNowSpy: jest.SpyInstance | null = null;
 
+const mockNow = (initial = 1000) => {
+  let time = initial;
+  dateNowSpy = jest.spyOn(Date, 'now').mockImplementation(() => time);
+
+  return {
+    advance: (ms: number) => {
+      time += ms;
+    },
+  };
+};
+
 const freezeTime = () => {
-  dateNowSpy = jest.spyOn(Date, 'now').mockReturnValue(1000);
+  mockNow();
 };
 
 beforeEach(() => {
@@ -280,14 +291,18 @@ describe('websocket saga', () => {
 
     const expected = [1000, 2000, 4000, 8000, 16000, 30000];
 
-    for (const ms of expected) {
+    for (const [index, ms] of expected.entries()) {
       const previous = socket;
       socket!.open();
       socket!.closeSocket(1006, '');
       await waitFor(() => expect(socket).not.toBe(previous));
 
       expect(mockedDelay).toHaveBeenLastCalledWith(ms);
+      expect(mockedDelay).toHaveBeenCalledTimes(index + 1);
+      expect(mockedRefresh).toHaveBeenCalledTimes(index + 1);
     }
+
+    expect(mockedDelay.mock.calls.map(([ms]) => ms)).toEqual(expected);
   });
 
   it('reaches the long retry after repeated open-then-close cycles', async () => {
@@ -329,35 +344,29 @@ describe('websocket saga', () => {
   });
 
   it('resets backoff and fail count only after the connection stayed healthy', async () => {
-    const now = jest.spyOn(Date, 'now');
-    let time = 1000;
-    now.mockImplementation(() => time);
+    const clock = mockNow();
 
-    try {
-      task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
-      await Promise.resolve();
+    task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
+    await Promise.resolve();
 
-      for (let i = 0; i < 3; i++) {
-        const previous = socket;
-        socket!.closeSocket();
-        await waitFor(() => expect(socket).not.toBe(previous));
-      }
-
-      expect(mockedDelay).toHaveBeenLastCalledWith(4000);
-
-      socket!.open();
-      await Promise.resolve();
-
-      time += HEALTHY_CONNECTION_MS;
-
-      const opened = socket;
+    for (let i = 0; i < 3; i++) {
+      const previous = socket;
       socket!.closeSocket();
-      await waitFor(() => expect(socket).not.toBe(opened));
-
-      expect(mockedDelay).toHaveBeenLastCalledWith(1000);
-    } finally {
-      now.mockRestore();
+      await waitFor(() => expect(socket).not.toBe(previous));
     }
+
+    expect(mockedDelay).toHaveBeenLastCalledWith(4000);
+
+    socket!.open();
+    await Promise.resolve();
+
+    clock.advance(HEALTHY_CONNECTION_MS);
+
+    const opened = socket;
+    socket!.closeSocket();
+    await waitFor(() => expect(socket).not.toBe(opened));
+
+    expect(mockedDelay).toHaveBeenLastCalledWith(1000);
   });
 
   it('retries on a long timer when the constructor keeps throwing', async () => {
@@ -527,23 +536,54 @@ describe('websocket saga', () => {
     await waitFor(() => expect(socket).not.toBe(first));
 
     expect(mockedRefresh).toHaveBeenCalledTimes(1);
+    expect(mockedDelay.mock.invocationCallOrder[0]).toBeLessThan(
+      mockedRefresh.mock.invocationCallOrder[0],
+    );
+    expect(getAccessToken()).toBe('refreshed');
     expect(socket!.url).toBe(
       'ws://localhost:8080/api/notifications/ws?access_token=refreshed',
     );
     expectTokenNotDispatched('refreshed');
   });
 
-  it('does not refresh the token when the connection opened before closing', async () => {
+  it('refreshes the token when the connection opened but closed before becoming healthy', async () => {
+    freezeTime();
+
+    mockedRefresh.mockImplementation(async () => {
+      setAccessToken('refreshed');
+      return 'refreshed';
+    });
+
     task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
     await Promise.resolve();
 
     const first = socket;
     first!.open();
+    first!.closeSocket(1002, 'Protocol error');
+
+    await waitFor(() => expect(socket).not.toBe(first));
+
+    expect(mockedRefresh).toHaveBeenCalledTimes(1);
+    expect(socket!.url).toBe(
+      'ws://localhost:8080/api/notifications/ws?access_token=refreshed',
+    );
+  });
+
+  it('does not refresh the token when a healthy connection closes', async () => {
+    const clock = mockNow();
+
+    task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
+    await Promise.resolve();
+
+    const first = socket;
+    first!.open();
+    clock.advance(HEALTHY_CONNECTION_MS);
     first!.closeSocket(1006, '');
 
     await waitFor(() => expect(socket).not.toBe(first));
 
     expect(mockedRefresh).not.toHaveBeenCalled();
+    expect(mockedDelay).toHaveBeenLastCalledWith(1000);
   });
 
   it('keeps reconnecting when the refresh returns null', async () => {
@@ -558,10 +598,50 @@ describe('websocket saga', () => {
     await waitFor(() => expect(socket).not.toBe(first));
 
     expect(mockedRefresh).toHaveBeenCalledTimes(1);
+    expect(mockedDelay).toHaveBeenCalledTimes(1);
+    expect(mockedDelay).toHaveBeenCalledWith(1000);
+    expect(socket!.url).toBe(expectedUrl);
     expect(task.isRunning()).toBe(true);
     expect(dispatched).not.toContainEqual(
       websocketSlice.actions.wsError('WebSocket access token is missing.'),
     );
+  });
+
+  it('takes one backoff step per failed cycle and still reports exhaustion when every refresh returns null', async () => {
+    freezeTime();
+    mockedRefresh.mockResolvedValue(null);
+
+    task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
+    await Promise.resolve();
+
+    for (let i = 1; i <= 10; i++) {
+      const previous = socket;
+      socket!.open();
+      socket!.closeSocket(1006, 'gone');
+      await waitFor(() => expect(socket).not.toBe(previous));
+    }
+
+    expect(mockedDelay.mock.calls.map(([ms]) => ms)).toEqual([
+      1000,
+      2000,
+      4000,
+      8000,
+      16000,
+      30000,
+      30000,
+      30000,
+      30000,
+      MAX_RECONNECT_MS,
+    ]);
+    expect(mockedRefresh).toHaveBeenCalledTimes(10);
+    expect(
+      dispatched.filter(
+        (action) =>
+          action.type === websocketSlice.actions.wsError.type &&
+          action.payload ===
+            'WebSocket connection failed (code 1006): gone Stopping reconnection.',
+      ),
+    ).toHaveLength(1);
   });
 
   it('stops and reports an error when the session is cleared during refresh', async () => {
@@ -703,6 +783,36 @@ describe('websocket saga', () => {
 
       expect(sockets).toHaveLength(count);
       expect(closed).toContain(sockets[count - 1]);
+    });
+
+    it('clears a token that a cancelled in-flight refresh stores after logout', async () => {
+      let finishRefresh: () => void = () => {};
+      mockedRefresh.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            finishRefresh = () => {
+              setAccessToken('late-token');
+              resolve('late-token');
+            };
+          }),
+      );
+
+      const emit = start();
+
+      emit(authSlice.actions.sessionRestored());
+      await Promise.resolve();
+
+      sockets[0].closeSocket(1006, '');
+      await waitFor(() => expect(mockedRefresh).toHaveBeenCalledTimes(1));
+
+      clearAccessToken();
+      emit(authSlice.actions.logout());
+      await Promise.resolve();
+
+      finishRefresh();
+      await waitFor(() => expect(getAccessToken()).toBeNull());
+
+      expect(sockets).toHaveLength(1);
     });
 
     it('drops the old token on logout and uses a fresh one after re-login', async () => {

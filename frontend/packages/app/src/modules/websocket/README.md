@@ -21,8 +21,12 @@ Browsers cannot set an `Authorization` header on a WebSocket, so the access toke
 
 - The URL is `WEBSOCKET_BASE_URL + WS_PATH + '?' + WS_TOKEN_PARAM + '=' + encodeURIComponent(token)`, where `WS_TOKEN_PARAM` = `access_token`. The token is read via `getAccessToken()` before every connection attempt, so a reconnect always uses the latest token.
 - If there is no access token, no socket is opened: the saga dispatches `wsError('WebSocket access token is missing.')` and stops until the next `sessionRestored`/`loginSuccess`.
-- If a connection fails or closes before it ever opened (for example the server rejected an expired token), the saga calls `refreshAccessToken(refreshClient)` after the backoff delay and before the next attempt. `refreshAccessToken` returns `null` for any failure (including network and 5xx errors), so a `null` refresh does not stop reconnection: the saga waits with the backoff and retries. It stops only when `getAccessToken()` is empty (session cleared), dispatching the missing-token error.
-- A connection that opened and then closed does not trigger a refresh.
+- Refresh before reconnecting:
+  - If a connection fails, or closes before it stayed open for `HEALTHY_CONNECTION_MS` (including the gateway completing the upgrade and then closing with 1002 because the upstream rejected the token), the saga calls `refreshAccessToken(refreshClient)` after the backoff delay and before the next attempt.
+  - `refreshAccessToken` returns `null` for any failure (including network and 5xx errors). A `null` refresh does not wait again and does not stop reconnection: the saga connects with the existing token, which may still be valid. Each failed cycle takes exactly one backoff step.
+  - The saga stops only when `getAccessToken()` is empty (session cleared), dispatching the missing-token error.
+  - A connection that stayed open at least `HEALTHY_CONNECTION_MS` and then closed does not refresh the token, so a stale token costs one extra failed cycle before the refresh happens.
+  - Logout during an in-flight refresh cancels the saga; once the refresh request settles, the saga clears the access token again so it cannot reappear after logout.
 - The token is never included in dispatched actions or error messages.
 - Tradeoff: a JWT in the URL can end up in server, proxy and gateway access logs. Those logs must not record the query string for `/api/notifications/ws`, and the token should stay short-lived.
 
@@ -36,7 +40,7 @@ The `watchWebSocket` saga reconnects with exponential backoff:
 - Each failed attempt doubles the delay: 1s, 2s, 4s, 8s, …
 - The delay is capped at `MAX_RECONNECT_MS` = 30000 ms (30s)
 - Backoff and the failure counter reset only when a connection stayed open for at least `HEALTHY_CONNECTION_MS` = 10000 ms before closing. Opening or receiving a message alone does not reset them, so a server that accepts and immediately closes cannot cause a tight reconnect loop.
-- After `MAX_RECONNECT_ATTEMPTS` = 10 consecutive failures, the saga persists a final error via `websocketSlice.actions.wsError`, waits `MAX_RECONNECT_MS`, resets the counters and tries again, so an authenticated user is never left without a socket. Retrying stops only on logout. At most one connection exists at any time.
+- After `MAX_RECONNECT_ATTEMPTS` = 10 consecutive failed cycles (closes or errors without a healthy connection), the saga persists a final error via `websocketSlice.actions.wsError`, waits `MAX_RECONNECT_MS`, resets the counters and tries again, so an authenticated user is never left without a socket. Retrying stops only on logout. At most one connection exists at any time.
 - Known limitation: a server that accepts the connection and closes it only after 10 s or more is treated as healthy, so the backoff resets to 1 s on every such close. A server closing at that cadence therefore produces a reconnect roughly every 11 s and never reaches the long retry.
 
 ## How it wires into the app
