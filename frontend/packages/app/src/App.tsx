@@ -93,6 +93,7 @@ export const App = () => {
             }
           />
         </Route>
+
         <Route element={<MainLayout />}>
           <Route
             path="/"

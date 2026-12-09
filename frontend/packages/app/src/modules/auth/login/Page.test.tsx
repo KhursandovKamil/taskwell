@@ -94,6 +94,15 @@ describe('LoginPage', () => {
     expect(screen.getByTestId('login-submit')).toBeInTheDocument();
   });
 
+  it('links to the signup page', () => {
+    const store = makeStore();
+    renderPage(store);
+    const link = screen.getByTestId('login-register-link');
+    expect(link).toHaveAttribute('href', '/signup');
+    fireEvent.click(link);
+    expect(window.location.pathname).toBe('/signup');
+  });
+
   it('disables the submit button until both fields are valid', () => {
     const store = makeStore();
     renderPage(store);

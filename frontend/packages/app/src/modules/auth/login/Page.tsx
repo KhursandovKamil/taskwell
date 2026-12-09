@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button, InputText } from '@taskwell/ui';
 import { authSlice } from '@modules/auth/_slices';
 import type { RootState } from '@store/store';
@@ -93,7 +93,7 @@ export const LoginPage = () => {
         className="w-full max-w-md p-6 border border-[var(--ts-color-border)] rounded-lg bg-[var(--ts-color-surface)] shadow-sm space-y-5"
       >
         <h2 className="text-xl font-semibold text-[var(--ts-color-text)]">
-          Sign in to Taskwell
+          Log in
         </h2>
 
         <div className="space-y-2">
@@ -162,14 +162,27 @@ export const LoginPage = () => {
           </p>
         )}
 
-        <Button
-          data-testid="login-submit"
-          type="submit"
-          variant="primary"
-          disabled={loading || !isValid}
-        >
-          {loading ? 'Signing in…' : 'Sign in'}
-        </Button>
+        <div className="flex items-center justify-between">
+          <Button
+            data-testid="login-submit"
+            type="submit"
+            variant="primary"
+            disabled={loading || !isValid}
+          >
+            {loading ? 'In progress …' : 'Submit'}
+          </Button>
+
+          <span className="text-sm text-[var(--ts-color-text-muted)]">
+            or{' '}
+            <Link
+              to="/signup"
+              data-testid="login-register-link"
+              className="text-[var(--ts-color-primary)] hover:underline"
+            >
+              Register new account
+            </Link>
+          </span>
+        </div>
       </form>
     </div>
   );

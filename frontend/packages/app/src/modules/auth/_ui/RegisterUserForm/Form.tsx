@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, InputText } from '@taskwell/ui';
 import type { Role } from '@modules/auth/_types';
@@ -27,10 +27,12 @@ interface Props {
   editRole?: boolean;
   initRole?: Role;
   onSubmit: (form: RegisterUserFormData) => void;
+  title: string;
+  footer?: ReactNode;
 }
 
 export const RegisterUserForm = (props: Props) => {
-  const { editRole, initRole, onSubmit } = props;
+  const { editRole, initRole, onSubmit, title, footer } = props;
 
   const navigate = useNavigate();
 
@@ -185,7 +187,7 @@ export const RegisterUserForm = (props: Props) => {
       className="w-full max-w-md p-6 border border-[var(--ts-color-border)] rounded-lg bg-[var(--ts-color-surface)] shadow-sm space-y-5"
     >
       <h2 className="text-xl font-semibold text-[var(--ts-color-text)]">
-        Register a new user
+        {title}
       </h2>
 
       <div className="space-y-2">
@@ -361,14 +363,17 @@ export const RegisterUserForm = (props: Props) => {
         </p>
       )}
 
-      <Button
-        data-testid="register-user-submit"
-        type="submit"
-        variant="primary"
-        disabled={loading || !isValid}
-      >
-        {loading ? 'Registering…' : 'Registered successfully'}
-      </Button>
+      <div className="flex items-center justify-between">
+        <Button
+          data-testid="register-user-submit"
+          type="submit"
+          variant="primary"
+          disabled={loading || !isValid}
+        >
+          {loading ? 'Registering…' : 'Register'}
+        </Button>
+        {footer}
+      </div>
     </form>
   );
 };

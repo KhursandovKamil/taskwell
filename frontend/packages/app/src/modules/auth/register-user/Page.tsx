@@ -10,6 +10,7 @@ export const RegisterUserPage = () => {
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
       <RegisterUserForm
+        title="Register a new user"
         editRole
         initRole="USER"
         onSubmit={async (form: RegisterUserFormData) => {
@@ -32,5 +33,3 @@ export const RegisterUserPage = () => {
     </div>
   );
 };
-
-RegisterUserPage.displayName = 'RegisterUserPage';

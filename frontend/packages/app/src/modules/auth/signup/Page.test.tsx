@@ -64,6 +64,14 @@ describe('SignupPage', () => {
     cleanup();
   });
 
+  it('links back to the login page', () => {
+    renderPage();
+    expect(screen.getByTestId('signup-login-link')).toHaveAttribute(
+      'href',
+      '/login',
+    );
+  });
+
   it('renders all form fields and a submit button', () => {
     renderPage();
     expect(screen.getByTestId('signup-email')).toBeInTheDocument();
