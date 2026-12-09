@@ -168,7 +168,7 @@ export const TaskCard = ({
         className={`
         flex
         items-center
-        gap-2
+        justify-between
         min-w-0
         px-3
         py-2
@@ -188,20 +188,21 @@ export const TaskCard = ({
       `}
       >
         <span className="truncate">{task.name}</span>
+
         <Button
           variant="outline"
           size="sm"
           onClick={handleDeleteClick}
-          disabled={deleteLoading}
           aria-label={`Delete ${task.name}`}
           data-testid={`task-card-delete-${task.id}`}
-          className={`flex-shrink-0 !text-[var(--ts-color-danger)] !border-[var(--ts-color-danger)] hover:!bg-[var(--ts-color-danger)]/10 hover:!text-[var(--ts-color-danger)] ${isDeleting ? 'animate-pulse' : ''}`}
+          className={`flex-shrink-0 !text-[var(--ts-color-danger)] !border-[var(--ts-color-danger)] border-0 hover:!bg-[var(--ts-color-danger)]/10 hover:!text-[var(--ts-color-danger)] ${isDeleting ? 'animate-pulse' : ''}`}
         >
           <Icon
             name="trash"
-            size={13}
+            size={12}
           />
         </Button>
+
         <div
           ref={popoverRef}
           data-testid={`task-popover-${task.id}`}
@@ -213,7 +214,6 @@ export const TaskCard = ({
           z-50
           flex
           flex-col
-          gap-1
           rounded-md
           border
           border-[var(--ts-color-border)]
