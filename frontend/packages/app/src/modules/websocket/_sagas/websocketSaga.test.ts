@@ -7,6 +7,20 @@ import { notificationsSlice } from '@modules/notifications/_slices';
 import { websocketSlice } from '@modules/websocket/_slices';
 import { HEALTHY_CONNECTION_MS, MAX_RECONNECT_MS } from '../_consts';
 import { subscribe } from '../_utils/subscriptions';
+import {
+  clearAccessToken,
+  getAccessToken,
+  setAccessToken,
+} from '@modules/auth/_api/authToken';
+import { refreshAccessToken } from '@api/authInterceptors';
+
+jest.mock('@api/client', () => ({
+  refreshClient: { post: jest.fn() },
+}));
+
+jest.mock('@api/authInterceptors', () => ({
+  refreshAccessToken: jest.fn(),
+}));
 
 jest.mock('redux-saga/effects', () => {
   const actual = jest.requireActual('redux-saga/effects');
@@ -14,6 +28,19 @@ jest.mock('redux-saga/effects', () => {
 });
 
 const mockedDelay = delay as jest.Mock;
+const mockedRefresh = refreshAccessToken as jest.Mock;
+
+const expectedUrl =
+  'ws://localhost:8080/api/notifications/ws?access_token=test-token';
+
+const dispatched: any[] = [];
+const dispatch = (action: any) => {
+  dispatched.push(action);
+};
+
+const expectTokenNotDispatched = (token = 'test-token') => {
+  expect(JSON.stringify(dispatched)).not.toContain(token);
+};
 
 class MockWebSocket {
   url: string;
@@ -60,23 +87,18 @@ const freezeTime = () => {
 };
 
 beforeEach(() => {
+  setAccessToken('test-token');
   socket = null;
   dispatched.length = 0;
 
+  mockedRefresh.mockReset();
+  mockedRefresh.mockImplementation(async () => getAccessToken());
   mockedDelay.mockReset();
   mockedDelay.mockImplementation((ms: number) =>
     ms === MAX_RECONNECT_MS
       ? new Promise((resolve) => setTimeout(resolve, 0))
       : undefined,
   );
-
-  delete (globalThis as any).__WS_BASE_URL;
-
-  Object.defineProperty(window, 'location', {
-    writable: true,
-    configurable: true,
-    value: { protocol: 'http:', host: 'localhost:8080' },
-  });
 
   (globalThis as any).WebSocket = function (url: string) {
     socket = new MockWebSocket(url);
@@ -94,13 +116,9 @@ afterEach(() => {
   unsubscriptions.length = 0;
 
   mockedDelay.mockClear();
+  clearAccessToken();
   (globalThis as any).WebSocket = originalWebSocket;
 });
-
-const dispatched: any[] = [];
-const dispatch = (action: any) => {
-  dispatched.push(action);
-};
 
 const websocketMessage = {
   id: 42,
@@ -117,10 +135,45 @@ describe('websocket saga', () => {
     await Promise.resolve();
 
     expect(socket).not.toBeNull();
-    expect(socket!.url).toBe('ws://localhost:8080/api/notifications/ws');
+    expect(socket!.url).toBe(expectedUrl);
     socket!.closeSocket();
 
     await Promise.resolve();
+  });
+
+  it('does not open a socket when there is no access token', async () => {
+    clearAccessToken();
+    socket = null;
+
+    task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
+
+    await Promise.resolve();
+
+    expect(socket).toBeNull();
+    expect(dispatched).toEqual([
+      websocketSlice.actions.wsError('WebSocket access token is missing.'),
+    ]);
+  });
+
+  it('url-encodes the access token and uses the latest token on reconnect', async () => {
+    setAccessToken('a b&c');
+
+    task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
+
+    await Promise.resolve();
+
+    expect(socket!.url).toBe(
+      'ws://localhost:8080/api/notifications/ws?access_token=a%20b%26c',
+    );
+
+    setAccessToken('fresh');
+    socket!.closeSocket();
+
+    await waitFor(() =>
+      expect(socket!.url).toBe(
+        'ws://localhost:8080/api/notifications/ws?access_token=fresh',
+      ),
+    );
   });
 
   it('does not dispatch addNotification on a message; notifies registry subscribers instead', async () => {
@@ -156,6 +209,7 @@ describe('websocket saga', () => {
         websocketSlice.actions.wsError('WebSocket connection error.'),
       ),
     );
+    expectTokenNotDispatched();
 
     socket!.closeSocket();
     await Promise.resolve();
@@ -206,7 +260,7 @@ describe('websocket saga', () => {
     await waitFor(() => expect(socket).not.toBe(firstSocket));
 
     expect(socket).not.toBeNull();
-    expect(socket!.url).toBe('ws://localhost:8080/api/notifications/ws');
+    expect(socket!.url).toBe(expectedUrl);
     expect(mockedDelay).toHaveBeenCalledWith(1000);
 
     const secondSocket = socket;
@@ -336,6 +390,7 @@ describe('websocket saga', () => {
         websocketSlice.actions.wsError('WebSocket connection error.'),
       ),
     );
+    expectTokenNotDispatched();
 
     (globalThis as any).WebSocket = Constructor;
     task.cancel();
@@ -356,7 +411,7 @@ describe('websocket saga', () => {
     await waitFor(() => expect(socket).not.toBe(firstSocket));
 
     expect(socket).not.toBeNull();
-    expect(socket!.url).toBe('ws://localhost:8080/api/notifications/ws');
+    expect(socket!.url).toBe(expectedUrl);
     expect(mockedDelay).toHaveBeenCalledWith(1000);
 
     socket!.closeSocket();
@@ -408,7 +463,9 @@ describe('websocket saga', () => {
 
     (globalThis as any).CONFIG_ENVS = original;
 
-    expect(socket!.url).toBe('wss://example.com/api/notifications/ws');
+    expect(socket!.url).toBe(
+      'wss://example.com/api/notifications/ws?access_token=test-token',
+    );
     socket!.closeSocket();
 
     await Promise.resolve();
@@ -449,8 +506,83 @@ describe('websocket saga', () => {
         payload: expect.stringContaining('abnormal closure'),
       }),
     );
+    expectTokenNotDispatched();
 
     task.cancel();
+    task = null;
+  });
+
+  it('refreshes the access token before reconnecting after a failure before open', async () => {
+    mockedRefresh.mockImplementation(async () => {
+      setAccessToken('refreshed');
+      return 'refreshed';
+    });
+
+    task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
+    await Promise.resolve();
+
+    const first = socket;
+    first!.closeSocket(1006, 'unauthorized');
+
+    await waitFor(() => expect(socket).not.toBe(first));
+
+    expect(mockedRefresh).toHaveBeenCalledTimes(1);
+    expect(socket!.url).toBe(
+      'ws://localhost:8080/api/notifications/ws?access_token=refreshed',
+    );
+    expectTokenNotDispatched('refreshed');
+  });
+
+  it('does not refresh the token when the connection opened before closing', async () => {
+    task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
+    await Promise.resolve();
+
+    const first = socket;
+    first!.open();
+    first!.closeSocket(1006, '');
+
+    await waitFor(() => expect(socket).not.toBe(first));
+
+    expect(mockedRefresh).not.toHaveBeenCalled();
+  });
+
+  it('keeps reconnecting when the refresh returns null', async () => {
+    mockedRefresh.mockResolvedValueOnce(null);
+
+    task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
+    await Promise.resolve();
+
+    const first = socket;
+    first!.closeSocket(1006, '');
+
+    await waitFor(() => expect(socket).not.toBe(first));
+
+    expect(mockedRefresh).toHaveBeenCalledTimes(1);
+    expect(task.isRunning()).toBe(true);
+    expect(dispatched).not.toContainEqual(
+      websocketSlice.actions.wsError('WebSocket access token is missing.'),
+    );
+  });
+
+  it('stops and reports an error when the session is cleared during refresh', async () => {
+    mockedRefresh.mockImplementation(async () => {
+      clearAccessToken();
+      return null;
+    });
+
+    task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
+    await Promise.resolve();
+
+    const first = socket;
+    first!.closeSocket(1006, '');
+
+    await task.toPromise();
+
+    expect(socket).toBe(first);
+    expect(dispatched).toContainEqual(
+      websocketSlice.actions.wsError('WebSocket access token is missing.'),
+    );
+    expectTokenNotDispatched();
     task = null;
   });
 
@@ -571,6 +703,35 @@ describe('websocket saga', () => {
 
       expect(sockets).toHaveLength(count);
       expect(closed).toContain(sockets[count - 1]);
+    });
+
+    it('drops the old token on logout and uses a fresh one after re-login', async () => {
+      const emit = start();
+
+      emit(authSlice.actions.sessionRestored());
+      await Promise.resolve();
+
+      expect(sockets[0].url).toBe(expectedUrl);
+
+      clearAccessToken();
+      emit(authSlice.actions.logout());
+      await Promise.resolve();
+
+      expect(getAccessToken()).toBeNull();
+
+      setAccessToken('new-token');
+      emit(authSlice.actions.loginSuccess({} as any));
+      await Promise.resolve();
+
+      expect(sockets).toHaveLength(2);
+      expect(sockets[1].url).toBe(
+        'ws://localhost:8080/api/notifications/ws?access_token=new-token',
+      );
+      expect(sockets.map((created) => created.url)).toEqual([
+        expectedUrl,
+        expect.not.stringContaining('test-token'),
+      ]);
+      expectTokenNotDispatched();
     });
 
     it('opens a fresh single connection after logout and login', async () => {

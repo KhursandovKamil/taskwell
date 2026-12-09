@@ -1,11 +1,15 @@
 import { eventChannel, END } from 'redux-saga';
 import { call, delay, put, race, take } from 'redux-saga/effects';
 import { getConfigValue } from '@config';
+import { refreshClient } from '@api/client';
+import { refreshAccessToken } from '@api/authInterceptors';
+import { getAccessToken } from '@modules/auth/_api/authToken';
 import { authSlice } from '@modules/auth/_slices';
 import { websocketSlice } from '@modules/websocket/_slices';
 import { notify } from '../_utils/subscriptions';
 import {
   WS_PATH,
+  WS_TOKEN_PARAM,
   WS_CLOSE,
   WS_OPEN,
   RECONNECT_BASE_MS,
@@ -27,8 +31,10 @@ function extractEvent(message: unknown): string | undefined {
   return undefined;
 }
 
-function getWsUrl(): string {
-  return getConfigValue('WEBSOCKET_BASE_URL');
+function buildWsUrl(token: string): string {
+  const base = getConfigValue('WEBSOCKET_BASE_URL') + WS_PATH;
+
+  return `${base}?${WS_TOKEN_PARAM}=${encodeURIComponent(token)}`;
 }
 
 function createEventChannel(url: string) {
@@ -53,7 +59,7 @@ function createEventChannel(url: string) {
     };
 
     socket.onerror = () => {
-      emit({ error: new Error(`WebSocket error connecting to ${url}`) });
+      emit({ error: new Error('WebSocket error.') });
     };
 
     socket.onclose = (event: CloseEvent) => {
@@ -96,15 +102,38 @@ function* waitBeforeReconnect(
 }
 
 export function* connectWebSocket(): Generator<any, void, any> {
-  const url = getWsUrl() + WS_PATH;
-
   if (typeof WebSocket === 'undefined') {
     return;
   }
 
   const backoff = { delayMs: RECONNECT_BASE_MS, failCount: 0 };
+  let refreshBeforeConnect = false;
 
   while (true) {
+    if (refreshBeforeConnect) {
+      refreshBeforeConnect = false;
+
+      const refreshed = yield call(refreshAccessToken, refreshClient);
+
+      if (!refreshed) {
+        yield* waitBeforeReconnect(backoff);
+
+        continue;
+      }
+    }
+
+    const token = yield call(getAccessToken);
+
+    if (!token) {
+      yield put(
+        websocketSlice.actions.wsError('WebSocket access token is missing.'),
+      );
+
+      return;
+    }
+
+    const url = buildWsUrl(token);
+
     let channel;
 
     try {
@@ -158,6 +187,10 @@ export function* connectWebSocket(): Generator<any, void, any> {
       }
     } finally {
       yield call([channel, channel.close]);
+    }
+
+    if (openedAt === null) {
+      refreshBeforeConnect = true;
     }
 
     if (openedAt !== null && Date.now() - openedAt >= HEALTHY_CONNECTION_MS) {

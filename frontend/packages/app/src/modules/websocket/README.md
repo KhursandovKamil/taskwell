@@ -9,11 +9,22 @@ The websocket module establishes and maintains a connection to the Taskwell noti
 - `watchWebSocket` — Redux saga gated on auth: it waits for `authSlice.actions.sessionRestored` or `loginSuccess`, then opens a single WebSocket, reads messages, routes them through the event subscriber registry, and handles reconnection. The connection is closed on `authSlice.actions.logout` and is not reopened until the next `sessionRestored`/`loginSuccess`.
 - `useWebSocketEvent` — React hook that subscribes a handler to a websocket event name (or to all events when `undefined`).
 - `websocketSlice` — Redux Toolkit slice storing the connection error state (`WebsocketState.error`).
-- `WebsocketState` — TypeScript type of the slice state (`{ error: string | null }`).
+- `WebsocketState` — TypeScript type of the slice state (`{ error: string | null; messages: NotificationEvent[] }`).
 
 ## Required environment variable
 
-- `WEBSOCKET_BASE_URL` — the base URL of the WebSocket server. It is **required**, there is **no fallback**. `getWsUrl()` returns the env value directly. The full socket URL is `WEBSOCKET_BASE_URL + '/api/notifications/ws'`.
+- `WEBSOCKET_BASE_URL` — the base URL of the WebSocket server. It is **required**, there is **no fallback**. The saga reads it with `getConfigValue('WEBSOCKET_BASE_URL')`. The full socket URL is `WEBSOCKET_BASE_URL + '/api/notifications/ws'`.
+
+## Authentication
+
+Browsers cannot set an `Authorization` header on a WebSocket, so the access token is sent as a query parameter:
+
+- The URL is `WEBSOCKET_BASE_URL + WS_PATH + '?' + WS_TOKEN_PARAM + '=' + encodeURIComponent(token)`, where `WS_TOKEN_PARAM` = `access_token`. The token is read via `getAccessToken()` before every connection attempt, so a reconnect always uses the latest token.
+- If there is no access token, no socket is opened: the saga dispatches `wsError('WebSocket access token is missing.')` and stops until the next `sessionRestored`/`loginSuccess`.
+- If a connection fails or closes before it ever opened (for example the server rejected an expired token), the saga calls `refreshAccessToken(refreshClient)` after the backoff delay and before the next attempt. `refreshAccessToken` returns `null` for any failure (including network and 5xx errors), so a `null` refresh does not stop reconnection: the saga waits with the backoff and retries. It stops only when `getAccessToken()` is empty (session cleared), dispatching the missing-token error.
+- A connection that opened and then closed does not trigger a refresh.
+- The token is never included in dispatched actions or error messages.
+- Tradeoff: a JWT in the URL can end up in server, proxy and gateway access logs. Those logs must not record the query string for `/api/notifications/ws`, and the token should stay short-lived.
 
 The variable is injected at build time via `rspack.config.js` (DefinePlugin/env) and must be defined in `.env`.
 
@@ -40,7 +51,7 @@ The `watchWebSocket` saga reconnects with exponential backoff:
 ```
 src/modules/websocket/
   index.ts            # public barrel: watchWebSocket, useWebSocketEvent, websocketSlice, WebsocketState
-  _consts/websocket.ts   # WS_PATH, WS_CLOSE, WS_OPEN, RECONNECT_BASE_MS, MAX_RECONNECT_MS, MAX_RECONNECT_ATTEMPTS
+  _consts/websocket.ts   # WS_PATH, WS_TOKEN_PARAM, WS_CLOSE, WS_OPEN, RECONNECT_BASE_MS, MAX_RECONNECT_MS, MAX_RECONNECT_ATTEMPTS, HEALTHY_CONNECTION_MS
   _hooks/useWebSocketEvent.ts  # React hook around the event subscriber registry
   _hooks/useWebSocketListener.ts  # subscribes to all events and dispatches notifications
   _sagas/websocketSaga.ts   # watchWebSocket saga (connection, reconnection, message dispatch)

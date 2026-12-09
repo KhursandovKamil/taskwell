@@ -1,4 +1,5 @@
 export const WS_PATH = '/api/notifications/ws';
+export const WS_TOKEN_PARAM = 'access_token';
 export const WS_CLOSE = 'WS_CLOSE';
 export const WS_OPEN = 'WS_OPEN';
 export const RECONNECT_BASE_MS = 1000;
