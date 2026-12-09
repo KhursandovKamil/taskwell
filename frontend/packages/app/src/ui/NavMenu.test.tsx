@@ -56,7 +56,25 @@ jest.mock('@taskwell/ui', () => {
       {children}
     </button>
   );
-  return { Dropdown, Icon: () => <i data-testid="mock-icon" />, Modal, Button };
+  const Tooltip = ({ content, children }: any) => {
+    const [shown, setShown] = React.useState(false);
+    return (
+      <>
+        {React.cloneElement(children, {
+          onMouseEnter: () => setShown(true),
+          onMouseLeave: () => setShown(false),
+        })}
+        {shown && <div role="tooltip">{content}</div>}
+      </>
+    );
+  };
+  return {
+    Dropdown,
+    Icon: () => <i data-testid="mock-icon" />,
+    Modal,
+    Button,
+    Tooltip,
+  };
 });
 
 const makeStore = (role: Role | null) =>
@@ -84,7 +102,9 @@ const openMenu = () =>
 
 const labels = () =>
   Array.from(screen.getByRole('menu').children)
-    .filter((el) => el.getAttribute('role') !== 'separator')
+    .filter(
+      (el) => !['separator', 'tooltip'].includes(el.getAttribute('role') ?? ''),
+    )
     .map((el) => el.textContent);
 
 describe('NavMenu', () => {
@@ -153,24 +173,35 @@ describe('NavMenu', () => {
     expect(screen.getAllByRole('separator')).toHaveLength(1);
   });
 
+  it.each(['Settings', 'Profile'])('grays out %s in italic', (label) => {
+    renderMenu('OWNER');
+    openMenu();
+    const item = screen.getByText(label);
+    expect(item).not.toHaveAttribute('title');
+    expect(item.className).toContain('italic');
+    expect(item.className).toContain('text-[var(--ts-color-text-muted)]');
+  });
+
   it.each(['Settings', 'Profile'])(
-    'grays out %s in italic with a TODO tooltip',
+    'shows the TODO tooltip on hover of %s',
     (label) => {
       renderMenu('OWNER');
       openMenu();
-      const item = screen.getByText(label);
-      expect(item).toHaveAttribute('title', 'TODO');
-      expect(item.className).toContain('italic');
-      expect(item.className).toContain('text-[var(--ts-color-text-muted)]');
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      fireEvent.mouseEnter(screen.getByText(label));
+      expect(screen.getByRole('tooltip')).toHaveTextContent('TODO');
+      fireEvent.mouseLeave(screen.getByText(label));
+      expect(screen.queryByRole('tooltip')).toBeNull();
     },
   );
 
   it('does not add a TODO tooltip to linked items or Logout', () => {
     renderMenu('USER');
     openMenu();
-    ['Manage tasks', 'Notifications', 'Logout'].forEach((l) =>
-      expect(screen.getByText(l)).not.toHaveAttribute('title'),
-    );
+    ['Manage tasks', 'Notifications', 'Logout'].forEach((l) => {
+      fireEvent.mouseEnter(screen.getByText(l));
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    });
   });
 
   it('opens a confirmation modal on Logout without logging out', () => {

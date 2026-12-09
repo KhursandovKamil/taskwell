@@ -22,6 +22,7 @@ Published as a pnpm workspace package (`@taskwell/ui`), resolved automatically â
 | `SidePopup`, `SidePopupProps`                 | Side panel popup                        |
 | `Badge`, `BadgeProps`                         | Status badge                            |
 | `Header`, `HeaderProps`                       | App header                              |
+| `Tooltip`, `TooltipProps`                     | Hover/focus tooltip around a child      |
 | `useForm`                                     | Re-exported from `@tanstack/react-form` |
 
 ## Scripts

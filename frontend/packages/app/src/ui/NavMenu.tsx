@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Button, Dropdown, Icon, Modal } from '@taskwell/ui';
+import { Button, Dropdown, Icon, Modal, Tooltip } from '@taskwell/ui';
 import { selectRole } from '@modules/auth/_slices/authSlice';
 import { useLogout } from '@hooks/useLogout';
 
@@ -73,15 +73,18 @@ export const NavMenu = () => {
                 </Dropdown.Item>
               </Fragment>
             ) : (
-              <Dropdown.Item
+              <Tooltip
                 key={item.label}
-                as="span"
-                role="presentation"
-                title="TODO"
-                className="!italic !text-[var(--ts-color-text-muted)] opacity-60 cursor-default"
+                content="TODO"
               >
-                {item.label}
-              </Dropdown.Item>
+                <Dropdown.Item
+                  as="span"
+                  role="presentation"
+                  className="!italic !text-[var(--ts-color-text-muted)] opacity-60 cursor-default"
+                >
+                  {item.label}
+                </Dropdown.Item>
+              </Tooltip>
             ),
           )}
         </Dropdown.Menu>

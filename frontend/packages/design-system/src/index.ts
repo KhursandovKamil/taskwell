@@ -29,5 +29,7 @@ export { Badge } from './components/Badge';
 export type { BadgeProps } from './components/Badge';
 export { Header } from './components/Header';
 export type { HeaderProps } from './components/Header';
+export { Tooltip } from './components/Tooltip';
+export type { TooltipProps } from './components/Tooltip';
 
 export { useForm } from '@tanstack/react-form';
