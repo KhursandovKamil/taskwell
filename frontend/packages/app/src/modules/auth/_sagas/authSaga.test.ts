@@ -9,7 +9,7 @@ import {
 } from './authSaga';
 import { refreshAccessToken } from '@api/authInterceptors';
 import { authSlice } from '@modules/auth/_slices';
-import { apiClient } from '@api/client';
+import { apiClient, refreshClient } from '@api/client';
 import { clearAccessToken, setAccessToken } from '@modules/auth/_api/authToken';
 import type { AuthCredentials } from '@modules/auth/_types';
 
@@ -30,6 +30,7 @@ jest.mock('@modules/auth/_api/authToken', () => ({
 }));
 
 const postMock = apiClient.post as jest.Mock;
+const logoutPostMock = refreshClient.post as jest.Mock;
 const setAccessTokenMock = setAccessToken as jest.Mock;
 const clearAccessTokenMock = clearAccessToken as jest.Mock;
 
@@ -114,43 +115,42 @@ describe('handleLogin', () => {
 });
 
 describe('handleLogout', () => {
-  it('calls POST /auth/logout, clears token, and dispatches clearCredentials', async () => {
-    postMock.mockResolvedValue({ status: 204 });
+  beforeEach(() => {
+    logoutPostMock.mockReset();
+  });
+
+  it('clears token then calls POST /auth/logout on the interceptor-free client', async () => {
+    logoutPostMock.mockResolvedValue({ status: 204 });
 
     await runSaga(
       { dispatch: mockDispatch, getState: mockGetState },
       handleLogout,
     ).toPromise();
 
-    expect(postMock).toHaveBeenCalledTimes(1);
-    expect(postMock.mock.calls[0]).toEqual([
-      '/auth/logout',
-      undefined,
-      { withCredentials: true },
-    ]);
+    expect(postMock).not.toHaveBeenCalled();
+    expect(logoutPostMock).toHaveBeenCalledTimes(1);
+    expect(logoutPostMock).toHaveBeenCalledWith('/auth/logout', undefined, {
+      withCredentials: true,
+    });
     expect(clearAccessTokenMock).toHaveBeenCalledTimes(1);
-    expect(dispatched).toContainEqual(
-      expect.objectContaining({
-        type: authSlice.actions.clearCredentials().type,
-      }),
+    expect(clearAccessTokenMock.mock.invocationCallOrder[0]).toBeLessThan(
+      logoutPostMock.mock.invocationCallOrder[0],
     );
   });
 
-  it('still clears token and credentials when logout API fails', async () => {
-    postMock.mockRejectedValue(new Error('Network down'));
+  it('keeps token cleared and does not throw when logout API fails', async () => {
+    logoutPostMock.mockRejectedValue(new Error('401'));
 
-    await runSaga(
-      { dispatch: mockDispatch, getState: mockGetState },
-      handleLogout,
-    ).toPromise();
+    await expect(
+      runSaga(
+        { dispatch: mockDispatch, getState: mockGetState },
+        handleLogout,
+      ).toPromise(),
+    ).resolves.toBeUndefined();
 
-    expect(postMock).toHaveBeenCalledTimes(1);
+    expect(logoutPostMock).toHaveBeenCalledTimes(1);
     expect(clearAccessTokenMock).toHaveBeenCalledTimes(1);
-    expect(dispatched).toContainEqual(
-      expect.objectContaining({
-        type: authSlice.actions.clearCredentials().type,
-      }),
-    );
+    expect(setAccessTokenMock).not.toHaveBeenCalled();
   });
 });
 

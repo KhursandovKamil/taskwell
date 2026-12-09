@@ -34,18 +34,14 @@ export function* watchLogin(): Generator<any, void, any> {
   yield takeEvery(authSlice.actions.loginRequest.type, handleLogin);
 }
 
+const requestLogout = (): Promise<unknown> =>
+  refreshClient
+    .post('/auth/logout', undefined, { withCredentials: true })
+    .catch(() => undefined);
+
 export function* handleLogout(): Generator<any, void, any> {
   yield call(clearAccessToken);
-  try {
-    yield call(() =>
-      apiClient.post('/auth/logout', undefined, {
-        withCredentials: true,
-      }),
-    );
-  } catch {
-  } finally {
-    yield put(authSlice.actions.clearCredentials());
-  }
+  yield call(requestLogout);
 }
 
 export function* watchLogout(): Generator<any, void, any> {

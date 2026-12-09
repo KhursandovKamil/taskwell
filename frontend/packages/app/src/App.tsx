@@ -124,7 +124,11 @@ export const App = () => {
           />
           <Route
             path="/"
-            element={<DashboardBoard />}
+            element={
+              <RequireAuth>
+                <DashboardBoard />
+              </RequireAuth>
+            }
           />
           <Route
             path="/tasks"
