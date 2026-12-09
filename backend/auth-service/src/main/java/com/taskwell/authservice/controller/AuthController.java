@@ -40,24 +40,31 @@ public class AuthController {
 
   @PostMapping("/signup")
   public ResponseEntity<SignupResponse> signup(@Valid @RequestBody SignupRequestDTO request) {
-    log.info("signup requested");
+    log.info("signup", request);
+
     SignupResponse response = authService.signup(request);
+
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
   @PostMapping("/forgot-password")
   public ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-    log.info("forgot-password requested");
+    log.info("forgot-password", request);
+
     authService.forgotPassword(request);
+
     return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/register-user")
   public ResponseEntity<Void> registerUser(
       @Valid @RequestBody RegisterUserRequestDTO request, HttpServletRequest httpRequest) {
+    log.info("register-user", request);
+
     String authHeader = extractBearerToken(httpRequest);
-    log.info("register-user requested");
+
     authService.registerUser(request, authHeader);
+
     return ResponseEntity.noContent().build();
   }
 
@@ -66,9 +73,12 @@ public class AuthController {
       @PathVariable @NotNull Long id,
       @Valid @RequestBody EmailUsernameRequest request,
       HttpServletRequest httpRequest) {
+    log.info("update userId={} requested; request={}", id, request);
+
     String authHeader = extractBearerToken(httpRequest);
-    log.info("update userId={} requested", id);
+
     authService.updateUser(id, request, authHeader);
+
     return ResponseEntity.noContent().build();
   }
 
@@ -77,18 +87,24 @@ public class AuthController {
       @PathVariable @NotNull Long id,
       @Valid @RequestBody EmailUsernameRequest request,
       HttpServletRequest httpRequest) {
+    log.info("sync userId={} requested; request={}", id, request);
+
     String authHeader = extractBearerToken(httpRequest);
-    log.info("sync userId={} requested", id);
+
     authService.syncUser(id, request, authHeader);
+
     return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/login")
   public ResponseEntity<AuthResponseDTO> login(
       @Valid @RequestBody AuthRequestDTO request, HttpServletResponse response) {
-    log.info("login requested");
+    log.info("login", request);
+
     AuthService.Tokens tokens = authService.login(request);
+
     addRefreshCookie(response, tokens.refreshToken());
+
     return ResponseEntity.ok(new AuthResponseDTO(tokens.accessToken()));
   }
 
@@ -96,9 +112,12 @@ public class AuthController {
   public ResponseEntity<AuthResponseDTO> refresh(
       @CookieValue(value = "REFRESH_TOKEN", required = false) String refreshToken,
       HttpServletResponse response) {
-    log.info("refresh requested");
+    log.info("refresh");
+
     AuthService.Tokens tokens = authService.refresh(refreshToken);
+
     addRefreshCookie(response, tokens.refreshToken());
+
     return ResponseEntity.ok(new AuthResponseDTO(tokens.accessToken()));
   }
 
@@ -106,24 +125,31 @@ public class AuthController {
   public ResponseEntity<Void> logout(
       @CookieValue(value = "REFRESH_TOKEN", required = false) String refreshToken,
       HttpServletResponse response) {
-    log.info("logout requested");
+    log.info("logout");
+
     authService.logout(refreshToken);
+
     addRefreshCookie(response, null);
+
     return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/verify-email")
   public ResponseEntity<Void> verifyEmail(
       @Valid @RequestBody AuthService.VerifyEmailRequest request) {
-    log.info("verify-email requested");
+    log.info("verify-email", request);
+
     authService.verifyEmail(request);
+
     return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/reset-password")
   public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-    log.info("reset-password requested");
+    log.info("reset-password", request);
+
     authService.resetPassword(request);
+
     return ResponseEntity.noContent().build();
   }
 
@@ -133,10 +159,12 @@ public class AuthController {
 
   private void addRefreshCookie(HttpServletResponse response, String refreshToken) {
     Cookie cookie = new Cookie("REFRESH_TOKEN", refreshToken);
+
     cookie.setHttpOnly(true);
     cookie.setSecure(false);
     cookie.setPath("/");
     cookie.setMaxAge(refreshToken == null ? 0 : 7 * 24 * 60 * 60);
+
     response.addCookie(cookie);
   }
 }
