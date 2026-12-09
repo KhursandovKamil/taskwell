@@ -1,5 +1,5 @@
 import { runSaga } from 'redux-saga';
-import { takeEvery } from 'redux-saga/effects';
+import { takeLatest } from 'redux-saga/effects';
 import {
   handleFetchNotifications,
   notificationsSaga,
@@ -60,7 +60,7 @@ describe('notifications saga', () => {
       const params = config.params as URLSearchParams;
       expect(params.get('page')).toBe('1');
       expect(params.get('size')).toBe('50');
-      expect(params.get('isRead')).toBeNull();
+      expect(params.get('readStatus')).toBeNull();
 
       expect(dispatched).toContainEqual(
         expect.objectContaining({
@@ -73,7 +73,7 @@ describe('notifications saga', () => {
       );
     });
 
-    it('includes isRead as true/false when filtered', async () => {
+    it('sends readStatus READ/UNREAD when filtered', async () => {
       getMock.mockResolvedValue({ data: { content: [], totalElements: 0 } });
 
       await runSaga(
@@ -89,10 +89,10 @@ describe('notifications saga', () => {
       const [, config] = getMock.mock.calls[0];
       const params = config.params as URLSearchParams;
       expect(params.get('page')).toBe('0');
-      expect(params.get('isRead')).toBe('true');
+      expect(params.get('readStatus')).toBe('READ');
     });
 
-    it('omits isRead when null', async () => {
+    it('omits readStatus when null', async () => {
       getMock.mockResolvedValue({ data: { content: [], totalElements: 0 } });
 
       await runSaga(
@@ -107,7 +107,7 @@ describe('notifications saga', () => {
 
       const [, config] = getMock.mock.calls[0];
       const params = config.params as URLSearchParams;
-      expect(params.get('isRead')).toBeNull();
+      expect(params.get('readStatus')).toBeNull();
     });
 
     it('dispatches failure on API error', async () => {
@@ -135,11 +135,11 @@ describe('notifications saga', () => {
   });
 
   describe('notificationsSaga', () => {
-    it('registers takeEvery for fetchNotifications', () => {
+    it('registers takeLatest for fetchNotifications', () => {
       const gen = notificationsSaga();
       const first = gen.next();
       expect(first.value).toEqual(
-        takeEvery(
+        takeLatest(
           notificationsSlice.actions.fetchNotifications.type,
           handleFetchNotifications,
         ),

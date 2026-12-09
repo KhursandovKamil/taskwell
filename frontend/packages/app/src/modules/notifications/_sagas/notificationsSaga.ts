@@ -1,4 +1,4 @@
-import { call, put, takeEvery } from 'redux-saga/effects';
+import { call, put, takeLatest } from 'redux-saga/effects';
 import { fetchNotifications as fetchNotificationsApi } from '@modules/notifications/_api';
 import { notificationsSlice } from '@modules/notifications/_slices';
 
@@ -28,7 +28,7 @@ export function* handleFetchNotifications(
 }
 
 export function* notificationsSaga(): Generator<any, void, any> {
-  yield takeEvery(
+  yield takeLatest(
     notificationsSlice.actions.fetchNotifications.type,
     handleFetchNotifications,
   );

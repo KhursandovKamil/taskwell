@@ -138,7 +138,7 @@ describe('NotificationsListPage', () => {
     expect(getMock).toHaveBeenCalledTimes(1);
     expect(lastParams().get('page')).toBe('0');
     expect(lastParams().get('size')).toBe('20');
-    expect(lastParams().get('isRead')).toBeNull();
+    expect(lastParams().get('readStatus')).toBeNull();
   });
 
   it('renders notifications ordered newest first as returned by the API', async () => {
@@ -252,15 +252,15 @@ describe('NotificationsListPage', () => {
     );
     fireEvent.click(screen.getByTestId('filter-unread'));
     await waitFor(() => {
-      expect(lastParams().get('isRead')).toBe('false');
+      expect(lastParams().get('readStatus')).toBe('UNREAD');
     });
     fireEvent.click(screen.getByTestId('filter-read'));
     await waitFor(() => {
-      expect(lastParams().get('isRead')).toBe('true');
+      expect(lastParams().get('readStatus')).toBe('READ');
     });
     fireEvent.click(screen.getByTestId('filter-all'));
     await waitFor(() => {
-      expect(lastParams().get('isRead')).toBeNull();
+      expect(lastParams().get('readStatus')).toBeNull();
     });
   });
 

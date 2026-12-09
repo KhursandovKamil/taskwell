@@ -4,6 +4,7 @@ import { notificationsSlice } from '@modules/notifications/_slices';
 const dto = (
   overrides: Partial<NotificationEvent> = {},
 ): NotificationEvent => ({
+  id: 42,
   entityType: 'task',
   entityId: 42,
   isRead: false,
@@ -22,11 +23,11 @@ describe('notifications slice', () => {
     });
   });
 
-  it('fetchNotificationsSuccess sets items, total and unread count', () => {
+  it('fetchNotificationsSuccess sets items and total without touching unread count', () => {
     const state = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
-        items: [dto(), dto({ entityId: 2, isRead: true })],
+        items: [dto({ id: 1 }), dto({ id: 2, isRead: true })],
         total: 2,
       }),
     );
@@ -34,7 +35,7 @@ describe('notifications slice', () => {
     expect(state.error).toBeNull();
     expect(state.items).toHaveLength(2);
     expect(state.pagination.total).toBe(2);
-    expect(state.unreadCount).toBe(1);
+    expect(state.unreadCount).toBe(0);
   });
 
   it('fetchNotificationsFailure sets loading false and error', () => {
@@ -47,20 +48,23 @@ describe('notifications slice', () => {
   });
 
   it('markAsRead marks a single notification read and decrements unread count', () => {
-    const initial = notificationsSlice.reducer(
+    let initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
-        items: [dto(), dto({ entityId: 2, isRead: false })],
+        items: [dto({ id: 1 }), dto({ id: 2, isRead: false })],
         total: 2,
       }),
     );
-    expect(initial.unreadCount).toBe(2);
+    initial = notificationsSlice.reducer(
+      initial,
+      notificationsSlice.actions.setUnreadCount(2),
+    );
 
     const state = notificationsSlice.reducer(
       initial,
       notificationsSlice.actions.markAsRead(1),
     );
-    const item = state.items.find((i) => i.entityId === 1);
+    const item = state.items.find((i) => i.id === 1);
     expect(item?.isRead).toBe(true);
     expect(state.unreadCount).toBe(1);
   });
@@ -69,7 +73,7 @@ describe('notifications slice', () => {
     const initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
-        items: [dto({ entityId: 1, isRead: true })],
+        items: [dto({ id: 1, isRead: true })],
         total: 1,
       }),
     );
@@ -85,7 +89,7 @@ describe('notifications slice', () => {
     const initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
-        items: [dto({ entityId: 1, isRead: true })],
+        items: [dto({ id: 1, isRead: true })],
         total: 1,
       }),
     );
@@ -98,18 +102,21 @@ describe('notifications slice', () => {
   });
 
   it('markBulkAsRead marks only unread matches', () => {
-    const initial = notificationsSlice.reducer(
+    let initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
         items: [
-          dto({ entityId: 1, isRead: false }),
-          dto({ entityId: 2, isRead: true }),
-          dto({ entityId: 3, isRead: false }),
+          dto({ id: 1, isRead: false }),
+          dto({ id: 2, isRead: true }),
+          dto({ id: 3, isRead: false }),
         ],
         total: 3,
       }),
     );
-    expect(initial.unreadCount).toBe(2);
+    initial = notificationsSlice.reducer(
+      initial,
+      notificationsSlice.actions.setUnreadCount(2),
+    );
 
     const state = notificationsSlice.reducer(
       initial,
@@ -120,18 +127,21 @@ describe('notifications slice', () => {
   });
 
   it('markBulkAsUnread marks only read matches', () => {
-    const initial = notificationsSlice.reducer(
+    let initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
         items: [
-          dto({ entityId: 1, isRead: true }),
-          dto({ entityId: 2, isRead: false }),
-          dto({ entityId: 3, isRead: true }),
+          dto({ id: 1, isRead: true }),
+          dto({ id: 2, isRead: false }),
+          dto({ id: 3, isRead: true }),
         ],
         total: 3,
       }),
     );
-    expect(initial.unreadCount).toBe(1);
+    initial = notificationsSlice.reducer(
+      initial,
+      notificationsSlice.actions.setUnreadCount(1),
+    );
 
     const state = notificationsSlice.reducer(
       initial,
@@ -142,28 +152,28 @@ describe('notifications slice', () => {
   });
 
   it('deleteNotification removes the item and adjusts unread count', () => {
-    const initial = notificationsSlice.reducer(
+    let initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
-        items: [
-          dto({ entityId: 1, isRead: false }),
-          dto({ entityId: 2, isRead: true }),
-        ],
+        items: [dto({ id: 1, isRead: false }), dto({ id: 2, isRead: true })],
         total: 2,
       }),
     );
-    expect(initial.unreadCount).toBe(1);
+    initial = notificationsSlice.reducer(
+      initial,
+      notificationsSlice.actions.setUnreadCount(1),
+    );
 
     const state = notificationsSlice.reducer(
       initial,
       notificationsSlice.actions.deleteNotification(1),
     );
     expect(state.items).toHaveLength(1);
-    expect(state.items[0].entityId).toBe(2);
+    expect(state.items[0].id).toBe(2);
     expect(state.unreadCount).toBe(0);
   });
 
-  it('deleteNotification with unknown entityId is a no-op', () => {
+  it('deleteNotification with unknown id is a no-op', () => {
     const initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
@@ -179,43 +189,48 @@ describe('notifications slice', () => {
   });
 
   it('deleteNotifications removes bulk items and adjusts unread count', () => {
-    const initial = notificationsSlice.reducer(
+    let initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
         items: [
-          dto({ entityId: 1, isRead: false }),
-          dto({ entityId: 2, isRead: false }),
-          dto({ entityId: 3, isRead: true }),
+          dto({ id: 1, isRead: false }),
+          dto({ id: 2, isRead: false }),
+          dto({ id: 3, isRead: true }),
         ],
         total: 3,
       }),
     );
-    expect(initial.unreadCount).toBe(2);
+    initial = notificationsSlice.reducer(
+      initial,
+      notificationsSlice.actions.setUnreadCount(2),
+    );
 
     const state = notificationsSlice.reducer(
       initial,
       notificationsSlice.actions.deleteNotifications([1, 3]),
     );
     expect(state.items).toHaveLength(1);
-    expect(state.items[0].entityId).toBe(2);
+    expect(state.items[0].id).toBe(2);
     expect(state.unreadCount).toBe(1);
   });
 
   it('addNotification prepends and increments unread count for unread items', () => {
-    const initial = notificationsSlice.reducer(
+    let initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
-        items: [dto({ entityId: 2 })],
+        items: [dto({ id: 2 })],
         total: 1,
       }),
     );
+    initial = notificationsSlice.reducer(
+      initial,
+      notificationsSlice.actions.setUnreadCount(1),
+    );
     const state = notificationsSlice.reducer(
       initial,
-      notificationsSlice.actions.addNotification(
-        dto({ entityId: 1, isRead: false }),
-      ),
+      notificationsSlice.actions.addNotification(dto({ id: 1, isRead: false })),
     );
-    expect(state.items.map((i) => i.entityId)).toEqual([1, 2]);
+    expect(state.items.map((i) => i.id)).toEqual([1, 2]);
     expect(state.unreadCount).toBe(2);
   });
 
@@ -229,27 +244,30 @@ describe('notifications slice', () => {
     );
     const state = notificationsSlice.reducer(
       initial,
-      notificationsSlice.actions.addNotification(
-        dto({ entityId: 1, isRead: true }),
-      ),
+      notificationsSlice.actions.addNotification(dto({ id: 1, isRead: true })),
     );
     expect(state.items).toHaveLength(1);
     expect(state.unreadCount).toBe(0);
   });
 
-  it('addNotification ignores duplicates by entityId', () => {
-    const initial = notificationsSlice.reducer(
+  it('addNotification ignores duplicates by id', () => {
+    let initial = notificationsSlice.reducer(
       undefined,
       notificationsSlice.actions.fetchNotificationsSuccess({
-        items: [dto({ entityId: 1 })],
+        items: [dto({ id: 1 })],
         total: 1,
       }),
     );
+    initial = notificationsSlice.reducer(
+      initial,
+      notificationsSlice.actions.setUnreadCount(1),
+    );
     const state = notificationsSlice.reducer(
       initial,
-      notificationsSlice.actions.addNotification(dto({ entityId: 1 })),
+      notificationsSlice.actions.addNotification(dto({ id: 1 })),
     );
     expect(state.items).toHaveLength(1);
+    expect(state.pagination.total).toBe(1);
     expect(state.unreadCount).toBe(1);
   });
 
@@ -276,5 +294,86 @@ describe('notifications slice', () => {
     expect(notificationsSlice.selectors.loading(root)).toBe(false);
     expect(notificationsSlice.selectors.error(root)).toBeNull();
     expect(notificationsSlice.selectors.unreadCount(root)).toBe(4);
+  });
+});
+
+describe('notifications slice addNotification under filters', () => {
+  const event = (id: number, isRead?: boolean) =>
+    ({ ...dto({ isRead }), id }) as NotificationEvent;
+
+  const withFilters = (
+    isRead: boolean | null,
+    items: NotificationEvent[] = [],
+    page = 1,
+    size = 20,
+  ) => {
+    let state = notificationsSlice.reducer(
+      undefined,
+      notificationsSlice.actions.fetchNotifications({ isRead, page, size }),
+    );
+    state = notificationsSlice.reducer(
+      state,
+      notificationsSlice.actions.fetchNotificationsSuccess({
+        items,
+        total: items.length,
+      }),
+    );
+    return state;
+  };
+
+  it('ignores a new unread event on the Read tab but counts it as unread', () => {
+    const state = notificationsSlice.reducer(
+      withFilters(true, [event(1, true)]),
+      notificationsSlice.actions.addNotification(event(2, false)),
+    );
+    expect(state.items.map((i) => i.id)).toEqual([1]);
+    expect(state.pagination.total).toBe(1);
+    expect(state.unreadCount).toBe(1);
+  });
+
+  it('prepends an unread event on the Unread tab and bumps total', () => {
+    const state = notificationsSlice.reducer(
+      withFilters(false, [event(1, false)]),
+      notificationsSlice.actions.addNotification(event(2, false)),
+    );
+    expect(state.items.map((i) => i.id)).toEqual([2, 1]);
+    expect(state.pagination.total).toBe(2);
+  });
+
+  it('prepends on the All tab', () => {
+    const state = notificationsSlice.reducer(
+      withFilters(null, [event(1, true)]),
+      notificationsSlice.actions.addNotification(event(2, false)),
+    );
+    expect(state.items.map((i) => i.id)).toEqual([2, 1]);
+    expect(state.items[0].isRead).toBe(false);
+  });
+
+  it('defaults a missing isRead to unread', () => {
+    const { isRead: _omit, ...rest } = event(2);
+    const state = notificationsSlice.reducer(
+      withFilters(null),
+      notificationsSlice.actions.addNotification(rest as NotificationEvent),
+    );
+    expect(state.items[0].isRead).toBe(false);
+    expect(state.unreadCount).toBe(1);
+  });
+
+  it('keeps page size by dropping the last row', () => {
+    const state = notificationsSlice.reducer(
+      withFilters(null, [event(1), event(2)], 1, 2),
+      notificationsSlice.actions.addNotification(event(3)),
+    );
+    expect(state.items.map((i) => i.id)).toEqual([3, 1]);
+    expect(state.pagination.total).toBe(3);
+  });
+
+  it('only bumps total when not on the first page', () => {
+    const state = notificationsSlice.reducer(
+      withFilters(null, [event(1)], 2),
+      notificationsSlice.actions.addNotification(event(2)),
+    );
+    expect(state.items.map((i) => i.id)).toEqual([1]);
+    expect(state.pagination.total).toBe(2);
   });
 });

@@ -131,14 +131,6 @@ export const NotificationsListPage = () => {
         dispatch(notificationsSlice.actions.markBulkAsUnread(ids));
       } else if (type === 'unread') {
         dispatch(notificationsSlice.actions.markBulkAsRead(ids));
-      } else {
-        dispatch(
-          notificationsSlice.actions.fetchNotifications({
-            isRead: localFilter,
-            page: localPage,
-            size: localSize,
-          }),
-        );
       }
     }
 

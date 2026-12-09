@@ -146,10 +146,26 @@ export const notificationsSlice = createSlice({
         return;
       }
 
-      state.items.unshift(action.payload);
+      const notification = {
+        ...action.payload,
+        isRead: Boolean(action.payload.isRead),
+      };
 
-      if (!action.payload.isRead) {
+      if (!notification.isRead) {
         state.unreadCount += 1;
+      }
+
+      const { isRead: filter, page, size } = state.filters;
+
+      if (filter !== null && filter !== notification.isRead) {
+        return;
+      }
+
+      state.pagination.total += 1;
+
+      if (page === 1) {
+        state.items.unshift(notification);
+        state.items.splice(size);
       }
     },
   },
