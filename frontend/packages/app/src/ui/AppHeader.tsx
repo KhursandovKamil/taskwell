@@ -1,10 +1,9 @@
-import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { Button } from '@taskwell/ui';
-import { authSlice } from '@modules/auth/_slices';
 import { selectIsAuthenticated } from '@modules/auth/_slices/authSlice';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { NavMenu } from './NavMenu';
+import { useLogout } from '@hooks/useLogout';
 import { BellButton } from '@modules/notifications/_ui';
 
 export interface AppHeaderProps {
@@ -13,14 +12,9 @@ export interface AppHeaderProps {
 }
 
 export const AppHeader = ({ isOpen, onToggle }: AppHeaderProps) => {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
   const isAuthenticated = useSelector(selectIsAuthenticated);
 
-  const handleLogout = () => {
-    dispatch(authSlice.actions.logout());
-    navigate('/login', { replace: true });
-  };
+  const handleLogout = useLogout();
 
   return (
     <div className="flex items-center justify-between gap-2">

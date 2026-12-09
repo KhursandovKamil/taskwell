@@ -1,7 +1,9 @@
-import { useDispatch, useSelector } from 'react-redux';
+import { useState } from 'react';
+import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Dropdown, Icon } from '@taskwell/ui';
-import { authSlice, selectRole } from '@modules/auth/_slices/authSlice';
+import { Button, Dropdown, Icon, Modal } from '@taskwell/ui';
+import { selectRole } from '@modules/auth/_slices/authSlice';
+import { useLogout } from '@hooks/useLogout';
 
 interface NavMenuItem {
   label: string;
@@ -25,16 +27,16 @@ const ADMIN_ITEMS: NavMenuItem[] = [
 ];
 
 export const NavMenu = () => {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
+  const logout = useLogout();
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const role = useSelector(selectRole);
 
   const items = role === 'OWNER' || role === 'ADMIN' ? ADMIN_ITEMS : USER_ITEMS;
 
   const handleSelect = (item: NavMenuItem) => {
     if (item.action === 'logout') {
-      dispatch(authSlice.actions.logout());
-      navigate('/login', { replace: true });
+      setLogoutConfirmOpen(true);
       return;
     }
     if (item.path) {
@@ -42,40 +44,72 @@ export const NavMenu = () => {
     }
   };
 
+  const handleConfirmLogout = () => {
+    setLogoutConfirmOpen(false);
+    logout();
+  };
+
   return (
-    <Dropdown>
-      <Dropdown.Toggle
-        bsPrefix="nav-menu-toggle"
-        aria-label="Open main menu"
-        className="rounded-md p-2 text-[var(--ts-color-text-muted)] hover:text-[var(--ts-color-text)] hover:bg-[var(--ts-color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--ts-color-border)]"
-      >
-        <Icon
-          name="list"
-          size={20}
-          title="Menu"
-        />
-      </Dropdown.Toggle>
-      <Dropdown.Menu>
-        {items.map((item) =>
-          item.path || item.action ? (
-            <Dropdown.Item
-              key={item.label}
-              onClick={() => handleSelect(item)}
+    <>
+      <Dropdown>
+        <Dropdown.Toggle
+          bsPrefix="nav-menu-toggle"
+          aria-label="Open main menu"
+          className="rounded-md p-2 text-[var(--ts-color-text-muted)] hover:text-[var(--ts-color-text)] hover:bg-[var(--ts-color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--ts-color-border)]"
+        >
+          <Icon
+            name="list"
+            size={20}
+            title="Menu"
+          />
+        </Dropdown.Toggle>
+        <Dropdown.Menu>
+          {items.map((item) =>
+            item.path || item.action ? (
+              <Dropdown.Item
+                key={item.label}
+                onClick={() => handleSelect(item)}
+              >
+                {item.label}
+              </Dropdown.Item>
+            ) : (
+              <Dropdown.Item
+                key={item.label}
+                as="span"
+                role="presentation"
+              >
+                {item.label}
+              </Dropdown.Item>
+            ),
+          )}
+        </Dropdown.Menu>
+      </Dropdown>
+      {logoutConfirmOpen && (
+        <Modal
+          show={logoutConfirmOpen}
+          onHide={() => setLogoutConfirmOpen(false)}
+        >
+          <Modal.Header closeButton>
+            <Modal.Title>Logout</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>Are you sure you want to leave?</Modal.Body>
+          <Modal.Footer>
+            <Button
+              variant="outline"
+              onClick={() => setLogoutConfirmOpen(false)}
             >
-              {item.label}
-            </Dropdown.Item>
-          ) : (
-            <Dropdown.Item
-              key={item.label}
-              as="span"
-              role="presentation"
+              No
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleConfirmLogout}
             >
-              {item.label}
-            </Dropdown.Item>
-          ),
-        )}
-      </Dropdown.Menu>
-    </Dropdown>
+              Yes
+            </Button>
+          </Modal.Footer>
+        </Modal>
+      )}
+    </>
   );
 };
 

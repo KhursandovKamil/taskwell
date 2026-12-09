@@ -41,7 +41,21 @@ jest.mock('@taskwell/ui', () => {
   Dropdown.Item = ({ children, as: As = 'button', ...props }: any) => (
     <As {...props}>{children}</As>
   );
-  return { Dropdown, Icon: () => <i data-testid="mock-icon" /> };
+  const Modal: any = ({ children, show }: any) =>
+    show ? <div role="dialog">{children}</div> : null;
+  Modal.Header = ({ children }: any) => <div>{children}</div>;
+  Modal.Title = ({ children }: any) => <h2>{children}</h2>;
+  Modal.Body = ({ children }: any) => <div>{children}</div>;
+  Modal.Footer = ({ children }: any) => <div>{children}</div>;
+  const Button = ({ children, variant, ...props }: any) => (
+    <button
+      type="button"
+      {...props}
+    >
+      {children}
+    </button>
+  );
+  return { Dropdown, Icon: () => <i data-testid="mock-icon" />, Modal, Button };
 });
 
 const makeStore = (role: Role | null) =>
@@ -128,11 +142,35 @@ describe('NavMenu', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('logs out and redirects to /login on Logout', () => {
+  it('opens a confirmation modal on Logout without logging out', () => {
     const { navigate, store } = renderMenu('USER');
     openMenu();
     fireEvent.click(screen.getByText('Logout'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(
+      screen.getByText('Are you sure you want to leave?'),
+    ).toBeInTheDocument();
+    expect(store.getState()[authSlice.name].isAuthenticated).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('logs out and redirects to /login on Yes', () => {
+    const { navigate, store } = renderMenu('USER');
+    openMenu();
+    fireEvent.click(screen.getByText('Logout'));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
     expect(store.getState()[authSlice.name].isAuthenticated).toBe(false);
     expect(navigate).toHaveBeenCalledWith('/login', { replace: true });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('closes the modal without logging out on No', () => {
+    const { navigate, store } = renderMenu('USER');
+    openMenu();
+    fireEvent.click(screen.getByText('Logout'));
+    fireEvent.click(screen.getByRole('button', { name: 'No' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(store.getState()[authSlice.name].isAuthenticated).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });
