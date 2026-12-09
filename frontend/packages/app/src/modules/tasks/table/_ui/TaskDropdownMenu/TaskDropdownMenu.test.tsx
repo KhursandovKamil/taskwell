@@ -70,9 +70,7 @@ const setup = (status = 'TODO', show = false) => {
     onToggle: jest.fn(),
     onView: jest.fn(),
     onTaskChanged: jest.fn(),
-    onEditStart: jest.fn(),
-    onEditLoaded: jest.fn(),
-    onEditError: jest.fn(),
+    onEdit: jest.fn(),
     onDeleteRequest: jest.fn(),
   };
   const t = task(status);
@@ -134,9 +132,9 @@ describe('TaskDropdownMenu', () => {
       });
     });
 
-    it('alerts and does not notify when the update fails', async () => {
+    it('logs and does not notify when the update fails', async () => {
       const alertSpy = jest
-        .spyOn(window, 'alert')
+        .spyOn(console, 'error')
         .mockImplementation(() => undefined);
       (apiClient.put as jest.Mock).mockRejectedValue(new Error('boom'));
       const { onTaskChanged } = setup('TODO');
@@ -146,9 +144,9 @@ describe('TaskDropdownMenu', () => {
       alertSpy.mockRestore();
     });
 
-    it('alerts with a fallback message when the error has none', async () => {
+    it('logs a fallback message when the error has none', async () => {
       const alertSpy = jest
-        .spyOn(window, 'alert')
+        .spyOn(console, 'error')
         .mockImplementation(() => undefined);
       (apiClient.put as jest.Mock).mockRejectedValue({});
       setup('TODO');
@@ -163,38 +161,16 @@ describe('TaskDropdownMenu', () => {
   });
 
   describe('edit', () => {
-    it('does not load anything until Edit is clicked', () => {
-      const { onEditStart } = setup();
-      expect(onEditStart).not.toHaveBeenCalled();
+    it('does not request edit until Edit is clicked', () => {
+      const { onEdit } = setup();
+      expect(onEdit).not.toHaveBeenCalled();
+    });
+
+    it('requests edit of the task without calling the API', () => {
+      const { onEdit, t } = setup();
+      fireEvent.click(screen.getByText('Edit'));
+      expect(onEdit).toHaveBeenCalledWith(t);
       expect(apiClient.get).not.toHaveBeenCalled();
-    });
-
-    it('starts loading and reports the loaded task', async () => {
-      const full = { id: 5, name: 'T', description: 'd', status: 'TODO' };
-      (apiClient.get as jest.Mock).mockResolvedValue({ data: full });
-      const { onEditStart, onEditLoaded, onEditError } = setup();
-      fireEvent.click(screen.getByText('Edit'));
-      expect(onEditStart).toHaveBeenCalledTimes(1);
-      await waitFor(() => expect(onEditLoaded).toHaveBeenCalledWith(full));
-      expect(apiClient.get).toHaveBeenCalledWith('/api/tasks/5');
-      expect(onEditError).not.toHaveBeenCalled();
-    });
-
-    it('reports the load error message', async () => {
-      (apiClient.get as jest.Mock).mockRejectedValue(new Error('nope'));
-      const { onEditError, onEditLoaded } = setup();
-      fireEvent.click(screen.getByText('Edit'));
-      await waitFor(() => expect(onEditError).toHaveBeenCalledWith('nope'));
-      expect(onEditLoaded).not.toHaveBeenCalled();
-    });
-
-    it('uses a fallback message for non-Error rejections', async () => {
-      (apiClient.get as jest.Mock).mockRejectedValue('x');
-      const { onEditError } = setup();
-      fireEvent.click(screen.getByText('Edit'));
-      await waitFor(() =>
-        expect(onEditError).toHaveBeenCalledWith('Failed to load task.'),
-      );
     });
   });
 

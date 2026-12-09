@@ -1,21 +1,17 @@
-import { useCallback, useImperativeHandle, useState, type Ref } from 'react';
+import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Button, Modal } from '@taskwell/ui';
+import { apiClient } from '@api/client';
 import { tasksSlice } from '@modules/tasks/_slices';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import type { TaskDTO } from '@modules/tasks/_types';
 
-export interface TaskRowModalsHandle {
-  startEdit: () => void;
-  finishEditLoad: (task: TaskDTO) => void;
-  failEditLoad: (message: string) => void;
-}
-
 export interface TaskRowModalsProps {
-  ref?: Ref<TaskRowModalsHandle>;
   viewOpen: boolean;
   viewTaskId: number | null;
   onViewClose: () => void;
+  editTaskId: number | null;
+  onEditClose: () => void;
   deleteConfirmOpen: boolean;
   deleteTaskId: number | null;
   onDeleteCancel: () => void;
@@ -24,10 +20,11 @@ export interface TaskRowModalsProps {
 }
 
 export const TaskRowModals = ({
-  ref,
   viewOpen,
   viewTaskId,
   onViewClose,
+  editTaskId,
+  onEditClose,
   deleteConfirmOpen,
   deleteTaskId,
   onDeleteCancel,
@@ -41,30 +38,39 @@ export const TaskRowModals = ({
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
-  const onEditClose = useCallback(() => {
+  useEffect(() => {
     setEditTask(null);
-    setEditLoading(false);
     setEditError(null);
-  }, []);
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      startEdit: () => {
-        setEditLoading(true);
-        setEditError(null);
-      },
-      finishEditLoad: (task) => {
-        setEditTask(task);
-        setEditLoading(false);
-      },
-      failEditLoad: (message) => {
-        setEditError(message);
-        setEditLoading(false);
-      },
-    }),
-    [],
-  );
+    if (editTaskId == null) {
+      setEditLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setEditLoading(true);
+
+    apiClient
+      .get<TaskDTO>(`/api/tasks/${editTaskId}`)
+      .then((response) => {
+        if (!cancelled) {
+          setEditTask(response.data);
+          setEditLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setEditError(
+            err instanceof Error ? err.message : 'Failed to load task.',
+          );
+          setEditLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [editTaskId]);
 
   return (
     <>
@@ -105,7 +111,7 @@ export const TaskRowModals = ({
       </Modal>
 
       <TaskPopup
-        open={editTask != null}
+        open={editTask != null || editLoading || editError != null}
         onClose={onEditClose}
         mode="edit"
         task={editTask ?? undefined}

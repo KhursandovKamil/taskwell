@@ -1,7 +1,7 @@
 import { Dropdown, Icon } from '@taskwell/ui';
 import { apiClient } from '@api/client';
 import { TaskStatus } from '@modules/tasks/_types';
-import type { TaskDTO, TaskListDTO } from '@modules/tasks/_types';
+import type { TaskListDTO } from '@modules/tasks/_types';
 
 export interface TaskDropdownMenuProps {
   task: TaskListDTO;
@@ -9,9 +9,7 @@ export interface TaskDropdownMenuProps {
   onToggle: (show: boolean) => void;
   onView: (task: TaskListDTO) => void;
   onTaskChanged: () => void;
-  onEditStart: () => void;
-  onEditLoaded: (task: TaskDTO) => void;
-  onEditError: (message: string) => void;
+  onEdit: (task: TaskListDTO) => void;
   onDeleteRequest: (task: TaskListDTO) => void;
 }
 
@@ -21,9 +19,7 @@ export const TaskDropdownMenu = ({
   onToggle,
   onView,
   onTaskChanged,
-  onEditStart,
-  onEditLoaded,
-  onEditError,
+  onEdit,
   onDeleteRequest,
 }: TaskDropdownMenuProps) => {
   const handleChangeStatus = (newStatus: TaskStatus) => {
@@ -37,19 +33,6 @@ export const TaskDropdownMenu = ({
       .catch((err) => {
         console.error(err.message || 'Failed to update the task status.');
       });
-  };
-
-  const handleEdit = () => {
-    onEditStart();
-
-    apiClient
-      .get<TaskDTO>(`/api/tasks/${task.id}`)
-      .then((response) => onEditLoaded(response.data))
-      .catch((err) =>
-        onEditError(
-          err instanceof Error ? err.message : 'Failed to load task.',
-        ),
-      );
   };
 
   const handleDelete = () => onDeleteRequest(task);
@@ -115,7 +98,7 @@ export const TaskDropdownMenu = ({
             </>
           )}
         </Dropdown.Item>
-        <Dropdown.Item onClick={handleEdit}>
+        <Dropdown.Item onClick={() => onEdit(task)}>
           <Icon
             name="pencil"
             size={13}

@@ -1,2 +1,2 @@
 export { TaskRowModals } from './TaskRowModals';
-export type { TaskRowModalsProps, TaskRowModalsHandle } from './TaskRowModals';
+export type { TaskRowModalsProps } from './TaskRowModals';

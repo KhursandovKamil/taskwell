@@ -21,7 +21,6 @@ import {
 import {
   TaskDropdownMenu,
   TaskRowModals,
-  type TaskRowModalsHandle,
   TasksTableFilter,
   TasksTableFilterModal,
 } from '@modules/tasks/table/_ui';
@@ -112,7 +111,7 @@ export const TasksTable = () => {
   const [viewTaskId, setViewTaskId] = useState<number | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteTaskId, setDeleteTaskId] = useState<number | null>(null);
-  const modalsRef = useRef<TaskRowModalsHandle>(null);
+  const [editTaskId, setEditTaskId] = useState<number | null>(null);
 
   const openTaskDetails = useCallback((task: TaskListDTO) => {
     setViewTaskId(task.id);
@@ -123,6 +122,8 @@ export const TasksTable = () => {
     setViewOpen(false);
     setViewTaskId(null);
   }, []);
+
+  const closeEdit = useCallback(() => setEditTaskId(null), []);
 
   const refetch = useCallback(() => {
     dispatch(
@@ -377,13 +378,7 @@ export const TasksTable = () => {
                       }
                       onView={openTaskDetails}
                       onTaskChanged={refetch}
-                      onEditStart={() => modalsRef.current?.startEdit()}
-                      onEditLoaded={(loadedTask) =>
-                        modalsRef.current?.finishEditLoad(loadedTask)
-                      }
-                      onEditError={(message) =>
-                        modalsRef.current?.failEditLoad(message)
-                      }
+                      onEdit={(editedTask) => setEditTaskId(editedTask.id)}
                       onDeleteRequest={requestDelete}
                     />
                   </td>
@@ -407,10 +402,11 @@ export const TasksTable = () => {
       />
 
       <TaskRowModals
-        ref={modalsRef}
         viewOpen={viewOpen}
         viewTaskId={viewTaskId}
         onViewClose={closeTaskDetails}
+        editTaskId={editTaskId}
+        onEditClose={closeEdit}
         deleteConfirmOpen={deleteConfirmOpen}
         deleteTaskId={deleteTaskId}
         onDeleteCancel={cancelDelete}

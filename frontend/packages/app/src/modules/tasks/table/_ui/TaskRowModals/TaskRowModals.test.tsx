@@ -1,16 +1,21 @@
-import { createRef } from 'react';
 import {
   render,
   screen,
   fireEvent,
   cleanup,
   act,
+  waitFor,
 } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
+import { apiClient } from '@api/client';
 import { TaskRowModals } from './TaskRowModals';
-import type { TaskRowModalsHandle, TaskRowModalsProps } from './TaskRowModals';
+import type { TaskRowModalsProps } from './TaskRowModals';
+
+jest.mock('@api/client', () => ({
+  apiClient: { get: jest.fn() },
+}));
 
 jest.mock('@modules/tasks/details/TaskPopup', () => ({
   TaskPopup: jest.fn(() => null),
@@ -55,6 +60,8 @@ const setup = (
     viewOpen: false,
     viewTaskId: null,
     onViewClose: jest.fn(),
+    editTaskId: null,
+    onEditClose: jest.fn(),
     deleteConfirmOpen: false,
     deleteTaskId: null,
     onDeleteCancel: jest.fn(),
@@ -62,16 +69,17 @@ const setup = (
     onRefetch: jest.fn(),
     ...overrides,
   };
-  const ref = createRef<TaskRowModalsHandle>();
-  render(
+  const tree = (p: TaskRowModalsProps) => (
     <Provider store={makeStore(tasks)}>
-      <TaskRowModals
-        ref={ref}
-        {...props}
-      />
-    </Provider>,
+      <TaskRowModals {...p} />
+    </Provider>
   );
-  return { ...props, ref };
+  const { rerender } = render(tree(props));
+  return {
+    ...props,
+    rerenderWith: (next: Partial<TaskRowModalsProps>) =>
+      rerender(tree({ ...props, ...next })),
+  };
 };
 
 const lastPopup = (mode: string) =>
@@ -81,7 +89,10 @@ const lastPopup = (mode: string) =>
     .pop();
 
 describe('TaskRowModals', () => {
-  beforeEach(() => (TaskPopup as unknown as jest.Mock).mockClear());
+  beforeEach(() => {
+    (TaskPopup as unknown as jest.Mock).mockClear();
+    (apiClient.get as jest.Mock).mockReset();
+  });
   afterEach(cleanup);
 
   it('passes view state from the store to the view popup', () => {
@@ -110,18 +121,50 @@ describe('TaskRowModals', () => {
     });
   });
 
-  it('tracks edit loading, loaded task and close', () => {
-    const { ref } = setup();
-    act(() => ref.current!.startEdit());
-    expect(lastPopup('edit')).toMatchObject({ open: false, loading: true });
-    const editTask = { id: 1 } as any;
-    act(() => ref.current!.finishEditLoad(editTask));
+  it('fetches the task by id and opens the edit popup while loading', async () => {
+    const full = { id: 1 } as any;
+    let resolve!: (v: any) => void;
+    (apiClient.get as jest.Mock).mockReturnValue(
+      new Promise((r) => (resolve = r)),
+    );
+    setup({ editTaskId: 1 });
+    expect(apiClient.get).toHaveBeenCalledWith('/api/tasks/1');
+    expect(lastPopup('edit')).toMatchObject({ open: true, loading: true });
+    await act(async () => resolve({ data: full }));
     expect(lastPopup('edit')).toMatchObject({
       open: true,
-      task: editTask,
+      task: full,
       loading: false,
+      error: null,
     });
-    act(() => lastPopup('edit').onClose());
+  });
+
+  it('opens the edit popup with the error when loading fails', async () => {
+    (apiClient.get as jest.Mock).mockRejectedValue(new Error('nope'));
+    setup({ editTaskId: 1 });
+    await waitFor(() =>
+      expect(lastPopup('edit')).toMatchObject({
+        open: true,
+        loading: false,
+        error: 'nope',
+        task: undefined,
+      }),
+    );
+  });
+
+  it('uses a fallback message for non-Error rejections', async () => {
+    (apiClient.get as jest.Mock).mockRejectedValue('x');
+    setup({ editTaskId: 1 });
+    await waitFor(() =>
+      expect(lastPopup('edit').error).toBe('Failed to load task.'),
+    );
+  });
+
+  it('resets the edit state when the edit id is cleared', async () => {
+    (apiClient.get as jest.Mock).mockRejectedValue(new Error('nope'));
+    const { rerenderWith } = setup({ editTaskId: 1 });
+    await waitFor(() => expect(lastPopup('edit').error).toBe('nope'));
+    rerenderWith({ editTaskId: null });
     expect(lastPopup('edit')).toMatchObject({
       open: false,
       loading: false,
@@ -129,16 +172,34 @@ describe('TaskRowModals', () => {
     });
   });
 
-  it('exposes edit load errors and clears them on the next start', () => {
-    const { ref } = setup();
-    act(() => ref.current!.failEditLoad('nope'));
-    expect(lastPopup('edit')).toMatchObject({
-      open: false,
-      loading: false,
-      error: 'nope',
-    });
-    act(() => ref.current!.startEdit());
+  it('clears the previous error when a new edit starts', async () => {
+    (apiClient.get as jest.Mock)
+      .mockRejectedValueOnce(new Error('nope'))
+      .mockReturnValueOnce(new Promise(() => undefined));
+    const { rerenderWith } = setup({ editTaskId: 1 });
+    await waitFor(() => expect(lastPopup('edit').error).toBe('nope'));
+    rerenderWith({ editTaskId: 2 });
     expect(lastPopup('edit')).toMatchObject({ loading: true, error: null });
+  });
+
+  it('ignores a stale response after the edit id changes', async () => {
+    let resolveFirst!: (v: any) => void;
+    (apiClient.get as jest.Mock)
+      .mockReturnValueOnce(new Promise((r) => (resolveFirst = r)))
+      .mockReturnValueOnce(new Promise(() => undefined));
+    const { rerenderWith } = setup({ editTaskId: 1 });
+    rerenderWith({ editTaskId: 2 });
+    await act(async () => resolveFirst({ data: { id: 1 } }));
+    expect(lastPopup('edit')).toMatchObject({ loading: true });
+    expect(lastPopup('edit').task).toBeUndefined();
+  });
+
+  it('forwards onEditClose and onRefetch to the edit popup', () => {
+    const { onEditClose, onRefetch } = setup();
+    expect(lastPopup('edit')).toMatchObject({
+      onClose: onEditClose,
+      onRefetch,
+    });
   });
 
   it('hides the delete modal when closed', () => {

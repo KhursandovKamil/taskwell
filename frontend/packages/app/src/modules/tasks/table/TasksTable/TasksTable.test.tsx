@@ -373,9 +373,9 @@ describe('TasksTable', () => {
       );
     });
 
-    it('alerts with the error message when the update fails', async () => {
+    it('logs the error message when the update fails', async () => {
       const alertSpy = jest
-        .spyOn(window, 'alert')
+        .spyOn(console, 'error')
         .mockImplementation(() => undefined);
       (apiClient.put as jest.Mock).mockRejectedValue(new Error('boom'));
       openMenu('TODO');
@@ -421,9 +421,9 @@ describe('TasksTable', () => {
       );
     });
 
-    it('alerts when deletion fails', async () => {
+    it('logs when deletion fails', async () => {
       const alertSpy = jest
-        .spyOn(window, 'alert')
+        .spyOn(console, 'error')
         .mockImplementation(() => undefined);
       (apiClient.delete as jest.Mock).mockRejectedValue(new Error('denied'));
       renderWithTask();
@@ -448,14 +448,14 @@ describe('TasksTable', () => {
       expect(apiClient.get).toHaveBeenCalledWith('/api/tasks/1');
     });
 
-    it('passes the load error to the edit popup', async () => {
+    it('opens the edit popup with the load error', async () => {
       (apiClient.get as jest.Mock).mockRejectedValue(new Error('nope'));
       renderWithTask();
       fireEvent.click(
         within(screen.getByTestId('task-row-1')).getByText('Edit'),
       );
       await waitFor(() =>
-        expect(editPopupProps()).toMatchObject({ open: false, error: 'nope' }),
+        expect(editPopupProps()).toMatchObject({ open: true, error: 'nope' }),
       );
     });
 
@@ -507,6 +507,41 @@ describe('TasksTable', () => {
       await waitFor(() => expect(editPopupProps().open).toBe(true));
       act(() => editPopupProps().onClose());
       expect(editPopupProps()).toMatchObject({ open: false, error: null });
+    });
+
+    it('resets the edit error when the popup is closed', async () => {
+      (apiClient.get as jest.Mock).mockRejectedValue(new Error('nope'));
+      renderWithTask();
+      fireEvent.click(
+        within(screen.getByTestId('task-row-1')).getByText('Edit'),
+      );
+      await waitFor(() => expect(editPopupProps().error).toBe('nope'));
+      act(() => editPopupProps().onClose());
+      expect(editPopupProps()).toMatchObject({
+        open: false,
+        loading: false,
+        error: null,
+      });
+    });
+
+    it('refetches the list from the edit popup', async () => {
+      (apiClient.get as jest.Mock).mockResolvedValue({ data: makeTask() });
+      const store = makeStore({ items: [makeTask()], total: 1 });
+      const dispatchSpy = jest.spyOn(store, 'dispatch');
+      render(
+        <Provider store={store}>
+          <TasksTable />
+        </Provider>,
+      );
+      fireEvent.click(
+        within(screen.getByTestId('task-row-1')).getByText('Edit'),
+      );
+      await waitFor(() => expect(editPopupProps().open).toBe(true));
+      dispatchSpy.mockClear();
+      act(() => editPopupProps().onRefetch());
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ type: tasksSlice.actions.fetchTasks.type }),
+      );
     });
   });
 });
