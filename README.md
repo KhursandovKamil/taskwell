@@ -1,51 +1,105 @@
 # Taskwell
 
-Task management SPA (React + TypeScript frontend, Java/Spring Boot backend, PostgreSQL). Create, view, update, and delete tasks with checklist items. No authentication.
+Task management SPA (React + TypeScript frontend, Java/Spring Boot microservices backend, PostgreSQL, Kafka). Users sign up and log in (JWT, RS256), then create, view, update, and delete tasks with checklist items and receive real-time notifications over WebSocket.
 
 ## Repository layout
 
 ```
 Taskwell/
-├── docker-compose.yml          # includes backend services + frontend
+├── docker-compose.yml          # includes backend/docker-compose.yml + frontend
 ├── README.md                   # this file
 ├── backend/                    # Java/Maven microservices
 │   └── README.md               # source of truth: run backend locally
 ├── frontend/                   # pnpm/turborepo monorepo
 │   └── README.md               # source of truth: run frontend locally
-├── docs/                       # architecture decision records (ADRs)
+├── docs/adr/                   # architecture decision records (ADRs)
 ├── specs/                      # feature specifications
-└── GLOSSARY.md                 # domain language reference
+├── mock-data/                  # SQL seed data (feed-tasks.sql)
+├── CONTEXT.md / GLOSSARY.md    # domain context and language reference
+├── package.json                # root dev tooling: husky, lint-staged, Java format scripts
+└── lint-staged.config.mjs      # pre-commit formatting (Prettier + google-java-format)
 ```
+
+## Services and ports
+
+| Service | Port | Notes |
+|---------|------|-------|
+| Frontend (nginx in Docker, rspack dev server locally) | `3000` | Docker maps `3000` → nginx `80` |
+| `apigateway` | `8080` | Single entry point for the frontend |
+| `auth-service` | `8081` | Signup, login, refresh, email verification; owns `auth_db` |
+| `user-service` | `8082` | Users and profiles; owns `users_db` |
+| `task-service` | `8083` | Tasks and checklists; owns `tasks_db`; publishes to Kafka |
+| `notification-service` | `8084` | Notifications REST API + Kafka consumer; owns `notifications_db` |
+| `websocket-service` | `8085` | Pushes notifications to WebSocket clients |
+| PostgreSQL | `5432` | One instance, one database per service |
+| Kafka | `9092` | KRaft mode, no ZooKeeper |
+| Mailpit (fake SMTP) | `1025` (SMTP), `8025` (web UI) | Catches auth-service emails |
+
+Gateway routes (see `backend/apigateway/README.md`):
+
+| Path | Target |
+|------|--------|
+| `/auth/**` | auth-service |
+| `/api/users/**` | user-service |
+| `/api/tasks/**` | task-service |
+| `/api/notifications/**` | notification-service |
+| `/api/notifications/ws` | websocket-service (WebSocket) |
 
 ## Prerequisites
 
 - **Docker** + **Docker Compose** — for the one-command full stack
-- **pnpm** ≥ 12 and **Node** ≥ 26 — only to run the frontend outside Docker
-- **Java** 27 + **Maven** — only to run the backend outside Docker
+- **pnpm** ≥ 12 and **Node** ≥ 26 — frontend outside Docker, and root git hooks
+- **Java** 27 + **Maven** — backend outside Docker (the Maven wrapper `backend/mvnw` is also available)
+- **OpenSSL** — to generate JWT keys (`backend/tools/generate-keys.sh`)
+- **JDK 25** (`/usr/libexec/java_home -v 25`, macOS) — only for the Java formatter run by the root scripts and the pre-commit hook
 
-## Install dependencies
+## First-time setup
 
-Dependencies are installed per child project — there is no root-level install step:
+### 1. Generate JWT keys (required, once per checkout)
 
-- Frontend: `frontend/README.md` → `cd frontend && pnpm install`
-- Backend: `backend/README.md` → Maven build from `backend/`
+JWT key files are gitignored (see ADR 0014), so a fresh clone has none and services won't start or build into working images without them:
+
+```bash
+./backend/tools/generate-keys.sh
+```
+
+This writes the private key to `auth-service` and the matching public key to every service that verifies tokens.
+
+### 2. Install root tooling (git hooks and formatting)
+
+```bash
+pnpm install        # from the repo root; `prepare` installs husky
+```
+
+The pre-commit hook runs `lint-staged`: Prettier on `frontend/**` and google-java-format on `backend/**/*.java`.
+
+Root scripts:
+
+| Script | What it does |
+|--------|--------------|
+| `pnpm run format:java` | `spotless:apply` across all backend modules |
+| `pnpm run check:java` | `spotless:check` across all backend modules |
+
+### 3. Install per-project dependencies
+
+- Frontend: `cd frontend && pnpm install` (see `frontend/README.md`)
+- Backend: Maven resolves dependencies on first build (see `backend/README.md`)
 
 ## How to run
 
 ### Docker Compose (recommended — one command, full stack)
 
-From the repo root:
+From the repo root (after generating JWT keys):
 
 ```bash
 docker compose up --build
 ```
 
 Then open:
-- Frontend:  http://localhost:3000
-- API gateway: http://localhost:8080  (`/api/tasks/**` → task-service)
-- Task service directly: http://localhost:8081/tasks
-- Notification service: http://localhost:8082/notifications
-- WebSocket service: http://localhost:8083
+- Frontend: http://localhost:3000
+- API gateway: http://localhost:8080
+- Mailpit inbox (verification and reset emails): http://localhost:8025
+- Services directly: auth `8081`, user `8082`, task `8083`, notification `8084`, websocket `8085`
 
 Teardown:
 
@@ -57,5 +111,5 @@ docker compose down -v
 
 Each child is self-contained and documents its own local setup:
 
-- Frontend: see `frontend/README.md` (dev server, build, typecheck)
-- Backend:  see `backend/README.md` (PostgreSQL, Kafka, Maven profiles, run task-service + gateway + notification-service + websocket-service)
+- Frontend: see `frontend/README.md` (dev server, build, typecheck, tests)
+- Backend:  see `backend/README.md` (PostgreSQL, Kafka, Mailpit, Maven profiles, run every service)

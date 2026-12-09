@@ -34,7 +34,7 @@ src/modules/notifications/
 
 ## API
 
-Calls the notification-service REST API at `BASE_API_URL/notifications` via axios.
+Calls the notification-service REST API at `BASE_API_URL/api/notifications` (through the API gateway) via axios, authenticated with the access token.
 See `backend/notification-service/README.md` for the backend contract.
 
 Real-time updates arrive via the WebSocket module (`WEBSOCKET_BASE_URL + '/api/notifications/ws'`).

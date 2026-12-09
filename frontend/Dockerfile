@@ -5,7 +5,6 @@ RUN npm install -g pnpm@12.15.0
 WORKDIR /workspace
 
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
-COPY scripts scripts
 COPY packages packages
 RUN pnpm install --frozen-lockfile --prefer-offline
 

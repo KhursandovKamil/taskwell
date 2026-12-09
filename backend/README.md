@@ -6,11 +6,15 @@ Multi-module Spring Boot backend built with Maven.
 
 | Module | Description | Port |
 |--------|-------------|------|
-| `common` | Shared `BaseEntity` + `GlobalExceptionHandler` + DTOs + Kafka serde | — |
-| `task-service` | Task CRUD service, Spring Boot + JPA + PostgreSQL, publishes to Kafka | `8081` |
-| `apigateway` | Spring Cloud Gateway, routes `/api/tasks` → task-service | `8080` |
-| `notification-service` | Notification service: REST API, Kafka consumer, owns `notifications_db` | `8082` |
-| `websocket-service` | WebSocket service: consumes Kafka notifications, pushes to WebSocket clients | `8083` |
+| `common` | Shared `BaseEntity`, `GlobalExceptionHandler`, DTOs, exceptions, JWT security (`@EnableJwtSecurity`), Kafka serde | — |
+| `apigateway` | Spring Cloud Gateway: routes to all services, CORS | `8080` |
+| `auth-service` | Signup, login, refresh-token rotation, email verification, password reset; signs JWTs (RS256); owns `auth_db` | `8081` |
+| `user-service` | Users and profiles; owns `users_db` | `8082` |
+| `task-service` | Task CRUD service, Spring Boot + JPA + PostgreSQL, publishes to Kafka; owns `tasks_db` | `8083` |
+| `notification-service` | Notification service: REST API, Kafka consumer, owns `notifications_db` | `8084` |
+| `websocket-service` | WebSocket service: consumes Kafka notifications, pushes to WebSocket clients | `8085` |
+
+Event flow: task-service → Kafka `new_notifications` → notification-service (persists) → Kafka `notifications` → websocket-service → browser.
 
 ## Build & run profiles (`mvn -P`)
 
@@ -21,10 +25,12 @@ Each service profile builds its required modules and starts the app on its port:
 | Profile | Builds | Runs | Port |
 |---------|--------|------|------|
 | `-P all` | all modules | — (build only) | — |
-| `-P task-service` | `common` + `task-service` | `task-service` | `8081` |
 | `-P apigateway` | `apigateway` | `apigateway` | `8080` |
-| `-P notification-service` | `common` + `notification-service` | `notification-service` | `8082` |
-| `-P websocket-service` | `common` + `websocket-service` | `websocket-service` | `8083` |
+| `-P auth-service` | `common` + `auth-service` | `auth-service` | `8081` |
+| `-P user-service` | `common` + `user-service` | `user-service` | `8082` |
+| `-P task-service` | `common` + `task-service` | `task-service` | `8083` |
+| `-P notification-service` | `common` + `notification-service` | `notification-service` | `8084` |
+| `-P websocket-service` | `common` + `websocket-service` | `websocket-service` | `8085` |
 
 ### Examples
 
@@ -32,54 +38,62 @@ Each service profile builds its required modules and starts the app on its port:
 # Build everything (no app started)
 mvn -P all install
 
-# Build + run task-service on :8081 (blocks)
-mvn -P task-service
-
-# Build + run apigateway on :8080 (blocks)
+# Build + run a service (blocks); ports are in the table above
 mvn -P apigateway
-
-# Build + run notification-service on :8082 (blocks)
+mvn -P auth-service
+mvn -P user-service
+mvn -P task-service
 mvn -P notification-service
-
-# Build + run websocket-service on :8083 (blocks)
 mvn -P websocket-service
 
 # Just package without running (explicit goals override the profile defaultGoal)
 mvn -P task-service package -DskipTests
 ```
 
-`task-service`, `notification-service`, and `websocket-service` depend on `common`, so their profiles build `common` first in the same reactor (`common` is skipped from `spring-boot:run` since it's a shared library, not a runnable app).
+Every service except `apigateway` depends on `common`, so their profiles build `common` first in the same reactor (`common` is skipped from `spring-boot:run` since it's a shared library, not a runnable app).
 
 ## Run locally without Docker
 
+### 0. Generate JWT keys (once)
+
+JWT keys are gitignored. From the repo root:
+
+```bash
+./backend/tools/generate-keys.sh
+```
+
+It generates an RS256 key pair, puts the private key in `auth-service` and the public key in every service that verifies tokens. Requires `openssl`.
+
 ### 1. Start PostgreSQL and Kafka
 
-task-service connects to `jdbc:postgresql://localhost:5432/tasks_db`.
-notification-service connects to `jdbc:postgresql://localhost:5432/notifications_db`.
-Both services use Kafka at `localhost:9092`.
+Each service connects to its own database on `localhost:5432` as `taskwell` / `taskwell`:
 
-If you have Postgres installed locally:
+| Service | Database |
+|---------|----------|
+| auth-service | `auth_db` |
+| user-service | `users_db` |
+| task-service | `tasks_db` |
+| notification-service | `notifications_db` |
+
+Kafka is expected at `localhost:9092` (task-service, notification-service, websocket-service).
+
+The simplest way to get Postgres, Kafka, and Mailpit is the backend compose file, which also creates all four databases on first start via `docker/postgres/initdb/`:
 
 ```bash
-createdb tasks_db
-createdb notifications_db
+docker compose up -d postgres-taskwell-service kafka mailpit
+```
+
+The init script provisions all four databases (`auth_db`, `users_db`, `tasks_db`, `notifications_db`), but only when the Postgres volume is first created. If the volume already exists, create the missing ones manually (`psql -h localhost -U taskwell -d postgres -c "CREATE DATABASE tasks_db OWNER taskwell;"`) or run `docker compose down -v`.
+
+If you use a local Postgres instead:
+
+```bash
+createdb auth_db && createdb users_db && createdb tasks_db && createdb notifications_db
 psql -U postgres -c "CREATE USER taskwell WITH PASSWORD 'taskwell';"
-psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE tasks_db TO taskwell;"
-psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE notifications_db TO taskwell;"
+for db in auth_db users_db tasks_db notifications_db; do
+  psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE $db TO taskwell;"
+done
 ```
-
-Or run just the database with Docker:
-
-```bash
-docker run --name taskwell \
-  -e POSTGRES_USER=taskwell \
-  -e POSTGRES_PASSWORD=taskwell \
-  -p 5432:5432 \
-  -v postgres_taskwell_service_data:/var/lib/postgresql/data \
-  -d postgres:16-alpine
-```
-
-Kafka can be started via `docker-compose.yml` (backend root) or run separately at `localhost:9092`.
 
 ### Local SMTP (Mailpit)
 
@@ -91,46 +105,45 @@ brew install mailpit && mailpit
 
 SMTP listens on `localhost:1025`; the inbox UI is at http://localhost:8025. To keep it running in the background: `brew services start mailpit`.
 
-### 2. Run task-service (port 8081)
+### 2. Run the services
 
-```bash
-mvn -P task-service
-```
+Each command blocks, so use one terminal per service:
 
-### 3. Run apigateway (port 8080)
-
-```bash
-mvn -P apigateway
-```
-
-### 4. Run notification-service (port 8082)
-
-Requires a `notifications_db` Postgres database and Kafka at `localhost:9092`.
-
-```bash
-mvn -P notification-service
-```
-
-### 5. Run websocket-service (port 8083)
-
-No database dependency. Requires Kafka at `localhost:9092`.
-
-```bash
-mvn -P websocket-service
-```
+| Step | Command | Port | Needs |
+|------|---------|------|-------|
+| auth-service | `mvn -P auth-service` | `8081` | `auth_db`, SMTP (Mailpit) |
+| user-service | `mvn -P user-service` | `8082` | `users_db`, auth-service |
+| task-service | `mvn -P task-service` | `8083` | `tasks_db`, Kafka, user-service |
+| notification-service | `mvn -P notification-service` | `8084` | `notifications_db`, Kafka |
+| websocket-service | `mvn -P websocket-service` | `8085` | Kafka (no database) |
+| apigateway | `mvn -P apigateway` | `8080` | the services above |
 
 ## Verify
 
+Business endpoints require a JWT, so sign up (`POST /auth/signup`), verify the email via the link in Mailpit, then log in:
+
 ```bash
-curl http://localhost:8080/api/tasks        # via the gateway
-curl http://localhost:8081/tasks          # task-service directly
-curl http://localhost:8082/notifications    # notification-service
+curl -X POST http://localhost:8080/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"<email>","password":"<password>"}'
+curl -H "Authorization: Bearer <accessToken>" http://localhost:8080/api/tasks
+curl -H "Authorization: Bearer <accessToken>" http://localhost:8080/api/notifications
 ```
 
-For per-service details see `apigateway/README.md`, `task-service/README.md`,
-`notification-service/README.md`, and `websocket-service/README.md`.
+Verification and password-reset emails land in the Mailpit inbox at http://localhost:8025.
+
+For per-service details see `apigateway/README.md`, `auth-service/README.md`, `user-service/README.md`, `task-service/README.md`, `notification-service/README.md`, `websocket-service/README.md`, and `common/README.md`.
+
+## Code formatting
+
+Java is formatted with google-java-format (Spotless). From the repo root:
+
+```bash
+pnpm run format:java   # apply
+pnpm run check:java    # verify
+```
+
+Both use JDK 25 and `-Pall`. The pre-commit hook (husky + lint-staged) formats staged `.java` files with `backend/tools/google-java-format.jar`.
 
 ## Docker
 
-All services are built and run via `docker-compose.yml` (backend root), with
-PostgreSQL (`5432`), Kafka (`9092`), and each service on its own port.
+All services are built and run via `docker-compose.yml` (backend root): PostgreSQL (`5432`), Kafka (`9092`), Mailpit (`1025`/`8025`), and each service on its port (`8080`–`8085`). Generate JWT keys before building images, since the keys are copied into each service image.
