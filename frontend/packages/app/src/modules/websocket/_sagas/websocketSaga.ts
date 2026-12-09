@@ -11,6 +11,7 @@ import {
   RECONNECT_BASE_MS,
   MAX_RECONNECT_MS,
   MAX_RECONNECT_ATTEMPTS,
+  HEALTHY_CONNECTION_MS,
 } from '../_consts';
 
 function extractEvent(message: unknown): string | undefined {
@@ -102,6 +103,9 @@ export function* connectWebSocket(): Generator<any, void, any> {
     }
 
     let exhausted = false;
+    let closeInfo: { code: number; reason: string } | null = null;
+    let openedAt: number | null = null;
+
     try {
       while (true) {
         const message = yield take(channel);
@@ -110,20 +114,6 @@ export function* connectWebSocket(): Generator<any, void, any> {
           yield put(
             websocketSlice.actions.wsError('WebSocket connection error.'),
           );
-
-          failCount += 1;
-
-          if (failCount >= MAX_RECONNECT_ATTEMPTS) {
-            yield put(
-              websocketSlice.actions.wsError(
-                'WebSocket connection failed: stopping reconnection.',
-              ),
-            );
-
-            exhausted = true;
-
-            break;
-          }
 
           break;
         }
@@ -135,19 +125,7 @@ export function* connectWebSocket(): Generator<any, void, any> {
         ) {
           const { code, reason } = message;
 
-          failCount += 1;
-
-          if (failCount >= MAX_RECONNECT_ATTEMPTS) {
-            yield put(
-              websocketSlice.actions.wsError(
-                `WebSocket connection failed (code ${code}): ${reason} Stopping reconnection.`,
-              ),
-            );
-
-            exhausted = true;
-
-            break;
-          }
+          closeInfo = { code, reason };
 
           break;
         }
@@ -157,20 +135,34 @@ export function* connectWebSocket(): Generator<any, void, any> {
           typeof message === 'object' &&
           message.type === WS_OPEN
         ) {
-          failCount = 0;
-          backoffMs = RECONNECT_BASE_MS;
+          openedAt = Date.now();
 
           continue;
         }
 
-        failCount = 0;
-
-        const event = extractEvent(message);
-
-        notify(event, message);
+        notify(extractEvent(message), message);
       }
     } finally {
       yield call([channel, channel.close]);
+    }
+
+    if (openedAt !== null && Date.now() - openedAt >= HEALTHY_CONNECTION_MS) {
+      failCount = 0;
+      backoffMs = RECONNECT_BASE_MS;
+    }
+
+    failCount += 1;
+
+    if (failCount >= MAX_RECONNECT_ATTEMPTS) {
+      yield put(
+        websocketSlice.actions.wsError(
+          closeInfo
+            ? `WebSocket connection failed (code ${closeInfo.code}): ${closeInfo.reason} Stopping reconnection.`
+            : 'WebSocket connection failed: stopping reconnection.',
+        ),
+      );
+
+      exhausted = true;
     }
 
     if (exhausted) {

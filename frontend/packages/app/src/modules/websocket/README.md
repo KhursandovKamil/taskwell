@@ -24,7 +24,7 @@ The `watchWebSocket` saga reconnects with exponential backoff:
 - Base delay: `RECONNECT_BASE_MS` = 1000 ms (1s)
 - Each failed attempt doubles the delay: 1s, 2s, 4s, 8s, …
 - The delay is capped at `MAX_RECONNECT_MS` = 30000 ms (30s)
-- Backoff and the failure counter reset as soon as the socket opens (`onopen`) and on any received message.
+- Backoff and the failure counter reset only when a connection stayed open for at least `HEALTHY_CONNECTION_MS` = 10000 ms before closing. Opening or receiving a message alone does not reset them, so a server that accepts and immediately closes cannot cause a tight reconnect loop.
 - After `MAX_RECONNECT_ATTEMPTS` = 10 consecutive failures, the saga persists a final error via `websocketSlice.actions.wsError`, waits `MAX_RECONNECT_MS`, resets the counters and tries again, so an authenticated user is never left without a socket. Retrying stops only on logout. At most one connection exists at any time.
 
 ## How it wires into the app

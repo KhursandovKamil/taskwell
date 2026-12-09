@@ -5,7 +5,7 @@ import { connectWebSocket, watchWebSocket } from './websocketSaga';
 import { authSlice } from '@modules/auth/_slices';
 import { notificationsSlice } from '@modules/notifications/_slices';
 import { websocketSlice } from '@modules/websocket/_slices';
-import { MAX_RECONNECT_MS } from '../_consts';
+import { HEALTHY_CONNECTION_MS, MAX_RECONNECT_MS } from '../_consts';
 import { subscribe } from '../_utils/subscriptions';
 
 jest.mock('redux-saga/effects', () => {
@@ -211,26 +211,86 @@ describe('websocket saga', () => {
     expect(mockedDelay).toHaveBeenLastCalledWith(2000);
   });
 
-  it('resets backoff and fail count on socket open', async () => {
+  it('keeps growing the delay when the server closes right after open', async () => {
     task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
     await Promise.resolve();
 
-    for (let i = 0; i < 3; i++) {
+    const expected = [1000, 2000, 4000, 8000, 16000, 30000];
+
+    for (const ms of expected) {
       const previous = socket;
+      socket!.open();
+      socket!.closeSocket(1006, '');
+      await waitFor(() => expect(socket).not.toBe(previous));
+
+      expect(mockedDelay).toHaveBeenLastCalledWith(ms);
+    }
+  });
+
+  it('reaches the long retry after repeated open-then-close cycles', async () => {
+    task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
+    await Promise.resolve();
+
+    for (let i = 1; i <= 10; i++) {
+      const previous = socket;
+      socket!.open();
+      socket!.closeSocket(1006, 'gone');
+      await waitFor(() => expect(socket).not.toBe(previous));
+    }
+
+    expect(mockedDelay).toHaveBeenLastCalledWith(MAX_RECONNECT_MS);
+    expect(dispatched).toContainEqual(
+      websocketSlice.actions.wsError(
+        'WebSocket connection failed (code 1006): gone Stopping reconnection.',
+      ),
+    );
+  });
+
+  it('does not reset the backoff when a message arrives on a short-lived connection', async () => {
+    task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
+    await Promise.resolve();
+
+    for (let i = 0; i < 2; i++) {
+      const previous = socket;
+      socket!.open();
+      socket!.receive(JSON.stringify(websocketMessage));
       socket!.closeSocket();
       await waitFor(() => expect(socket).not.toBe(previous));
     }
 
-    expect(mockedDelay).toHaveBeenLastCalledWith(4000);
+    expect(mockedDelay).toHaveBeenLastCalledWith(2000);
+  });
 
-    socket!.open();
-    await Promise.resolve();
+  it('resets backoff and fail count only after the connection stayed healthy', async () => {
+    const now = jest.spyOn(Date, 'now');
+    let time = 1000;
+    now.mockImplementation(() => time);
 
-    const opened = socket;
-    socket!.closeSocket();
-    await waitFor(() => expect(socket).not.toBe(opened));
+    try {
+      task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
+      await Promise.resolve();
 
-    expect(mockedDelay).toHaveBeenLastCalledWith(1000);
+      for (let i = 0; i < 3; i++) {
+        const previous = socket;
+        socket!.closeSocket();
+        await waitFor(() => expect(socket).not.toBe(previous));
+      }
+
+      expect(mockedDelay).toHaveBeenLastCalledWith(4000);
+
+      socket!.open();
+      await Promise.resolve();
+
+      time += HEALTHY_CONNECTION_MS;
+
+      const opened = socket;
+      socket!.closeSocket();
+      await waitFor(() => expect(socket).not.toBe(opened));
+
+      expect(mockedDelay).toHaveBeenLastCalledWith(1000);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('retries on a long timer when the constructor keeps throwing', async () => {
