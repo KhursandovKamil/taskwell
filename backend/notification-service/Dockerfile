@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends maven && rm -rf
 COPY pom.xml pom.xml
 COPY common common
 COPY notification-service notification-service
-RUN mvn -q -pl notification-service -am clean package -DskipTests
+RUN mvn -q -Pnotification-service -pl notification-service -am clean package -DskipTests
 
 FROM eclipse-temurin:27-jre
 WORKDIR /app

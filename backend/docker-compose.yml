@@ -88,6 +88,7 @@ services:
       SPRING_DATASOURCE_USERNAME: taskwell
       SPRING_DATASOURCE_PASSWORD: taskwell
       SMTP_HOST: mailpit
+      USERSERVICE_URL: http://user-service:8082
     depends_on:
       postgres-taskwell-service:
         condition: service_healthy

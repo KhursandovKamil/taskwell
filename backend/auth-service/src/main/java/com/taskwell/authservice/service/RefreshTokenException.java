@@ -1,6 +1,8 @@
 package com.taskwell.authservice.service;
 
-public class RefreshTokenException extends RuntimeException {
+import com.taskwell.common.exception.InvalidCredentialsException;
+
+public class RefreshTokenException extends InvalidCredentialsException {
 
   public RefreshTokenException(String message) {
     super(message);

@@ -7,7 +7,7 @@ COPY pom.xml pom.xml
 COPY common common
 COPY task-service task-service
 COPY apigateway apigateway
-RUN mvn -q -pl apigateway -am clean package -DskipTests
+RUN mvn -q -Papigateway -pl apigateway -am clean package -DskipTests
 
 FROM eclipse-temurin:27-jre
 WORKDIR /app

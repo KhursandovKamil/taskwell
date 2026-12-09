@@ -1,29 +1,55 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Button, Dropdown, Icon, Modal, Tooltip } from '@taskwell/ui';
 import { authSlice } from '@modules/auth/_slices';
+import type { Role } from '@modules/auth/_types';
 import { useLogout } from '@hooks/useLogout';
 
 interface NavMenuItem {
-  label: string;
+  value: string;
+  label?: string;
   path?: string;
-  action?: 'logout';
+  isSeparator?: boolean;
 }
 
-const USER_ITEMS: NavMenuItem[] = [
-  { label: 'Manage tasks', path: '/tasks' },
-  { label: 'Notifications', path: '/notifications' },
-  { label: 'Profile' },
-  { label: 'Logout', action: 'logout' },
-];
-
-const ADMIN_ITEMS: NavMenuItem[] = [
-  { label: 'Manage tasks', path: '/tasks' },
-  { label: 'Notifications', path: '/notifications' },
-  { label: 'Settings' },
-  { label: 'Profile' },
-  { label: 'Logout', action: 'logout' },
+const buildItems = (role: Role) => [
+  {
+    value: 'home',
+    label: 'Home',
+    path: '/',
+  },
+  {
+    value: 'manage-tasks',
+    label: 'Manage tasks',
+    path: '/tasks',
+  },
+  {
+    value: 'notifications',
+    label: 'Notifications',
+    path: '/notifications',
+  },
+  ...(role === 'OWNER' || role === 'ADMIN'
+    ? [
+        {
+          value: 'settings',
+          label: 'Settings',
+        },
+        {
+          value: 'profile',
+          label: 'Profile',
+        },
+      ]
+    : []),
+  {
+    value: 'sep1',
+    isSeparator: true,
+  },
+  {
+    value: 'logout',
+    label: 'Logout',
+    action: 'logout',
+  },
 ];
 
 export const NavMenu = () => {
@@ -32,10 +58,10 @@ export const NavMenu = () => {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const role = useSelector(authSlice.selectors.selectRole);
 
-  const items = role === 'OWNER' || role === 'ADMIN' ? ADMIN_ITEMS : USER_ITEMS;
+  const items = buildItems(role);
 
   const handleSelect = (item: NavMenuItem) => {
-    if (item.action === 'logout') {
+    if (item.value === 'logout') {
       setLogoutConfirmOpen(true);
       return;
     }
@@ -63,16 +89,22 @@ export const NavMenu = () => {
             title="Menu"
           />
         </Dropdown.Toggle>
+
         <Dropdown.Menu>
-          {items.map((item) =>
-            item.path || item.action ? (
-              <Fragment key={item.label}>
-                {item.action === 'logout' && <Dropdown.Divider />}
+          {items.map((item) => {
+            if (item.isSeparator) {
+              return <Dropdown.Divider />;
+            }
+
+            if (item.path) {
+              return (
                 <Dropdown.Item onClick={() => handleSelect(item)}>
                   {item.label}
                 </Dropdown.Item>
-              </Fragment>
-            ) : (
+              );
+            }
+
+            return (
               <Tooltip
                 key={item.label}
                 content="TODO"
@@ -85,10 +117,11 @@ export const NavMenu = () => {
                   {item.label}
                 </Dropdown.Item>
               </Tooltip>
-            ),
-          )}
+            );
+          })}
         </Dropdown.Menu>
       </Dropdown>
+
       {logoutConfirmOpen && (
         <Modal
           show={logoutConfirmOpen}
