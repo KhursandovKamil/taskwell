@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Dropdown, Icon, Modal, Tooltip } from '@taskwell/ui';
 import { authSlice } from '@modules/auth/_slices';
 import type { Role } from '@modules/auth/_types';
-import { useLogout } from '@hooks/useLogout';
+import { useLogout } from '@modules/auth/_hooks/useLogout';
 
 interface NavMenuItem {
   value: string;
