@@ -39,7 +39,8 @@ public class SecurityConfig {
       throws Exception {
     http.csrf(csrf -> csrf.disable())
         .addFilterBefore(jwtAuthFilter, BearerTokenAuthenticationFilter.class)
-        .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+        .authorizeHttpRequests(
+            auth -> auth.requestMatchers("/notifications").permitAll().anyRequest().authenticated())
         .oauth2ResourceServer(oauth2 ->
             oauth2.jwt(jwt ->
                 jwt.decoder(jwtDecoder).jwtAuthenticationConverter(jwtAuthenticationConverter())));

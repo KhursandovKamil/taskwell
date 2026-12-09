@@ -104,6 +104,23 @@ class ApiGatewayWebSocketHandshakeTest {
   }
 
   @Test
+  void accessTokenQueryParamSurvivesRewritePath() {
+    ReactorNettyWebSocketClient client = new ReactorNettyWebSocketClient();
+    HttpHeaders headers = new HttpHeaders();
+    headers.set(HttpHeaders.ORIGIN, ORIGIN);
+
+    client
+        .execute(
+            URI.create(
+                "ws://localhost:" + gatewayPort + "/api/notifications/ws?access_token=abc.def"),
+            headers,
+            session -> session.receive().next().then())
+        .block(TIMEOUT);
+
+    assertThat(BACKEND_PATH.get()).isEqualTo("/notifications?access_token=abc.def");
+  }
+
+  @Test
   void upgradeFromDisallowedOriginIsRejectedByGateway() {
     ReactorNettyWebSocketClient client = new ReactorNettyWebSocketClient();
     HttpHeaders headers = new HttpHeaders();

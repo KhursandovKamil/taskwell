@@ -85,6 +85,41 @@ class WebSocketHandshakeIntegrationTest {
   }
 
   @Test
+  void accessTokenQueryParamHandshakeSucceedsWithoutAuthorizationHeader() throws Exception {
+    RecordingClientHandler client = new RecordingClientHandler();
+    WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
+    headers.set(HttpHeaders.ORIGIN, ALLOWED_ORIGIN);
+    String token = bearer("42").substring("Bearer ".length());
+
+    WebSocketSession session =
+        new StandardWebSocketClient()
+            .execute(
+                client,
+                headers,
+                URI.create("ws://localhost:" + port + "/notifications?access_token=" + token))
+            .get(10, TimeUnit.SECONDS);
+    sessions.add(session);
+
+    assertThat(client.closed.poll(500, TimeUnit.MILLISECONDS)).isNull();
+    assertThat(session.isOpen()).isTrue();
+  }
+
+  @Test
+  void invalidAccessTokenQueryParamIsRejectedWith401() {
+    WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
+    headers.set(HttpHeaders.ORIGIN, ALLOWED_ORIGIN);
+
+    assertThatThrownBy(() ->
+            new StandardWebSocketClient()
+                .execute(
+                    new RecordingClientHandler(),
+                    headers,
+                    URI.create("ws://localhost:" + port + "/notifications?access_token=bad"))
+                .get(10, TimeUnit.SECONDS))
+        .hasStackTraceContaining("401");
+  }
+
+  @Test
   void handshakeWithoutTokenIsRejectedWith401() {
     assertThatThrownBy(() -> connect(new RecordingClientHandler(), ALLOWED_ORIGIN, null))
         .hasStackTraceContaining("401");

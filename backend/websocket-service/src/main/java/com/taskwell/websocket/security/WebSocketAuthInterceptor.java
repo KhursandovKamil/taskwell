@@ -2,6 +2,7 @@ package com.taskwell.websocket.security;
 
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
@@ -12,6 +13,8 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.server.HandshakeInterceptor;
+import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 
 /**
  * Rejects WebSocket handshakes that do not carry a valid Bearer JWT, and binds the authenticated
@@ -21,6 +24,7 @@ import org.springframework.web.socket.server.HandshakeInterceptor;
 public class WebSocketAuthInterceptor implements HandshakeInterceptor {
 
   private static final String ACCOUNT_ID_ATTRIBUTE = "account_id";
+  private static final String ACCESS_TOKEN_PARAM = "access_token";
 
   private final JwtDecoder jwtDecoder;
 
@@ -34,13 +38,12 @@ public class WebSocketAuthInterceptor implements HandshakeInterceptor {
       ServerHttpResponse response,
       WebSocketHandler webSocketHandler,
       Map<String, Object> attributes) {
-    String authHeader = request.getHeaders().getFirst("Authorization");
-    if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-      reject(response, "Missing bearer token");
+    String token = resolveToken(request);
+    if (token == null || token.isBlank()) {
+      reject(response, "Missing token");
       return false;
     }
 
-    String token = authHeader.substring(7);
     try {
       Jwt jwt = jwtDecoder.decode(token);
       Object accountId = jwt.getClaims().get("account_id");
@@ -53,6 +56,23 @@ public class WebSocketAuthInterceptor implements HandshakeInterceptor {
     } catch (JwtException e) {
       reject(response, "Invalid or expired token");
       return false;
+    }
+  }
+
+  private static String resolveToken(ServerHttpRequest request) {
+    String authHeader = request.getHeaders().getFirst("Authorization");
+    if (authHeader != null) {
+      return authHeader.startsWith("Bearer ") ? authHeader.substring(7) : null;
+    }
+    try {
+      String raw =
+          UriComponentsBuilder.fromUri(request.getURI())
+              .build()
+              .getQueryParams()
+              .getFirst(ACCESS_TOKEN_PARAM);
+      return raw == null ? null : UriUtils.decode(raw, StandardCharsets.UTF_8);
+    } catch (IllegalArgumentException e) {
+      return null;
     }
   }
 

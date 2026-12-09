@@ -86,6 +86,7 @@ class WebSocketAuthInterceptorTest {
 
     assertThat(accepted).isFalse();
     assertThat(response.getStatus()).isEqualTo(401);
+    assertThat(response.getErrorMessage()).isEqualTo("Missing token");
     assertThat(attributes).doesNotContainKey("account_id");
   }
 
@@ -154,6 +155,169 @@ class WebSocketAuthInterceptorTest {
 
     assertThat(accepted).isFalse();
     assertThat(response.getStatus()).isEqualTo(401);
+  }
+
+  private static boolean handshakeWithQuery(
+      String query,
+      Map<String, Object> attributes,
+      MockHttpServletResponse response,
+      KeyPair keyPair) {
+    WebSocketAuthInterceptor interceptor =
+        new WebSocketAuthInterceptor(
+            NimbusJwtDecoder.withPublicKey((RSAPublicKey) keyPair.getPublic()).build());
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/notifications");
+    request.setQueryString(query);
+    return interceptor.beforeHandshake(
+        new ServletServerHttpRequest(request),
+        new ServletServerHttpResponse(response),
+        handler(),
+        attributes);
+  }
+
+  @Test
+  void validAccessTokenQueryParamBindsAccountIdWhenHeaderAbsent() throws Exception {
+    KeyPair keyPair = JwtTestKeys.generateKeyPair();
+    Map<String, Object> attributes = new HashMap<>();
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    boolean accepted =
+        handshakeWithQuery(
+            "access_token=" + validTokenFor(keyPair, "account-7"), attributes, response, keyPair);
+
+    assertThat(accepted).isTrue();
+    assertThat(attributes.get("account_id")).isEqualTo("account-7");
+    assertThat(response.getStatus()).isEqualTo(200);
+  }
+
+  @Test
+  void invalidAccessTokenQueryParamRejectsWith401() throws Exception {
+    KeyPair keyPair = JwtTestKeys.generateKeyPair();
+    Map<String, Object> attributes = new HashMap<>();
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    boolean accepted = handshakeWithQuery("access_token=garbage", attributes, response, keyPair);
+
+    assertThat(accepted).isFalse();
+    assertThat(response.getStatus()).isEqualTo(401);
+  }
+
+  @Test
+  void emptyAccessTokenQueryParamRejectsWith401() throws Exception {
+    KeyPair keyPair = JwtTestKeys.generateKeyPair();
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    boolean accepted = handshakeWithQuery("access_token=", new HashMap<>(), response, keyPair);
+
+    assertThat(accepted).isFalse();
+    assertThat(response.getStatus()).isEqualTo(401);
+  }
+
+  @Test
+  void bearerHeaderTakesPrecedenceOverQueryParam() throws Exception {
+    KeyPair keyPair = JwtTestKeys.generateKeyPair();
+    WebSocketAuthInterceptor interceptor =
+        new WebSocketAuthInterceptor(
+            NimbusJwtDecoder.withPublicKey((RSAPublicKey) keyPair.getPublic()).build());
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/notifications");
+    request.addHeader("Authorization", "Bearer " + validTokenFor(keyPair, "header-acc"));
+    request.setQueryString("access_token=garbage");
+    Map<String, Object> attributes = new HashMap<>();
+
+    boolean accepted =
+        interceptor.beforeHandshake(
+            new ServletServerHttpRequest(request),
+            new ServletServerHttpResponse(new MockHttpServletResponse()),
+            handler(),
+            attributes);
+
+    assertThat(accepted).isTrue();
+    assertThat(attributes.get("account_id")).isEqualTo("header-acc");
+  }
+
+  @Test
+  void percentEncodedAccessTokenIsDecoded() throws Exception {
+    KeyPair keyPair = JwtTestKeys.generateKeyPair();
+    Map<String, Object> attributes = new HashMap<>();
+    MockHttpServletResponse response = new MockHttpServletResponse();
+    String encoded = validTokenFor(keyPair, "account-9").replace(".", "%2E");
+
+    boolean accepted = handshakeWithQuery("access_token=" + encoded, attributes, response, keyPair);
+
+    assertThat(accepted).isTrue();
+    assertThat(attributes.get("account_id")).isEqualTo("account-9");
+  }
+
+  @Test
+  void malformedPercentEncodingRejectsWith401() throws Exception {
+    KeyPair keyPair = JwtTestKeys.generateKeyPair();
+    for (String query : new String[] {"access_token=%", "access_token=%zz"}) {
+      MockHttpServletResponse response = new MockHttpServletResponse();
+
+      boolean accepted = handshakeWithQuery(query, new HashMap<>(), response, keyPair);
+
+      assertThat(accepted).isFalse();
+      assertThat(response.getStatus()).isEqualTo(401);
+    }
+  }
+
+  @Test
+  void duplicateAccessTokenParamsUseFirstValue() throws Exception {
+    KeyPair keyPair = JwtTestKeys.generateKeyPair();
+    Map<String, Object> attributes = new HashMap<>();
+
+    boolean accepted =
+        handshakeWithQuery(
+            "access_token="
+                + validTokenFor(keyPair, "first")
+                + "&access_token="
+                + validTokenFor(keyPair, "second"),
+            attributes,
+            new MockHttpServletResponse(),
+            keyPair);
+
+    assertThat(accepted).isTrue();
+    assertThat(attributes.get("account_id")).isEqualTo("first");
+  }
+
+  @Test
+  void duplicateAccessTokenParamsRejectWhenFirstIsInvalid() throws Exception {
+    KeyPair keyPair = JwtTestKeys.generateKeyPair();
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    boolean accepted =
+        handshakeWithQuery(
+            "access_token=garbage&access_token=" + validTokenFor(keyPair, "second"),
+            new HashMap<>(),
+            response,
+            keyPair);
+
+    assertThat(accepted).isFalse();
+    assertThat(response.getStatus()).isEqualTo(401);
+  }
+
+  @Test
+  void nonBearerAuthorizationHeaderRejectsWithoutFallbackToQueryParam() throws Exception {
+    KeyPair keyPair = JwtTestKeys.generateKeyPair();
+    WebSocketAuthInterceptor interceptor =
+        new WebSocketAuthInterceptor(
+            NimbusJwtDecoder.withPublicKey((RSAPublicKey) keyPair.getPublic()).build());
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/notifications");
+    request.addHeader("Authorization", "Basic x");
+    request.setQueryString("access_token=" + validTokenFor(keyPair, "account-1"));
+    MockHttpServletResponse response = new MockHttpServletResponse();
+    Map<String, Object> attributes = new HashMap<>();
+
+    boolean accepted =
+        interceptor.beforeHandshake(
+            new ServletServerHttpRequest(request),
+            new ServletServerHttpResponse(response),
+            handler(),
+            attributes);
+
+    assertThat(accepted).isFalse();
+    assertThat(response.getStatus()).isEqualTo(401);
+    assertThat(response.getErrorMessage()).isEqualTo("Missing token");
+    assertThat(attributes).doesNotContainKey("account_id");
   }
 
   private static String validTokenFor(KeyPair keyPair, String accountId) throws Exception {
