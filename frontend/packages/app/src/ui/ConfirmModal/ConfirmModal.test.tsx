@@ -58,4 +58,19 @@ describe('ConfirmModal', () => {
     setup({ confirmDisabled: true });
     expect(screen.getByText('Delete')).toBeDisabled();
   });
+
+  it('styles the confirm button with the danger token', () => {
+    render(
+      <ConfirmModal
+        show
+        title="Delete thing"
+        message="Sure?"
+        onCancel={jest.fn()}
+        onConfirm={jest.fn()}
+      />,
+    );
+    const button = screen.getByText('Delete');
+    expect(button.className).toContain('!text-[var(--ts-color-danger)]');
+    expect(button.className).toContain('!border-[var(--ts-color-danger)]');
+  });
 });

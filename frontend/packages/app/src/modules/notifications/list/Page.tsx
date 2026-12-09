@@ -329,6 +329,7 @@ export const NotificationsListPage = () => {
                     variant="outline"
                     size="sm"
                     data-testid="bulk-delete"
+                    className="!text-[var(--ts-color-danger)] !border-[var(--ts-color-danger)] hover:!bg-[var(--ts-color-danger)]/10 hover:!text-[var(--ts-color-danger)]"
                     onClick={() => handleBulkAction('delete')}
                   >
                     Delete

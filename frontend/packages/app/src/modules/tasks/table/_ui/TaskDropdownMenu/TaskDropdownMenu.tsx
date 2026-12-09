@@ -111,7 +111,10 @@ export const TaskDropdownMenu = ({
           role="separator"
           className="dropdown-divider"
         />
-        <Dropdown.Item onClick={handleDelete}>
+        <Dropdown.Item
+          onClick={handleDelete}
+          className="!text-[var(--ts-color-danger)] hover:!bg-[var(--ts-color-danger)]/10 hover:!text-[var(--ts-color-danger)]"
+        >
           <Icon
             name="trash-fill"
             size={13}

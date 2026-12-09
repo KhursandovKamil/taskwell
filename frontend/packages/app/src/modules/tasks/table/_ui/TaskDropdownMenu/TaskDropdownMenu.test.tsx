@@ -41,9 +41,10 @@ jest.mock('@taskwell/ui', () => ({
         <button {...props}>{children}</button>
       ),
       Menu: ({ children }: any) => <div>{children}</div>,
-      Item: ({ children, onClick }: any) => (
+      Item: ({ children, onClick, className }: any) => (
         <button
           data-testid="item"
+          className={className}
           onClick={onClick}
         >
           {children}
@@ -175,6 +176,14 @@ describe('TaskDropdownMenu', () => {
   });
 
   describe('delete', () => {
+    it('styles the delete item with the danger token', () => {
+      setup();
+      const item = screen.getByText('Delete').closest('button')!;
+      expect(item.className).toContain('!text-[var(--ts-color-danger)]');
+      expect(item.className).toContain('hover:!bg-[var(--ts-color-danger)]/10');
+      expect(item.className).not.toMatch(/#[0-9a-f]{3,6}/i);
+    });
+
     it('requests deletion of the task without calling the API', () => {
       const { onDeleteRequest, t } = setup();
       fireEvent.click(screen.getByText('Delete'));

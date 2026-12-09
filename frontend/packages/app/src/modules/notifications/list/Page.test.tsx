@@ -373,6 +373,23 @@ describe('NotificationsListPage', () => {
     expect(icon?.getAttribute('name')).toBe('trash');
   });
 
+  it('renders the bulk delete button with the danger token', async () => {
+    getMock.mockResolvedValueOnce({
+      data: { content: [dto({ id: 1 })], totalElements: 1 },
+    });
+    render(
+      <Provider store={makeStore()}>
+        <NotificationsListPage />
+      </Provider>,
+    );
+    await waitFor(() => screen.getByTestId('select-1'));
+    fireEvent.click(screen.getByTestId('select-1'));
+    const button = screen.getByTestId('bulk-delete');
+    expect(button.className).toContain('!text-[var(--ts-color-danger)]');
+    expect(button.className).toContain('!border-[var(--ts-color-danger)]');
+    expect(button.className).not.toMatch(/#[0-9a-f]{3,6}/i);
+  });
+
   it('deletes a single notification', async () => {
     const store = makeStore();
     getMock.mockResolvedValueOnce({

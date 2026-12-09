@@ -33,7 +33,8 @@ export const ConfirmModal = ({
         Cancel
       </Button>
       <Button
-        variant="primary"
+        variant="outline"
+        className="!text-[var(--ts-color-danger)] !border-[var(--ts-color-danger)] hover:!bg-[var(--ts-color-danger)]/10 hover:!text-[var(--ts-color-danger)]"
         onClick={onConfirm}
         disabled={confirmDisabled}
       >
