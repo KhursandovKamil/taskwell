@@ -31,13 +31,13 @@ export function fetchUnreadCount() {
 }
 
 export function markNotificationRead(id: number) {
-  return apiClient.post<NotificationEvent>(`/api/notifications/${id}/read`);
+  return apiClient.patch<NotificationEvent>(`/api/notifications/${id}/read`);
 }
 
 export function markNotificationsRead(ids: number[]) {
   const body: BulkNotificationRequest = { ids };
 
-  return apiClient.post<void, BulkNotificationRequest>(
+  return apiClient.patch<void, BulkNotificationRequest>(
     '/api/notifications/bulk/read',
     body,
   );
@@ -46,7 +46,7 @@ export function markNotificationsRead(ids: number[]) {
 export function markNotificationsUnread(ids: number[]) {
   const body: BulkNotificationRequest = { ids };
 
-  return apiClient.post<void, BulkNotificationRequest>(
+  return apiClient.patch<void, BulkNotificationRequest>(
     '/api/notifications/bulk/unread',
     body,
   );
@@ -55,7 +55,7 @@ export function markNotificationsUnread(ids: number[]) {
 export function deleteNotifications(ids: number[]) {
   const body: BulkNotificationRequest = { ids };
 
-  return apiClient.post<void, BulkNotificationRequest>(
+  return apiClient.patch<void, BulkNotificationRequest>(
     '/api/notifications/bulk/delete',
     body,
   );

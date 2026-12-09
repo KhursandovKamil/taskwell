@@ -11,10 +11,14 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -49,6 +53,28 @@ public class GlobalExceptionHandler {
     body.put("fieldErrors", fieldErrors);
 
     return ResponseEntity.badRequest().body(body);
+  }
+
+  @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+  public ResponseEntity<Map<String, Object>> handleMethodNotSupported(
+      HttpRequestMethodNotSupportedException ex) {
+    log.warn("handleMethodNotSupported: {}", ex.getMessage());
+
+    Map<String, Object> body = new LinkedHashMap<>();
+
+    body.put("timestamp", LocalDateTime.now());
+    body.put("status", HttpStatus.METHOD_NOT_ALLOWED.value());
+    body.put("error", HttpStatus.METHOD_NOT_ALLOWED.getReasonPhrase());
+    body.put("message", ex.getMessage());
+
+    HttpHeaders headers = new HttpHeaders();
+    Set<HttpMethod> supported = ex.getSupportedHttpMethods();
+
+    if (supported != null) {
+      headers.setAllow(supported);
+    }
+
+    return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).headers(headers).body(body);
   }
 
   @ExceptionHandler(Exception.class)
