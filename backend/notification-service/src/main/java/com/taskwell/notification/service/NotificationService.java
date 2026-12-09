@@ -93,11 +93,7 @@ public class NotificationService {
       throw new IllegalArgumentException("Notification event has no accountId: " + event);
     }
 
-    Notification notification = toEntity(event);
-
-    notification.setRead(false);
-
-    Notification saved = repository.save(notification);
+    Notification saved = repository.save(toEntity(event));
 
     log.info("Persisted notification {} for event {}", saved.getId(), event);
 
@@ -124,10 +120,6 @@ public class NotificationService {
   }
 
   private Notification toEntity(NotificationCreateDTO event) {
-    if (event == null) {
-      return null;
-    }
-
     Notification notification = new Notification();
 
     notification.setEntityType(event.entityType());

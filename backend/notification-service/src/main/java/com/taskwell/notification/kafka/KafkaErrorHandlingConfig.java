@@ -1,9 +1,12 @@
 package com.taskwell.notification.kafka;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
+import org.apache.kafka.common.serialization.Serializer;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,35 +22,41 @@ import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 import org.springframework.util.backoff.FixedBackOff;
 
 @Configuration
-public class KafkaErrorHandlingConfig {
+public class KafkaErrorHandlingConfig implements DisposableBean {
 
   static final long RETRY_INTERVAL_MS = 1000L;
   static final long MAX_RETRIES = 3L;
 
-  static KafkaTemplate<Object, Object> deadLetterKafkaTemplate(KafkaProperties properties) {
-    var serializer =
-        new DelegatingByTypeSerializer(
-            Map.of(
-                byte[].class,
-                new ByteArraySerializer(),
-                String.class,
-                new StringSerializer(),
-                Object.class,
-                new JacksonJsonSerializer<>()),
-            true);
+  private DefaultKafkaProducerFactory<Object, Object> deadLetterProducerFactory;
 
-    var factory =
-        new DefaultKafkaProducerFactory<Object, Object>(
-            properties.buildProducerProperties(),
-            new DelegatingByTypeSerializer(Map.of(String.class, new StringSerializer())),
-            serializer);
+  @SuppressWarnings("unchecked")
+  static DefaultKafkaProducerFactory<Object, Object> buildProducerFactory(
+      KafkaProperties properties) {
+    return new DefaultKafkaProducerFactory<>(
+        properties.buildProducerProperties(),
+        (Serializer<Object>) (Serializer<?>) new StringSerializer(),
+        deadLetterValueSerializer());
+  }
 
-    return new KafkaTemplate<>(factory);
+  static Serializer<Object> deadLetterValueSerializer() {
+    Map<Class<?>, Serializer<?>> delegates = new LinkedHashMap<>();
+    delegates.put(byte[].class, new ByteArraySerializer());
+    delegates.put(String.class, new StringSerializer());
+    delegates.put(Object.class, new JacksonJsonSerializer<>());
+    return new DelegatingByTypeSerializer(delegates, true);
   }
 
   @Bean
   public CommonErrorHandler kafkaErrorHandler(KafkaProperties properties) {
-    return buildErrorHandler(deadLetterKafkaTemplate(properties));
+    deadLetterProducerFactory = buildProducerFactory(properties);
+    return buildErrorHandler(new KafkaTemplate<>(deadLetterProducerFactory));
+  }
+
+  @Override
+  public void destroy() {
+    if (deadLetterProducerFactory != null) {
+      deadLetterProducerFactory.destroy();
+    }
   }
 
   static DefaultErrorHandler buildErrorHandler(KafkaOperations<Object, Object> operations) {

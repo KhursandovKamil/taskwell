@@ -99,4 +99,45 @@ class KafkaErrorHandlingConfigTest {
     assertThat(KafkaErrorHandlingConfig.MAX_RETRIES).isEqualTo(3L);
     assertThat(KafkaErrorHandlingConfig.RETRY_INTERVAL_MS).isPositive();
   }
+
+  @Test
+  void valueSerializerLeavesBytesUntouched() {
+    byte[] raw = {1, 2, 3, (byte) 0xFF};
+
+    assertThat(KafkaErrorHandlingConfig.deadLetterValueSerializer().serialize("t", raw))
+        .isEqualTo(raw);
+  }
+
+  @Test
+  void valueSerializerWritesStringsAsUtf8() {
+    assertThat(KafkaErrorHandlingConfig.deadLetterValueSerializer().serialize("t", "plain"))
+        .isEqualTo("plain".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+  }
+
+  @Test
+  void valueSerializerWritesDtoAsJson() {
+    var dto = new NotificationCreateDTO("task", 5L, "updated", 9L);
+
+    byte[] out = KafkaErrorHandlingConfig.deadLetterValueSerializer().serialize("t", dto);
+
+    assertThat(new String(out, java.nio.charset.StandardCharsets.UTF_8))
+        .contains("\"entityType\":\"task\"")
+        .contains("\"accountId\":9");
+  }
+
+  @Test
+  void producerFactoryAcceptsNullKeyAndIsClosedOnDestroy() {
+    var properties = new org.springframework.boot.kafka.autoconfigure.KafkaProperties();
+    properties.setBootstrapServers(List.of("localhost:1"));
+    var config = new KafkaErrorHandlingConfig();
+
+    assertThat(config.kafkaErrorHandler(properties)).isNotNull();
+    var factory = KafkaErrorHandlingConfig.buildProducerFactory(properties);
+    assertThat(factory.getKeySerializerSupplier().get().serialize("t", null)).isNull();
+    assertThat(factory.getKeySerializerSupplier().get().serialize("t", "k"))
+        .isEqualTo("k".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+    config.destroy();
+    new KafkaErrorHandlingConfig().destroy();
+  }
 }

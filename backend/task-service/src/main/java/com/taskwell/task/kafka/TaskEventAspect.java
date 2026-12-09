@@ -50,19 +50,22 @@ public class TaskEventAspect {
   }
 
   private void publish(TaskEventType eventType, Object result, Long taskIdFromArgs) {
-    if (currentAccountId() == null) {
+    Long accountId = currentAccountId();
+    if (accountId == null) {
       log.warn("No account in auth context; skipping task event {}", eventType);
       return;
     }
     switch (eventType) {
       case CREATED -> {
-        NotificationCreateDTO event = buildNotificationCreateDtoFromResult(result, "created");
+        NotificationCreateDTO event =
+            buildNotificationCreateDtoFromResult(result, "created", accountId);
         if (event != null) {
           this.producer.sendTaskCreated(event);
         }
       }
       case UPDATED -> {
-        NotificationCreateDTO event = buildNotificationCreateDtoFromResult(result, "updated");
+        NotificationCreateDTO event =
+            buildNotificationCreateDtoFromResult(result, "updated", accountId);
         if (event != null) {
           this.producer.sendTaskUpdated(event);
         }
@@ -70,22 +73,21 @@ public class TaskEventAspect {
       case DELETED -> {
         if (taskIdFromArgs != null) {
           this.producer.sendTaskDeleted(
-              new NotificationCreateDTO(
-                  TASK_ENTITY, taskIdFromArgs, "deleted", currentAccountId()));
+              new NotificationCreateDTO(TASK_ENTITY, taskIdFromArgs, "deleted", accountId));
         }
       }
     }
   }
 
   private NotificationCreateDTO buildNotificationCreateDtoFromResult(
-      Object result, String eventName) {
+      Object result, String eventName, Long accountId) {
     TaskDTO taskDTO = extractTaskDto(result);
 
     if (taskDTO == null || taskDTO.id() == null) {
       return null;
     }
 
-    return new NotificationCreateDTO(TASK_ENTITY, taskDTO.id(), eventName, currentAccountId());
+    return new NotificationCreateDTO(TASK_ENTITY, taskDTO.id(), eventName, accountId);
   }
 
   private Long currentAccountId() {
