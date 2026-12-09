@@ -2,6 +2,30 @@
 
 Task management SPA (React + TypeScript frontend, Java/Spring Boot microservices backend, PostgreSQL, Redis, Kafka). Users sign up and log in (JWT, RS256), then create, view, update, and delete tasks with checklist items and receive real-time notifications over WebSocket.
 
+## Screenshots
+
+### Tasks dashboard
+<img src="screenshots/tasks-dashboard.jpg" alt="Tasks dashboard" width="800">
+
+### Creating and managing tasks
+| Create a task | Manage tasks |
+| --- | --- |
+| <img src="screenshots/create-tasks.jpg" alt="Create a task" width="400"> | <img src="screenshots/manage-tasks.jpg" alt="Manage tasks" width="400"> |
+
+### Notifications and themes
+| Manage notifications | Theme selector |
+| --- | --- |
+| <img src="screenshots/manage-notifications.jpg" alt="Manage notifications" width="400"> | <img src="screenshots/themes-selector.jpg" alt="Theme selector" width="400"> |
+
+### Authentication
+| Register | Email verification |
+| --- | --- |
+| <img src="screenshots/register.jpg" alt="Register" width="400"> | <img src="screenshots/email-verification.jpg" alt="Email verification" width="400"> |
+
+| Login | Forgot password |
+| --- | --- |
+| <img src="screenshots/login.jpg" alt="Login" width="400"> | <img src="screenshots/forgot-password.jpg" alt="Forgot password" width="400"> |
+
 ## Repository layout
 
 ```
