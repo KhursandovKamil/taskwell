@@ -32,50 +32,6 @@ Task management SPA (React + TypeScript frontend, Java/Spring Boot microservices
 | --- | --- |
 | <img src="screenshots/login.jpg" alt="Login" width="400"> | <img src="screenshots/forgot-password.jpg" alt="Forgot password" width="400"> |
 
-## Repository layout
-
-```
-Taskwell/
-├── docker-compose.yml          # includes backend/docker-compose.yml + frontend
-├── README.md                   # this file
-├── backend/                    # Java/Maven microservices
-│   └── README.md               # source of truth: run backend locally
-├── frontend/                   # pnpm/turborepo monorepo
-│   └── README.md               # source of truth: run frontend locally
-├── docs/adr/                   # architecture decision records (ADRs)
-├── specs/                      # feature specifications
-├── mock-data/                  # SQL seed data (feed-tasks.sql)
-├── CONTEXT.md / GLOSSARY.md    # domain context and language reference
-├── package.json                # root dev tooling: husky, lint-staged, Java format scripts
-└── lint-staged.config.mjs      # pre-commit formatting (Prettier + google-java-format)
-```
-
-## Services and ports
-
-| Service | Port | Notes |
-|---------|------|-------|
-| Frontend (nginx in Docker, rspack dev server locally) | `3000` | Docker maps `3000` → nginx `80` |
-| `apigateway` | `8080` | Single entry point for the frontend |
-| `auth-service` | `8081` | Signup, login, refresh, email verification; owns `auth_db` |
-| `user-service` | `8082` | Users and profiles; owns `users_db` |
-| `task-service` | `8083` | Tasks and checklists; owns `tasks_db`; caches tasks in Redis; publishes to Kafka |
-| `notification-service` | `8084` | Notifications REST API + Kafka consumer; owns `notifications_db` |
-| `websocket-service` | `8085` | Pushes notifications to WebSocket clients |
-| PostgreSQL | `5432` | One instance, one database per service |
-| Redis | `6379` | Task cache for task-service |
-| Kafka | `9092` | KRaft mode, no ZooKeeper |
-| Mailpit (fake SMTP) | `1025` (SMTP), `8025` (web UI) | Catches auth-service emails |
-
-Gateway routes (see `backend/apigateway/README.md`):
-
-| Path | Target |
-|------|--------|
-| `/auth/**` | auth-service |
-| `/api/users/**` | user-service |
-| `/api/tasks/**` | task-service |
-| `/api/notifications/**` | notification-service |
-| `/api/notifications/ws` | websocket-service (WebSocket) |
-
 ## Architecture
 
 ```mermaid
@@ -141,6 +97,50 @@ flowchart TB
     classDef cacheStyle stroke:#ef4444,fill:#fef2f2,color:#111
     classDef messagingStyle stroke:#e879f9,fill:#fdf4ff,color:#111
 ```
+
+## Repository layout
+
+```
+Taskwell/
+├── docker-compose.yml          # includes backend/docker-compose.yml + frontend
+├── README.md                   # this file
+├── backend/                    # Java/Maven microservices
+│   └── README.md               # source of truth: run backend locally
+├── frontend/                   # pnpm/turborepo monorepo
+│   └── README.md               # source of truth: run frontend locally
+├── docs/adr/                   # architecture decision records (ADRs)
+├── specs/                      # feature specifications
+├── mock-data/                  # SQL seed data (feed-tasks.sql)
+├── CONTEXT.md / GLOSSARY.md    # domain context and language reference
+├── package.json                # root dev tooling: husky, lint-staged, Java format scripts
+└── lint-staged.config.mjs      # pre-commit formatting (Prettier + google-java-format)
+```
+
+## Services and ports
+
+| Service | Port | Notes |
+|---------|------|-------|
+| Frontend (nginx in Docker, rspack dev server locally) | `3000` | Docker maps `3000` → nginx `80` |
+| `apigateway` | `8080` | Single entry point for the frontend |
+| `auth-service` | `8081` | Signup, login, refresh, email verification; owns `auth_db` |
+| `user-service` | `8082` | Users and profiles; owns `users_db` |
+| `task-service` | `8083` | Tasks and checklists; owns `tasks_db`; caches tasks in Redis; publishes to Kafka |
+| `notification-service` | `8084` | Notifications REST API + Kafka consumer; owns `notifications_db` |
+| `websocket-service` | `8085` | Pushes notifications to WebSocket clients |
+| PostgreSQL | `5432` | One instance, one database per service |
+| Redis | `6379` | Task cache for task-service |
+| Kafka | `9092` | KRaft mode, no ZooKeeper |
+| Mailpit (fake SMTP) | `1025` (SMTP), `8025` (web UI) | Catches auth-service emails |
+
+Gateway routes (see `backend/apigateway/README.md`):
+
+| Path | Target |
+|------|--------|
+| `/auth/**` | auth-service |
+| `/api/users/**` | user-service |
+| `/api/tasks/**` | task-service |
+| `/api/notifications/**` | notification-service |
+| `/api/notifications/ws` | websocket-service (WebSocket) |
 
 ## Prerequisites
 
