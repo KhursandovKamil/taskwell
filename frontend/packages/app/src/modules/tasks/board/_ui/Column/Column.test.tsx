@@ -54,9 +54,9 @@ const makeStore = (columnState: any = {}) => {
         rollbackSourceStatus: null,
         targetStatus: null,
       },
-      cancel: {
-        cancelLoading: false,
-        cancelTaskId: null,
+      deletion: {
+        deleteLoading: false,
+        deleteTaskId: null,
         error: null,
         rollbackTask: null,
         rollbackIndex: null,

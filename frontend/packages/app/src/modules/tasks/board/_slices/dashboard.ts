@@ -30,9 +30,9 @@ export interface MoveState {
   targetStatus: DashboardColumn['status'] | null;
 }
 
-export interface CancelState {
-  cancelLoading: boolean;
-  cancelTaskId: number | null;
+export interface DeleteState {
+  deleteLoading: boolean;
+  deleteTaskId: number | null;
   error: string | null;
   rollbackTask: TaskListDTO | null;
   rollbackIndex: number | null;
@@ -51,7 +51,7 @@ export interface DashboardState {
   columns: Record<DashboardColumn['status'], ColumnTasksState>;
   drag: DragState;
   move: MoveState;
-  cancel: CancelState;
+  deletion: DeleteState;
   viewTask: TaskDetailState;
   editTask: TaskDetailState;
 }
@@ -81,9 +81,9 @@ const initialMoveState: MoveState = {
   targetStatus: null,
 };
 
-const initialCancelState: CancelState = {
-  cancelLoading: false,
-  cancelTaskId: null,
+const initialDeleteState: DeleteState = {
+  deleteLoading: false,
+  deleteTaskId: null,
   error: null,
   rollbackTask: null,
   rollbackIndex: null,
@@ -103,11 +103,10 @@ export const initialDashboardState: DashboardState = {
     [TaskStatus.TODO]: { ...initialColumnState },
     [TaskStatus.IN_PROGRESS]: { ...initialColumnState },
     [TaskStatus.DONE]: { ...initialColumnState },
-    [TaskStatus.CANCELLED]: { ...initialColumnState },
   },
   drag: { ...initialDragState },
   move: { ...initialMoveState },
-  cancel: { ...initialCancelState },
+  deletion: { ...initialDeleteState },
   viewTask: { ...initialTaskDetailState },
   editTask: { ...initialTaskDetailState },
 };
@@ -343,7 +342,7 @@ export const tasksDashboardSlice = createSlice({
       state.move.targetStatus = null;
     },
 
-    cancelTask: (
+    deleteTask: (
       state,
       action: PayloadAction<{
         taskId: number;
@@ -358,40 +357,40 @@ export const tasksDashboardSlice = createSlice({
         return;
       }
 
-      state.cancel.cancelLoading = true;
-      state.cancel.cancelTaskId = taskId;
-      state.cancel.error = null;
-      state.cancel.targetStatus = status;
-      state.cancel.rollbackTask = { ...task };
-      state.cancel.rollbackIndex = taskIndex;
-      state.cancel.rollbackSourceStatus = status;
+      state.deletion.deleteLoading = true;
+      state.deletion.deleteTaskId = taskId;
+      state.deletion.error = null;
+      state.deletion.targetStatus = status;
+      state.deletion.rollbackTask = { ...task };
+      state.deletion.rollbackIndex = taskIndex;
+      state.deletion.rollbackSourceStatus = status;
 
       column.items.splice(taskIndex, 1);
     },
 
-    cancelTaskSuccess: (state) => {
-      state.cancel.cancelLoading = false;
-      state.cancel.cancelTaskId = null;
-      state.cancel.error = null;
-      state.cancel.rollbackTask = null;
-      state.cancel.rollbackIndex = null;
-      state.cancel.rollbackSourceStatus = null;
-      state.cancel.targetStatus = null;
+    deleteTaskSuccess: (state) => {
+      state.deletion.deleteLoading = false;
+      state.deletion.deleteTaskId = null;
+      state.deletion.error = null;
+      state.deletion.rollbackTask = null;
+      state.deletion.rollbackIndex = null;
+      state.deletion.rollbackSourceStatus = null;
+      state.deletion.targetStatus = null;
     },
 
-    cancelTaskFailure: (
+    deleteTaskFailure: (
       state,
       action: PayloadAction<{
         error: string;
       }>,
     ) => {
       const { error } = action.payload;
-      state.cancel.cancelLoading = false;
-      state.cancel.cancelTaskId = null;
-      state.cancel.error = error;
+      state.deletion.deleteLoading = false;
+      state.deletion.deleteTaskId = null;
+      state.deletion.error = error;
 
       const { rollbackTask, rollbackIndex, rollbackSourceStatus } =
-        state.cancel;
+        state.deletion;
 
       if (
         rollbackSourceStatus != null &&
@@ -410,9 +409,9 @@ export const tasksDashboardSlice = createSlice({
         }
       }
 
-      state.cancel.rollbackTask = null;
-      state.cancel.rollbackIndex = null;
-      state.cancel.rollbackSourceStatus = null;
+      state.deletion.rollbackTask = null;
+      state.deletion.rollbackIndex = null;
+      state.deletion.rollbackSourceStatus = null;
     },
 
     openTaskView: (state, action: PayloadAction<number>) => {
@@ -478,11 +477,11 @@ export const tasksDashboardSlice = createSlice({
     columns: (state) => state.columns,
     drag: (state) => state.drag,
     move: (state) => state.move,
-    cancel: (state) => state.cancel,
+    deletion: (state) => state.deletion,
     viewTask: (state) => state.viewTask,
     editTask: (state) => state.editTask,
     draggingTaskId: (state) => state.drag.draggingTaskId,
-    cancelLoading: (state) => state.cancel.cancelLoading,
-    cancelTaskId: (state) => state.cancel.cancelTaskId,
+    deleteLoading: (state) => state.deletion.deleteLoading,
+    deleteTaskId: (state) => state.deletion.deleteTaskId,
   },
 });

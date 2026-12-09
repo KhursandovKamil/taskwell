@@ -2,9 +2,9 @@
 
 The domain model (`GLOSSARY.md`) defines **Soft delete** for tasks: marking a task as `is_deleted = 1` without removing the row, excluding soft-deleted tasks from default queries. Tasks are removed by soft delete, not by changing status.
 
-The current implementation does the opposite: `TaskService.delete()` calls `taskRepository.delete(task)` — a hard delete that removes the row. The `tasks` table has no `is_deleted` column, and no soft-delete filtering exists in any repository query. The dashboard "Delete" button compounds this by dispatching `cancelTask`, which sets `status = CANCELLED` — a status the domain model declares invalid.
+The current implementation does the opposite: `TaskService.delete()` calls `taskRepository.delete(task)` — a hard delete that removes the row. The `tasks` table has no `is_deleted` column, and no soft-delete filtering exists in any repository query.
 
-We record this as an open contradiction rather than choosing one approach yet. Aligning the code with the domain model (soft delete for tasks) requires: adding an `is_deleted` column to `tasks`, updating all repository queries to filter `WHERE is_deleted = FALSE`, handling cascade behavior for checklist items on soft delete, and changing the frontend delete flow to call the delete endpoint instead of setting `CANCELLED`. This is hard to reverse once data and queries are built around either assumption, and surprising because `GLOSSARY.md` and the code disagree.
+We record this as an open contradiction rather than choosing one approach yet. Aligning the code with the domain model (soft delete for tasks) requires: adding an `is_deleted` column to `tasks`, updating all repository queries to filter `WHERE is_deleted = FALSE`, handling cascade behavior for checklist items on soft delete. This is hard to reverse once data and queries are built around either assumption, and surprising because `GLOSSARY.md` and the code disagree.
 
 ## Considered options
 
@@ -13,5 +13,4 @@ We record this as an open contradiction rather than choosing one approach yet. A
 
 ## Consequences
 
-- Until resolved, the dashboard "Delete" action sets `status = CANCELLED` (invalid per domain model) instead of soft-deleting.
-- `CANCELLED` must be removed from the frontend regardless of which deletion approach wins.
+- Until resolved, the dashboard "Delete" action calls `DELETE /api/tasks/{id}` (hard delete).

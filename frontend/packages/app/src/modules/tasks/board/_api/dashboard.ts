@@ -30,6 +30,10 @@ export function updateTaskStatus(
   });
 }
 
+export function deleteTaskById(id: number) {
+  return apiClient.delete(`/api/tasks/${id}`);
+}
+
 export function fetchTaskById(id: number) {
   return apiClient.get<TaskDTO>(`/api/tasks/${id}`);
 }

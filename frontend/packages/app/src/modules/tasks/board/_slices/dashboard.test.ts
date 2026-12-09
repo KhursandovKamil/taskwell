@@ -7,7 +7,7 @@ import type { TaskListDTO } from '@modules/tasks/board/_types';
 import { TaskStatus } from '@modules/tasks/_types';
 import type { DashboardState } from '@modules/tasks/board/_slices/dashboard';
 
-const { cancelTask, cancelTaskSuccess, cancelTaskFailure } =
+const { deleteTask, deleteTaskSuccess, deleteTaskFailure } =
   tasksDashboardSlice.actions;
 
 function makeTask(overrides: Partial<TaskListDTO>): TaskListDTO {
@@ -97,7 +97,17 @@ describe('sortTasksByUpdatedOnDesc', () => {
   });
 });
 
-function makeCancelState(): DashboardState {
+describe('initialDashboardState', () => {
+  it('has exactly the TODO, IN_PROGRESS and DONE columns', () => {
+    expect(Object.keys(initialDashboardState.columns).sort()).toEqual([
+      'DONE',
+      'IN_PROGRESS',
+      'TODO',
+    ]);
+  });
+});
+
+function makeDeleteState(): DashboardState {
   const state: DashboardState = {
     ...initialDashboardState,
     columns: {
@@ -115,95 +125,95 @@ function makeCancelState(): DashboardState {
   return state;
 }
 
-describe('cancelTask', () => {
-  it('optimistically removes the task from its column and sets cancel loading', () => {
-    const state = makeCancelState();
+describe('deleteTask', () => {
+  it('optimistically removes the task from its column and sets delete loading', () => {
+    const state = makeDeleteState();
     const task = state.columns.TODO.items[1];
 
     const next = tasksDashboardSlice.reducer(
       state,
-      cancelTask({ taskId: task.id, status: TaskStatus.TODO, task }),
+      deleteTask({ taskId: task.id, status: TaskStatus.TODO, task }),
     );
 
     expect(next.columns.TODO.items.map((t) => t.id)).toEqual([1, 3]);
-    expect(next.cancel.cancelLoading).toBe(true);
-    expect(next.cancel.error).toBeNull();
-    expect(next.cancel.targetStatus).toBe('TODO');
-    expect(next.cancel.rollbackTask).toEqual(task);
-    expect(next.cancel.rollbackIndex).toBe(1);
-    expect(next.cancel.rollbackSourceStatus).toBe('TODO');
+    expect(next.deletion.deleteLoading).toBe(true);
+    expect(next.deletion.error).toBeNull();
+    expect(next.deletion.targetStatus).toBe('TODO');
+    expect(next.deletion.rollbackTask).toEqual(task);
+    expect(next.deletion.rollbackIndex).toBe(1);
+    expect(next.deletion.rollbackSourceStatus).toBe('TODO');
   });
 
   it('does nothing when the task is not in the column', () => {
-    const state = makeCancelState();
+    const state = makeDeleteState();
     const missing = makeTask({ id: 999, status: 'TODO' });
 
     const next = tasksDashboardSlice.reducer(
       state,
-      cancelTask({ taskId: 999, status: TaskStatus.TODO, task: missing }),
+      deleteTask({ taskId: 999, status: TaskStatus.TODO, task: missing }),
     );
 
     expect(next.columns.TODO.items.map((t) => t.id)).toEqual([1, 2, 3]);
-    expect(next.cancel.cancelLoading).toBe(false);
+    expect(next.deletion.deleteLoading).toBe(false);
   });
 });
 
-describe('cancelTaskSuccess', () => {
-  it('clears the cancel loading flag and rollback data', () => {
-    const state = makeCancelState();
+describe('deleteTaskSuccess', () => {
+  it('clears the delete loading flag and rollback data', () => {
+    const state = makeDeleteState();
     const loaded = tasksDashboardSlice.reducer(
       state,
-      cancelTask({
+      deleteTask({
         taskId: 2,
         status: TaskStatus.TODO,
         task: state.columns.TODO.items[1],
       }),
     );
 
-    const next = tasksDashboardSlice.reducer(loaded, cancelTaskSuccess());
+    const next = tasksDashboardSlice.reducer(loaded, deleteTaskSuccess());
 
-    expect(next.cancel.cancelLoading).toBe(false);
-    expect(next.cancel.error).toBeNull();
-    expect(next.cancel.rollbackTask).toBeNull();
-    expect(next.cancel.rollbackIndex).toBeNull();
-    expect(next.cancel.rollbackSourceStatus).toBeNull();
-    expect(next.cancel.targetStatus).toBeNull();
+    expect(next.deletion.deleteLoading).toBe(false);
+    expect(next.deletion.error).toBeNull();
+    expect(next.deletion.rollbackTask).toBeNull();
+    expect(next.deletion.rollbackIndex).toBeNull();
+    expect(next.deletion.rollbackSourceStatus).toBeNull();
+    expect(next.deletion.targetStatus).toBeNull();
   });
 });
 
-describe('cancelTaskFailure', () => {
-  it('rolls back the cancelled task to its original column index and sets the error', () => {
-    const state = makeCancelState();
+describe('deleteTaskFailure', () => {
+  it('rolls back the deleted task to its original column index and sets the error', () => {
+    const state = makeDeleteState();
     const task = state.columns.TODO.items[1];
     const rolledBack = tasksDashboardSlice.reducer(
       state,
-      cancelTask({ taskId: task.id, status: TaskStatus.TODO, task }),
+      deleteTask({ taskId: task.id, status: TaskStatus.TODO, task }),
     );
 
     const next = tasksDashboardSlice.reducer(
       rolledBack,
-      cancelTaskFailure({ error: 'Server exploded' }),
+      deleteTaskFailure({ error: 'Server exploded' }),
     );
 
     expect(next.columns.TODO.items.map((t) => t.id)).toEqual([1, 2, 3]);
     expect(next.columns.TODO.items[1]).toEqual({ ...task, status: 'TODO' });
-    expect(next.cancel.cancelLoading).toBe(false);
-    expect(next.cancel.error).toBe('Server exploded');
+    expect(next.deletion.deleteLoading).toBe(false);
+    expect(next.deletion.error).toBe('Server exploded');
 
-    expect(next.cancel.targetStatus).toBe('TODO');
-    expect(next.cancel.rollbackTask).toBeNull();
-    expect(next.cancel.rollbackIndex).toBeNull();
-    expect(next.cancel.rollbackSourceStatus).toBeNull();
+    expect(next.deletion.targetStatus).toBe('TODO');
+    expect(next.deletion.rollbackTask).toBeNull();
+    expect(next.deletion.rollbackIndex).toBeNull();
+    expect(next.deletion.rollbackSourceStatus).toBeNull();
   });
 
   it('exposes state through slice selectors', () => {
     const base: DashboardState = {
       ...initialDashboardState,
       drag: { ...initialDashboardState.drag, draggingTaskId: 7 },
-      cancel: {
-        ...initialDashboardState.cancel,
-        cancelLoading: true,
-        cancelTaskId: 9,
+      deletion: {
+        ...initialDashboardState.deletion,
+        deleteLoading: true,
+        deleteTaskId: 9,
       },
     };
     const root = { [tasksDashboardSlice.name]: base };
@@ -211,11 +221,11 @@ describe('cancelTaskFailure', () => {
     expect(tasksDashboardSlice.selectors.columns(root)).toBe(base.columns);
     expect(tasksDashboardSlice.selectors.drag(root)).toBe(base.drag);
     expect(tasksDashboardSlice.selectors.move(root)).toBe(base.move);
-    expect(tasksDashboardSlice.selectors.cancel(root)).toBe(base.cancel);
+    expect(tasksDashboardSlice.selectors.deletion(root)).toBe(base.deletion);
     expect(tasksDashboardSlice.selectors.viewTask(root)).toBe(base.viewTask);
     expect(tasksDashboardSlice.selectors.editTask(root)).toBe(base.editTask);
     expect(tasksDashboardSlice.selectors.draggingTaskId(root)).toBe(7);
-    expect(tasksDashboardSlice.selectors.cancelLoading(root)).toBe(true);
-    expect(tasksDashboardSlice.selectors.cancelTaskId(root)).toBe(9);
+    expect(tasksDashboardSlice.selectors.deleteLoading(root)).toBe(true);
+    expect(tasksDashboardSlice.selectors.deleteTaskId(root)).toBe(9);
   });
 });

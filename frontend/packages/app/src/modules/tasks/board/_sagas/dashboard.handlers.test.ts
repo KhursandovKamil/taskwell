@@ -70,9 +70,9 @@ function makeMockState(overrides: Record<string, any> = {}): RootState {
         rollbackSourceStatus: null,
         targetStatus: null,
       },
-      cancel: {
-        cancelLoading: false,
-        cancelTaskId: null,
+      deletion: {
+        deleteLoading: false,
+        deleteTaskId: null,
         error: null,
         rollbackTask: null,
         rollbackIndex: null,

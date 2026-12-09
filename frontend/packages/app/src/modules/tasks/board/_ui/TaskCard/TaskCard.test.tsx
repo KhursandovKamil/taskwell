@@ -1,4 +1,4 @@
-import { render, fireEvent, cleanup } from '@testing-library/react';
+import { render, fireEvent, cleanup, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { TaskCard } from './TaskCard';
@@ -11,23 +11,30 @@ jest.mock('@modules/tasks/_ui/StatusBadge', () => ({
   )),
 }));
 
-jest.mock('@taskwell/ui', () => ({
-  Modal: jest.fn(({ children }: { children: any }) => (
+jest.mock('@taskwell/ui', () => {
+  const Modal: any = ({ children }: { children: any }) => (
     <div data-testid="mock-modal">{children}</div>
-  )),
-  Header: jest.fn(({ children }: any) => (
-    <div data-testid="mock-header">{children}</div>
-  )),
-  Button: jest.fn(({ children, onClick, ...props }: any) => (
-    <button
-      data-testid="mock-button"
-      onClick={onClick}
-      {...props}
-    >
-      {children}
-    </button>
-  )),
-}));
+  );
+  Modal.Header = ({ children }: any) => <div>{children}</div>;
+  Modal.Title = ({ children }: any) => <div>{children}</div>;
+  Modal.Body = ({ children }: any) => <div>{children}</div>;
+  Modal.Footer = ({ children }: any) => <div>{children}</div>;
+  return {
+    Modal,
+    Header: jest.fn(({ children }: any) => (
+      <div data-testid="mock-header">{children}</div>
+    )),
+    Button: jest.fn(({ children, onClick, ...props }: any) => (
+      <button
+        data-testid="mock-button"
+        onClick={onClick}
+        {...props}
+      >
+        {children}
+      </button>
+    )),
+  };
+});
 
 const makeTask = (overrides: Partial<TaskListDTO> = {}): TaskListDTO => ({
   id: 1,
@@ -47,7 +54,7 @@ const makeStore = (overrides: any = {}) => {
         dragSourceStatus: null,
         dragTargetStatus: null,
       },
-      cancel: { cancelLoading: false, cancelTaskId: null, error: null },
+      deletion: { deleteLoading: false, deleteTaskId: null, error: null },
       viewTask: { taskId: null, task: null, loading: false, error: null },
       ...overrides,
     },
@@ -78,7 +85,7 @@ describe('TaskCard', () => {
     expect(getByText('Test Task')).not.toBeNull();
   });
 
-  it('renders cancel button', () => {
+  it('renders delete button', () => {
     const store = makeStore();
     const task = makeTask();
     const { getByTestId } = render(
@@ -89,7 +96,52 @@ describe('TaskCard', () => {
         />
       </Provider>,
     );
-    expect(getByTestId(`task-card-cancel-${task.id}`)).not.toBeNull();
+    expect(getByTestId(`task-card-delete-${task.id}`)).not.toBeNull();
+  });
+
+  it('disables delete button while any deletion is in progress', () => {
+    const store = makeStore({
+      deletion: { deleteLoading: true, deleteTaskId: 99, error: null },
+    });
+    const task = makeTask();
+    const { getByTestId } = render(
+      <Provider store={store}>
+        <TaskCard
+          task={task}
+          columnStatus={TaskStatus.TODO}
+        />
+      </Provider>,
+    );
+    expect(
+      (getByTestId(`task-card-delete-${task.id}`) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
+  it('does not open the card when confirm modal buttons are clicked', () => {
+    const store = makeStore();
+    const dispatchSpy = jest.spyOn(store, 'dispatch');
+    const task = makeTask();
+    const { getByTestId, queryByTestId } = render(
+      <Provider store={store}>
+        <TaskCard
+          task={task}
+          columnStatus={TaskStatus.TODO}
+        />
+      </Provider>,
+    );
+    fireEvent.click(getByTestId(`task-card-delete-${task.id}`));
+    expect(queryByTestId('mock-modal')).not.toBeNull();
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(dispatchSpy).not.toHaveBeenCalled();
+    expect(queryByTestId('mock-modal')).toBeNull();
+
+    fireEvent.click(getByTestId(`task-card-delete-${task.id}`));
+    fireEvent.click(screen.getByText('Delete'));
+    expect(dispatchSpy).toHaveBeenCalledTimes(1);
+    expect(dispatchSpy.mock.calls[0][0]).toMatchObject({
+      type: expect.stringContaining('deleteTask'),
+    });
   });
 
   it('is draggable', () => {

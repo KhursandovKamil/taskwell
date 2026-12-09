@@ -25,8 +25,8 @@ A single step that belongs to a **Task**, with a title and a completed/not-compl
 _Avoid_: subtask, step
 
 **Status**:
-A free-form text label on a **Task** that expresses where it is in its lifecycle. The only canonical values are `TODO`, `IN PROGRESS`, and `DONE`; no other status (including `CANCELLED`) is valid. A task is "completed" when its status is `DONE`; there is no separate completed flag on a task. Tasks are removed by soft delete, not by changing status.
-_Avoid_: state, condition, cancelled
+A free-form text label on a **Task** that expresses where it is in its lifecycle. The only canonical values are `TODO`, `IN PROGRESS`, and `DONE`; no other status is valid. A task is "completed" when its status is `DONE`; there is no separate completed flag on a task. Tasks are removed by soft delete, not by changing status.
+_Avoid_: state, condition
 
 **Completed task**:
 A **Task** whose status denotes completion (conventionally DONE). Contrast with a **Checklist item**, which carries its own completed flag; completing every item does not by itself complete the **Task**.

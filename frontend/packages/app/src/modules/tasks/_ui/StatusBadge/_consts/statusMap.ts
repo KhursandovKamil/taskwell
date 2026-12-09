@@ -18,10 +18,5 @@ export const statusMap: Record<TaskStatus | 'ALL', StatusEntry> = {
     variant: 'success',
     icon: 'check-circle',
   },
-  [TaskStatus.CANCELLED]: {
-    label: 'Cancelled',
-    variant: 'secondary',
-    icon: 'x-circle',
-  },
   ALL: { label: 'All statuses', variant: 'secondary', icon: 'circle' },
 };

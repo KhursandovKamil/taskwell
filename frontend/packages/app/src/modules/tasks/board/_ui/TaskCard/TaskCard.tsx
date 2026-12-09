@@ -47,11 +47,11 @@ export const TaskCard = ({
     tasksDashboardSlice.selectors.draggingTaskId,
   );
   const isDragging = draggingTaskId === task.id;
-  const cancelLoading = useSelector(
-    tasksDashboardSlice.selectors.cancelLoading,
+  const deleteLoading = useSelector(
+    tasksDashboardSlice.selectors.deleteLoading,
   );
-  const cancelTaskId = useSelector(tasksDashboardSlice.selectors.cancelTaskId);
-  const isCancelling = cancelLoading && cancelTaskId === task.id;
+  const deleteTaskId = useSelector(tasksDashboardSlice.selectors.deleteTaskId);
+  const isDeleting = deleteLoading && deleteTaskId === task.id;
 
   const viewTask = useSelector(tasksDashboardSlice.selectors.viewTask);
   const taskData: TaskDTO | null =
@@ -127,7 +127,7 @@ export const TaskCard = ({
   const handleConfirmDelete = useCallback(() => {
     setDeleteConfirmOpen(false);
     dispatch(
-      tasksDashboardSlice.actions.cancelTask({
+      tasksDashboardSlice.actions.deleteTask({
         taskId: task.id,
         status: columnStatus,
         task,
@@ -155,16 +155,17 @@ export const TaskCard = ({
   }, [dispatch, task.id, onEditTask]);
 
   return (
-    <div
-      ref={cardRef}
-      data-testid={`task-card-${task.id}`}
-      draggable={true}
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-      onClick={handleCardClick}
-      aria-grabbed={isDragging}
-      aria-label={`Drag ${task.name} between columns`}
-      className={`
+    <>
+      <div
+        ref={cardRef}
+        data-testid={`task-card-${task.id}`}
+        draggable={true}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onClick={handleCardClick}
+        aria-grabbed={isDragging}
+        aria-label={`Drag ${task.name} between columns`}
+        className={`
         flex
         items-center
         gap-2
@@ -185,15 +186,15 @@ export const TaskCard = ({
         ease-out
         ${isDragging ? 'opacity-50 scale-95' : ''}
       `}
-    >
-      <span className="truncate">{task.name}</span>
-      <button
-        type="button"
-        onClick={handleDeleteClick}
-        disabled={isCancelling}
-        aria-label={`Delete ${task.name}`}
-        data-testid={`task-card-cancel-${task.id}`}
-        className={`
+      >
+        <span className="truncate">{task.name}</span>
+        <button
+          type="button"
+          onClick={handleDeleteClick}
+          disabled={deleteLoading}
+          aria-label={`Delete ${task.name}`}
+          data-testid={`task-card-delete-${task.id}`}
+          className={`
           flex-shrink-0
           p-1
           leading-none
@@ -204,18 +205,18 @@ export const TaskCard = ({
           transition-colors
           disabled:opacity-50
           disabled:cursor-not-allowed
-          ${isCancelling ? 'animate-pulse' : ''}
+          ${isDeleting ? 'animate-pulse' : ''}
         `}
-      >
-        {isCancelling ? '…' : '×'}
-      </button>
-      <div
-        ref={popoverRef}
-        data-testid={`task-popover-${task.id}`}
-        onClick={(e) => {
-          e.stopPropagation();
-        }}
-        className={`
+        >
+          {isDeleting ? '…' : '×'}
+        </button>
+        <div
+          ref={popoverRef}
+          data-testid={`task-popover-${task.id}`}
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
+          className={`
           fixed
           z-50
           flex
@@ -235,88 +236,89 @@ export const TaskCard = ({
           ease-out
           ${popoverOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}
         `}
-        style={anchor}
-      >
-        {taskData ? (
-          <>
-            <div className="flex items-start gap-2">
-              <Header
-                size={3}
-                className="flex-1 min-w-0 text-sm font-semibold text-[var(--ts-color-text)] break-words leading-snug"
-              >
-                {taskData.name}
-              </Header>
-              <StatusBadge status={taskData.status} />
-              <button
-                type="button"
-                onClick={handleClosePopover}
-                aria-label="Close task details"
-                data-testid={`task-card-close-${task.id}`}
-                className="flex-shrink-0 p-1 leading-none text-[var(--ts-color-text-muted)] hover:text-[var(--ts-color-danger)] rounded hover:bg-[var(--ts-color-danger)]/10 transition-colors"
-              >
-                ×
-              </button>
-            </div>
-            {taskData.description ? (
-              <p className="mt-1 text-sm text-[var(--ts-color-text-muted)] leading-relaxed break-words">
-                {taskData.description}
-              </p>
-            ) : null}
-            <div className="mt-2">
-              <Header
-                size={4}
-                className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--ts-color-text-muted)]"
-              >
-                Checklist items
-              </Header>
-              {taskData.checklistItems.length > 0 ? (
-                <ul className="list-disc list-inside space-y-1 break-words">
-                  {taskData.checklistItems.map((item) => (
-                    <li
-                      key={item.id}
-                      className="text-sm text-[var(--ts-color-text)]"
-                    >
-                      {item.isCompleted ? '(✓) ' : ''}
-                      {item.title}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-xs text-[var(--ts-color-text-muted)]">
-                  No checklist items.
+          style={anchor}
+        >
+          {taskData ? (
+            <>
+              <div className="flex items-start gap-2">
+                <Header
+                  size={3}
+                  className="flex-1 min-w-0 text-sm font-semibold text-[var(--ts-color-text)] break-words leading-snug"
+                >
+                  {taskData.name}
+                </Header>
+                <StatusBadge status={taskData.status} />
+                <button
+                  type="button"
+                  onClick={handleClosePopover}
+                  aria-label="Close task details"
+                  data-testid={`task-card-close-${task.id}`}
+                  className="flex-shrink-0 p-1 leading-none text-[var(--ts-color-text-muted)] hover:text-[var(--ts-color-danger)] rounded hover:bg-[var(--ts-color-danger)]/10 transition-colors"
+                >
+                  ×
+                </button>
+              </div>
+              {taskData.description ? (
+                <p className="mt-1 text-sm text-[var(--ts-color-text-muted)] leading-relaxed break-words">
+                  {taskData.description}
                 </p>
-              )}
-            </div>
-            <div className="mt-3 flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleView();
-                }}
-                data-testid={`task-card-view-${task.id}`}
-              >
-                View
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleEdit();
-                }}
-                data-testid={`task-card-edit-${task.id}`}
-              >
-                Edit
-              </Button>
-            </div>
-          </>
-        ) : (
-          <p className="text-xs text-[var(--ts-color-text-muted)]">
-            {viewError ? viewError : 'Loading task details…'}
-          </p>
-        )}
+              ) : null}
+              <div className="mt-2">
+                <Header
+                  size={4}
+                  className="mb-1 text-xs font-semibold uppercase tracking-wider text-[var(--ts-color-text-muted)]"
+                >
+                  Checklist items
+                </Header>
+                {taskData.checklistItems.length > 0 ? (
+                  <ul className="list-disc list-inside space-y-1 break-words">
+                    {taskData.checklistItems.map((item) => (
+                      <li
+                        key={item.id}
+                        className="text-sm text-[var(--ts-color-text)]"
+                      >
+                        {item.isCompleted ? '(✓) ' : ''}
+                        {item.title}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-[var(--ts-color-text-muted)]">
+                    No checklist items.
+                  </p>
+                )}
+              </div>
+              <div className="mt-3 flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleView();
+                  }}
+                  data-testid={`task-card-view-${task.id}`}
+                >
+                  View
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleEdit();
+                  }}
+                  data-testid={`task-card-edit-${task.id}`}
+                >
+                  Edit
+                </Button>
+              </div>
+            </>
+          ) : (
+            <p className="text-xs text-[var(--ts-color-text-muted)]">
+              {viewError ? viewError : 'Loading task details…'}
+            </p>
+          )}
+        </div>
       </div>
       {deleteConfirmOpen && (
         <Modal
@@ -335,7 +337,7 @@ export const TaskCard = ({
               Cancel
             </Button>
             <Button
-              variant="primary"
+              variant="danger"
               onClick={handleConfirmDelete}
             >
               Delete
@@ -343,7 +345,7 @@ export const TaskCard = ({
           </Modal.Footer>
         </Modal>
       )}
-    </div>
+    </>
   );
 };
 

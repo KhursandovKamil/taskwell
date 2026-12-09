@@ -14,7 +14,7 @@ export const Column = ({ column }: ColumnProps) => {
 
   const drag = useSelector(tasksDashboardSlice.selectors.drag);
   const move = useSelector(tasksDashboardSlice.selectors.move);
-  const cancel = useSelector(tasksDashboardSlice.selectors.cancel);
+  const deletion = useSelector(tasksDashboardSlice.selectors.deletion);
   const { draggingTaskId, dragSourceStatus, dragTargetStatus } = drag;
 
   const viewTask = useSelector(tasksDashboardSlice.selectors.viewTask);
@@ -66,7 +66,7 @@ export const Column = ({ column }: ColumnProps) => {
   const columnError =
     error ||
     (move.targetStatus === column.status ? move.error : null) ||
-    (cancel.targetStatus === column.status ? cancel.error : null);
+    (deletion.targetStatus === column.status ? deletion.error : null);
 
   const prevParamsRef = useRef<{
     status: string;

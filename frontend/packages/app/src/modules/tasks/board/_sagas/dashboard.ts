@@ -3,10 +3,10 @@ import {
   fetchTasksByStatus,
   updateTaskStatus,
   fetchTaskById,
+  deleteTaskById,
 } from '@modules/tasks/board/_api';
 import { tasksDashboardSlice } from '@modules/tasks/board/_slices';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
-import { TaskStatus } from '@modules/tasks/_types';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 
 interface TasksPage {
@@ -112,20 +112,15 @@ export function* handleMoveTask(
   }
 }
 
-export function* handleCancelTask(
-  action: ReturnType<typeof tasksDashboardSlice.actions.cancelTask>,
+export function* handleDeleteTask(
+  action: ReturnType<typeof tasksDashboardSlice.actions.deleteTask>,
 ): Generator<any, void, any> {
-  const { taskId, status, task } = action.payload;
+  const { taskId, status } = action.payload;
 
   try {
-    yield call(() =>
-      updateTaskStatus(taskId, TaskStatus.CANCELLED, {
-        name: task.name,
-        description: task.description,
-      }),
-    );
+    yield call(() => deleteTaskById(taskId));
 
-    yield put(tasksDashboardSlice.actions.cancelTaskSuccess());
+    yield put(tasksDashboardSlice.actions.deleteTaskSuccess());
     yield put(
       tasksDashboardSlice.actions.loadColumnTasks({
         status,
@@ -135,10 +130,10 @@ export function* handleCancelTask(
     );
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : 'Failed to cancel task.';
+      error instanceof Error ? error.message : 'Failed to delete task.';
 
     yield put(
-      tasksDashboardSlice.actions.cancelTaskFailure({ error: message }),
+      tasksDashboardSlice.actions.deleteTaskFailure({ error: message }),
     );
   }
 }
@@ -198,7 +193,7 @@ export function* dashboardSaga(): Generator<any, void, any> {
       handleLoadColumnTasksNext,
     ),
     takeEvery(tasksDashboardSlice.actions.moveTask.type, handleMoveTask),
-    takeEvery(tasksDashboardSlice.actions.cancelTask.type, handleCancelTask),
+    takeEvery(tasksDashboardSlice.actions.deleteTask.type, handleDeleteTask),
     takeEvery(
       tasksDashboardSlice.actions.openTaskView.type,
       handleOpenTaskView,

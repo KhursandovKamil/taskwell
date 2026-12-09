@@ -38,7 +38,7 @@ Taskwell is a task management SPA: React + TypeScript frontend (turborepo monore
 
 ## Known contradictions (tracked in ADRs)
 
-- ADR 0010: `GLOSSARY.md` says tasks are soft-deleted; `TaskService.delete()` hard-deletes; dashboard "Delete" sets `status = CANCELLED` (invalid). Resolving this is tracked by spec `specs/6-tasks-cancelled-status-removal/` (frontend CANCELLED removal) plus a future backend soft-delete alignment.
+- ADR 0010: `GLOSSARY.md` says tasks are soft-deleted; `TaskService.delete()` hard-deletes; dashboard "Delete" calls the hard-delete endpoint. Aligning with soft delete is a future backend change.
 
 ## Ports
 

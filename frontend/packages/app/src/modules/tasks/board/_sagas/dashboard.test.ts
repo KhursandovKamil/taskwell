@@ -1,14 +1,14 @@
-import { handleCancelTask } from '@modules/tasks/board/_sagas/dashboard';
+import { handleDeleteTask } from '@modules/tasks/board/_sagas/dashboard';
 import { tasksDashboardSlice } from '@modules/tasks/board/_slices';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
 import { TaskStatus } from '@modules/tasks/_types';
 import { apiClient } from '@api/client';
 
 jest.mock('@api/client', () => ({
-  apiClient: { put: jest.fn() },
+  apiClient: { delete: jest.fn() },
 }));
 
-const putMock = apiClient.put as jest.Mock;
+const deleteMock = apiClient.delete as jest.Mock;
 
 const task: TaskListDTO = {
   id: 7,
@@ -19,15 +19,15 @@ const task: TaskListDTO = {
   updatedOn: '2024-01-01T00:00:00Z',
 };
 
-const action = tasksDashboardSlice.actions.cancelTask({
+const action = tasksDashboardSlice.actions.deleteTask({
   taskId: task.id,
   status: TaskStatus.TODO,
   task,
 });
 
 beforeEach(() => {
-  putMock.mockReset();
-  putMock.mockResolvedValue({});
+  deleteMock.mockReset();
+  deleteMock.mockResolvedValue({});
 });
 
 function takeCallEffect(gen: Generator) {
@@ -37,24 +37,19 @@ function takeCallEffect(gen: Generator) {
   return result.value;
 }
 
-describe('handleCancelTask', () => {
-  it('calls PUT /api/tasks/{id} with status=CANCELLED, then confirms and refetches the source column', () => {
-    const gen = handleCancelTask(action);
+describe('handleDeleteTask', () => {
+  it('calls DELETE /api/tasks/{id}, then confirms and refetches the source column', () => {
+    const gen = handleDeleteTask(action);
     const callEffect = takeCallEffect(gen);
 
     const apiPromise = callEffect.payload.fn();
-    expect(putMock).toHaveBeenCalledTimes(1);
-    expect(putMock).toHaveBeenCalledWith('/api/tasks/7', {
-      name: 'Write spec',
-      description: 'Draft the spec',
-      status: 'CANCELLED',
-      checklistItems: null,
-    });
+    expect(deleteMock).toHaveBeenCalledTimes(1);
+    expect(deleteMock).toHaveBeenCalledWith('/api/tasks/7');
 
     const successPut = gen.next(apiPromise).value;
     expect(successPut.type).toBe('PUT');
     expect(successPut.payload.action).toEqual(
-      tasksDashboardSlice.actions.cancelTaskSuccess(),
+      tasksDashboardSlice.actions.deleteTaskSuccess(),
     );
 
     const refetchPut = gen.next().value;
@@ -70,10 +65,10 @@ describe('handleCancelTask', () => {
     expect(gen.next().done).toBe(true);
   });
 
-  it('dispatches cancelTaskFailure with the error when the API call fails', () => {
-    putMock.mockRejectedValue(new Error('boom'));
+  it('dispatches deleteTaskFailure with the error when the API call fails', () => {
+    deleteMock.mockRejectedValue(new Error('boom'));
 
-    const gen = handleCancelTask(action);
+    const gen = handleDeleteTask(action);
     const callEffect = takeCallEffect(gen);
 
     void callEffect.payload.fn().catch(() => {});
@@ -81,7 +76,7 @@ describe('handleCancelTask', () => {
     const failurePut = gen.throw(new Error('boom')).value;
     expect(failurePut.type).toBe('PUT');
     expect(failurePut.payload.action).toEqual(
-      tasksDashboardSlice.actions.cancelTaskFailure({ error: 'boom' }),
+      tasksDashboardSlice.actions.deleteTaskFailure({ error: 'boom' }),
     );
 
     expect(gen.next().done).toBe(true);
