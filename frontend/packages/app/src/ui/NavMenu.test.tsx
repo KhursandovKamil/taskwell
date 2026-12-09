@@ -1,0 +1,138 @@
+import '@testing-library/jest-dom';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import * as React from 'react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
+import { useNavigate } from 'react-router-dom';
+import { NavMenu } from './NavMenu';
+import { authSlice, initialAuthState } from '@modules/auth/_slices/authSlice';
+import type { Role } from '@modules/auth/_types';
+
+jest.mock('react-router-dom', () => ({
+  useNavigate: jest.fn(),
+}));
+
+jest.mock('@taskwell/ui', () => {
+  const Ctx = React.createContext({ open: false, toggle: () => {} });
+  const Dropdown: any = ({ children }: any) => {
+    const [open, setOpen] = React.useState(false);
+    return (
+      <Ctx.Provider value={{ open, toggle: () => setOpen((o: boolean) => !o) }}>
+        {children}
+      </Ctx.Provider>
+    );
+  };
+  Dropdown.Toggle = ({ children, bsPrefix, ...props }: any) => {
+    const { toggle } = React.useContext(Ctx);
+    return (
+      <button
+        type="button"
+        onClick={toggle}
+        {...props}
+      >
+        {children}
+      </button>
+    );
+  };
+  Dropdown.Menu = ({ children }: any) => {
+    const { open } = React.useContext(Ctx);
+    return open ? <div role="menu">{children}</div> : null;
+  };
+  Dropdown.Item = ({ children, as: As = 'button', ...props }: any) => (
+    <As {...props}>{children}</As>
+  );
+  return { Dropdown, Icon: () => <i data-testid="mock-icon" /> };
+});
+
+const makeStore = (role: Role | null) =>
+  configureStore({
+    reducer: { [authSlice.name]: authSlice.reducer },
+    preloadedState: {
+      [authSlice.name]: { ...initialAuthState, role, isAuthenticated: true },
+    },
+  });
+
+const renderMenu = (role: Role | null) => {
+  const navigate = jest.fn();
+  (useNavigate as jest.Mock).mockReturnValue(navigate);
+  const store = makeStore(role);
+  render(
+    <Provider store={store}>
+      <NavMenu />
+    </Provider>,
+  );
+  return { navigate, store };
+};
+
+const openMenu = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Open main menu' }));
+
+const labels = () =>
+  Array.from(screen.getByRole('menu').children).map((el) => el.textContent);
+
+describe('NavMenu', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('keeps the menu closed until the bars button is clicked', () => {
+    renderMenu('USER');
+    expect(screen.queryByRole('menu')).toBeNull();
+    openMenu();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it.each<Role>(['OWNER', 'ADMIN'])('shows the full menu for %s', (role) => {
+    renderMenu(role);
+    openMenu();
+    expect(labels()).toEqual([
+      'Manage tasks',
+      'Notifications',
+      'Settings',
+      'Profile',
+      'Logout',
+    ]);
+  });
+
+  it('shows the reduced menu for USER', () => {
+    renderMenu('USER');
+    openMenu();
+    expect(labels()).toEqual([
+      'Manage tasks',
+      'Notifications',
+      'Profile',
+      'Logout',
+    ]);
+  });
+
+  it('falls back to the USER menu when role is missing', () => {
+    renderMenu(null);
+    openMenu();
+    expect(screen.queryByText('Settings')).toBeNull();
+  });
+
+  it('navigates to /tasks and /notifications', () => {
+    const { navigate } = renderMenu('ADMIN');
+    openMenu();
+    fireEvent.click(screen.getByText('Manage tasks'));
+    expect(navigate).toHaveBeenCalledWith('/tasks');
+    fireEvent.click(screen.getByText('Notifications'));
+    expect(navigate).toHaveBeenCalledWith('/notifications');
+  });
+
+  it('does not navigate for label-only items', () => {
+    const { navigate } = renderMenu('OWNER');
+    openMenu();
+    fireEvent.click(screen.getByText('Settings'));
+    fireEvent.click(screen.getByText('Profile'));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('logs out and redirects to /login on Logout', () => {
+    const { navigate, store } = renderMenu('USER');
+    openMenu();
+    fireEvent.click(screen.getByText('Logout'));
+    expect(store.getState()[authSlice.name].isAuthenticated).toBe(false);
+    expect(navigate).toHaveBeenCalledWith('/login', { replace: true });
+  });
+});

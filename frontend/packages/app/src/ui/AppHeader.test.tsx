@@ -37,6 +37,10 @@ jest.mock('@taskwell/ui', () => ({
   Icon: jest.fn(() => <i data-testid="mock-icon" />),
 }));
 
+jest.mock('./NavMenu', () => ({
+  NavMenu: jest.fn(() => <div data-testid="mock-nav-menu" />),
+}));
+
 jest.mock('./ThemeSwitcher', () => ({
   ThemeSwitcher: jest.fn(() => <div data-testid="mock-theme-switcher" />),
 }));
@@ -76,6 +80,18 @@ describe('AppHeader', () => {
     );
     expect(screen.getByTestId('bell-button')).not.toBeNull();
     expect(screen.getByText('+ Create task')).not.toBeNull();
+  });
+
+  it('renders the navigation menu', () => {
+    render(
+      <Provider store={makeStore()}>
+        <AppHeader
+          isOpen={false}
+          onToggle={jest.fn()}
+        />
+      </Provider>,
+    );
+    expect(screen.getByTestId('mock-nav-menu')).not.toBeNull();
   });
 
   it('hides Logout when unauthenticated', () => {
