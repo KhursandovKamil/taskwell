@@ -12,10 +12,16 @@ Task management SPA (React + TypeScript frontend, Java/Spring Boot microservices
 | --- | --- |
 | <img src="screenshots/create-tasks.jpg" alt="Create a task" width="400"> | <img src="screenshots/manage-tasks.jpg" alt="Manage tasks" width="400"> |
 
-### Notifications and themes
-| Manage notifications | Theme selector |
+### Real-time notifications
+| Manage notifications | Notifications received over WebSocket |
 | --- | --- |
-| <img src="screenshots/manage-notifications.jpg" alt="Manage notifications" width="400"> | <img src="screenshots/themes-selector.jpg" alt="Theme selector" width="400"> |
+| <img src="screenshots/manage-notifications.jpg" alt="Manage notifications" width="400"> | <img src="screenshots/websocket-notifications.jpg" alt="Notification pushed over WebSocket" width="400"> |
+
+### WebSocket messages
+<img src="screenshots/received-websockets.jpg" alt="WebSocket messages received by the client" width="800">
+
+### Themes
+<img src="screenshots/themes-selector.jpg" alt="Theme selector" width="600">
 
 ### Authentication
 | Register | Email verification |
