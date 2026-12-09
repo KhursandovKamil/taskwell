@@ -1,13 +1,5 @@
-import {
-  Button,
-  DatePicker,
-  Dropdown,
-  Icon,
-  InputText,
-  Modal,
-} from '@taskwell/ui';
-import { TaskStatus, ALL_STATUS_FILTER } from '@modules/tasks/_types';
-import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
+import { Button, DatePicker, Icon, InputText, Modal } from '@taskwell/ui';
+import { TaskStatusesDropdown } from '@modules/tasks/_ui/TaskStatusesDropdown';
 import type { TableFilters } from '@modules/tasks/table/_types';
 
 export interface TasksTableFilterModalProps {
@@ -62,37 +54,11 @@ export const TasksTableFilterModal = ({
         <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">
           Status
         </label>
-        <Dropdown>
-          <Dropdown.Toggle
-            as={Button}
-            variant="outline"
-            data-testid="filter-status"
-          >
-            <StatusBadge status={draft.status} />
-          </Dropdown.Toggle>
-          <Dropdown.Menu>
-            <Dropdown.Item
-              onClick={() => onDraftChange('status', ALL_STATUS_FILTER)}
-            >
-              <StatusBadge status={ALL_STATUS_FILTER} />
-            </Dropdown.Item>
-            <Dropdown.Item
-              onClick={() => onDraftChange('status', TaskStatus.TODO)}
-            >
-              <StatusBadge status={TaskStatus.TODO} />
-            </Dropdown.Item>
-            <Dropdown.Item
-              onClick={() => onDraftChange('status', TaskStatus.IN_PROGRESS)}
-            >
-              <StatusBadge status={TaskStatus.IN_PROGRESS} />
-            </Dropdown.Item>
-            <Dropdown.Item
-              onClick={() => onDraftChange('status', TaskStatus.DONE)}
-            >
-              <StatusBadge status={TaskStatus.DONE} />
-            </Dropdown.Item>
-          </Dropdown.Menu>
-        </Dropdown>
+        <TaskStatusesDropdown
+          status={draft.status}
+          onStatusChange={(status) => onDraftChange('status', status)}
+          toggleTestId="filter-status"
+        />
       </div>
       <div className="flex flex-col gap-1">
         <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">
