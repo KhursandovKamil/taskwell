@@ -145,12 +145,16 @@ public class TaskService {
 
   public Optional<TaskDTO> findById(Long id) {
     Optional<TaskDTO> cached = taskCache.get(id);
+
     if (cached.isPresent()) {
       requireSameAccount(cached.get().accountId());
       return cached;
     }
+
     Optional<TaskDTO> loaded = readOnlyTransaction.execute(status -> loadForCurrentAccount(id));
+
     loaded.ifPresent(taskCache::put);
+
     return loaded;
   }
 
@@ -186,7 +190,9 @@ public class TaskService {
           }
 
           replaceChecklistItems(task, updateDTO.checklistItems());
+
           Task saved = taskRepository.save(task);
+
           taskCache.evictAfterCommit(id);
 
           return mapper.toDTO(saved);
