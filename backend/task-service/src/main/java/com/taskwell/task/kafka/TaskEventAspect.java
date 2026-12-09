@@ -2,6 +2,7 @@ package com.taskwell.task.kafka;
 
 import com.taskwell.common.dto.NotificationCreateDTO;
 import com.taskwell.common.dto.TaskDTO;
+import com.taskwell.task.security.AccountContext;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -14,100 +15,115 @@ import org.springframework.stereotype.Component;
 @Component
 public class TaskEventAspect {
 
-    private static final String TASK_ENTITY = "task";
+  private static final String TASK_ENTITY = "task";
 
-    private final TaskEventProducer producer;
+  private final TaskEventProducer producer;
 
-    public TaskEventAspect(TaskEventProducer producer) {
-        this.producer = producer;
+  public TaskEventAspect(TaskEventProducer producer) {
+    this.producer = producer;
+  }
+
+  @Around("@annotation(emitsTaskEvent)")
+  public Object emitTaskEvent(ProceedingJoinPoint joinPoint, EmitsTaskEvent emitsTaskEvent)
+      throws Throwable {
+    TaskEventType eventType = emitsTaskEvent.value();
+
+    // For DELETE the id is only available from the arguments, so capture it before
+    // proceeding
+    Long taskIdFromArgs =
+        eventType == TaskEventType.DELETED ? extractTaskId(joinPoint.getArgs()) : null;
+
+    Object result = joinPoint.proceed();
+
+    if (!isSuccess(result)) {
+      return result;
     }
 
-    @Around("@annotation(emitsTaskEvent)")
-    public Object emitTaskEvent(ProceedingJoinPoint joinPoint, EmitsTaskEvent emitsTaskEvent)
-            throws Throwable {
-        TaskEventType eventType = emitsTaskEvent.value();
-
-        // For DELETE the id is only available from the arguments, so capture it before
-        // proceeding
-        Long taskIdFromArgs =
-                eventType == TaskEventType.DELETED ? extractTaskId(joinPoint.getArgs()) : null;
-
-        Object result = joinPoint.proceed();
-
-        if (!isSuccess(result)) {
-            return result;
-        }
-
-        try {
-            publish(eventType, result, taskIdFromArgs);
-        } catch (Exception e) {
-            // Notification failures must not break the API response
-            log.error("Failed to publish task event {}", eventType, e);
-        }
-
-        return result;
+    try {
+      publish(eventType, result, taskIdFromArgs);
+    } catch (Exception e) {
+      // Notification failures must not break the API response
+      log.error("Failed to publish task event {}", eventType, e);
     }
 
-    private void publish(TaskEventType eventType, Object result, Long taskIdFromArgs) {
-        switch (eventType) {
-            case CREATED -> {
-                NotificationCreateDTO event =
-                        buildNotificationCreateDtoFromResult(result, "created");
-                if (event != null) {
-                    this.producer.sendTaskCreated(event);
-                }
-            }
-            case UPDATED -> {
-                NotificationCreateDTO event =
-                        buildNotificationCreateDtoFromResult(result, "updated");
-                if (event != null) {
-                    this.producer.sendTaskUpdated(event);
-                }
-            }
-            case DELETED -> {
-                if (taskIdFromArgs != null) {
-                    this.producer.sendTaskDeleted(
-                            new NotificationCreateDTO(TASK_ENTITY, taskIdFromArgs, "deleted"));
-                }
-            }
+    return result;
+  }
+
+  private void publish(TaskEventType eventType, Object result, Long taskIdFromArgs) {
+    if (currentAccountId() == null) {
+      log.warn("No account in auth context; skipping task event {}", eventType);
+      return;
+    }
+    switch (eventType) {
+      case CREATED -> {
+        NotificationCreateDTO event = buildNotificationCreateDtoFromResult(result, "created");
+        if (event != null) {
+          this.producer.sendTaskCreated(event);
         }
+      }
+      case UPDATED -> {
+        NotificationCreateDTO event = buildNotificationCreateDtoFromResult(result, "updated");
+        if (event != null) {
+          this.producer.sendTaskUpdated(event);
+        }
+      }
+      case DELETED -> {
+        if (taskIdFromArgs != null) {
+          this.producer.sendTaskDeleted(
+              new NotificationCreateDTO(
+                  TASK_ENTITY, taskIdFromArgs, "deleted", currentAccountId()));
+        }
+      }
+    }
+  }
+
+  private NotificationCreateDTO buildNotificationCreateDtoFromResult(
+      Object result, String eventName) {
+    TaskDTO taskDTO = extractTaskDto(result);
+
+    if (taskDTO == null || taskDTO.id() == null) {
+      return null;
     }
 
-    private NotificationCreateDTO buildNotificationCreateDtoFromResult(
-            Object result, String eventName) {
-        TaskDTO taskDTO = extractTaskDto(result);
+    return new NotificationCreateDTO(TASK_ENTITY, taskDTO.id(), eventName, currentAccountId());
+  }
 
-        if (taskDTO == null || taskDTO.id() == null) {
-            return null;
-        }
+  private Long currentAccountId() {
+    String accountId = AccountContext.getAccountIdOrNull();
+    if (accountId == null) {
+      return null;
+    }
+    try {
+      return Long.valueOf(accountId);
+    } catch (NumberFormatException e) {
+      return null;
+    }
+  }
 
-        return new NotificationCreateDTO(TASK_ENTITY, taskDTO.id(), eventName);
+  private boolean isSuccess(Object result) {
+    if (result instanceof ResponseEntity<?> responseEntity) {
+      return responseEntity.getStatusCode().is2xxSuccessful();
     }
 
-    private boolean isSuccess(Object result) {
-        if (result instanceof ResponseEntity<?> responseEntity) {
-            return responseEntity.getStatusCode().is2xxSuccessful();
-        }
+    return false;
+  }
 
-        return false;
+  private TaskDTO extractTaskDto(Object result) {
+    if (result instanceof ResponseEntity<?> responseEntity
+        && responseEntity.getBody() instanceof TaskDTO taskDTO) {
+      return taskDTO;
     }
 
-    private TaskDTO extractTaskDto(Object result) {
-        if (result instanceof ResponseEntity<?> responseEntity
-                && responseEntity.getBody() instanceof TaskDTO taskDTO) {
-            return taskDTO;
-        }
+    return null;
+  }
 
-        return null;
+  private Long extractTaskId(Object[] args) {
+    for (Object arg : args) {
+      if (arg instanceof Long id) {
+        return id;
+      }
     }
 
-    private Long extractTaskId(Object[] args) {
-        for (Object arg : args) {
-            if (arg instanceof Long id) {
-                return id;
-            }
-        }
-
-        return null;
-    }
+    return null;
+  }
 }

@@ -1,6 +1,8 @@
 package com.taskwell.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -16,8 +18,10 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -29,6 +33,7 @@ class NotificationServiceTest {
 
   @Mock private NotificationRepository repository;
   @Mock private NotificationDTOProducer producer;
+  @Spy private NotificationEntityMapper mapper = new NotificationEntityMapperImpl();
   @InjectMocks private NotificationService notificationService;
   private Notification notification;
 
@@ -117,31 +122,43 @@ class NotificationServiceTest {
   }
 
   @Test
-  void createFromEventShouldPersistUnreadNotification() {
-    NotificationCreateDTO event = new NotificationCreateDTO("task", 201L, "created");
-
-    when(repository.save(notification)).thenReturn(notification);
+  void createFromEventShouldPersistUnreadNotificationForEventAccount() {
+    NotificationCreateDTO event = new NotificationCreateDTO("task", 201L, "created", 5L);
+    ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
+    when(repository.save(any(Notification.class))).thenAnswer(inv -> inv.getArgument(0));
 
     NotificationDTO result = notificationService.createFromEvent(event);
 
-    assertThat(notification.isRead()).isFalse();
+    verify(repository).save(captor.capture());
+    assertThat(captor.getValue().getAccountId()).isEqualTo(5L);
+    assertThat(captor.getValue().isRead()).isFalse();
+    assertThat(captor.getValue().getEntityId()).isEqualTo(201L);
     assertThat(result.eventName()).isEqualTo("created");
-    verify(repository).save(notification);
+    assertThat(result.isRead()).isFalse();
+    verify(producer).sendNotification(result);
   }
 
   @Test
-  void createFromEvent() {
-    Notification n = new Notification("task", 3L, "deleted");
-    n.setId(3L);
-    NotificationCreateDTO event = new NotificationCreateDTO("task", 3L, "deleted");
+  void createFromEventShouldPersistForUpdatedAndDeletedEvents() {
+    when(repository.save(any(Notification.class))).thenAnswer(inv -> inv.getArgument(0));
 
-    when(repository.save(n)).thenReturn(n);
+    NotificationDTO updated =
+        notificationService.createFromEvent(new NotificationCreateDTO("task", 3L, "updated", 5L));
+    NotificationDTO deleted =
+        notificationService.createFromEvent(new NotificationCreateDTO("task", 3L, "deleted", 5L));
 
-    NotificationDTO result = notificationService.createFromEvent(event);
+    assertThat(updated.eventName()).isEqualTo("updated");
+    assertThat(deleted.eventName()).isEqualTo("deleted");
+  }
 
-    assertThat(result.entityId()).isEqualTo(3L);
-    assertThat(result.entityType()).isEqualTo("task");
-    assertThat(result.eventName()).isEqualTo("deleted");
-    assertThat(result.isRead()).isTrue();
+  @Test
+  void createFromEventShouldRejectEventWithoutAccountId() {
+    NotificationCreateDTO event = new NotificationCreateDTO("task", 3L, "updated", null);
+
+    assertThatThrownBy(() -> notificationService.createFromEvent(event))
+        .isInstanceOf(IllegalArgumentException.class);
+
+    verify(repository, never()).save(any());
+    verify(producer, never()).sendNotification(any());
   }
 }

@@ -89,6 +89,10 @@ public class NotificationService {
 
   @Transactional
   public NotificationDTO createFromEvent(NotificationCreateDTO event) {
+    if (event.accountId() == null) {
+      throw new IllegalArgumentException("Notification event has no accountId: " + event);
+    }
+
     Notification notification = toEntity(event);
 
     notification.setRead(false);
@@ -129,7 +133,7 @@ public class NotificationService {
     notification.setEntityType(event.entityType());
     notification.setEntityId(event.entityId());
     notification.setEventName(event.eventName());
-    notification.setAccountId(parseAccountId(AccountContext.getAccountIdOrNull()));
+    notification.setAccountId(event.accountId());
     notification.setRead(false);
 
     return notification;

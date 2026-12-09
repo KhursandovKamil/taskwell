@@ -15,28 +15,28 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class NotificationKafkaConsumerTest {
 
-    @Mock private NotificationService notificationService;
+  @Mock private NotificationService notificationService;
 
-    private NotificationKafkaConsumer consumer;
+  private NotificationKafkaConsumer consumer;
 
-    @BeforeEach
-    void setUp() {
-        consumer = new NotificationKafkaConsumer(notificationService);
-    }
+  @BeforeEach
+  void setUp() {
+    consumer = new NotificationKafkaConsumer(notificationService);
+  }
 
-    @Test
-    void consumeShouldPersistNotificationCreateDtoDirectly() {
-        NotificationCreateDTO event = new NotificationCreateDTO("task", 10L, "created");
+  @Test
+  void consumeShouldPersistNotificationCreateDtoDirectly() {
+    NotificationCreateDTO event = new NotificationCreateDTO("task", 10L, "created", 1L);
 
-        consumer.consume(event);
+    consumer.consume(event);
 
-        verify(notificationService).createFromEvent(event);
-    }
+    verify(notificationService).createFromEvent(event);
+  }
 
-    @Test
-    void consumeShouldSkipNullEventWithoutCallingService() {
-        consumer.consume(null);
+  @Test
+  void consumeShouldSkipNullEventWithoutCallingService() {
+    consumer.consume(null);
 
-        verify(notificationService, never()).createFromEvent(any());
-    }
+    verify(notificationService, never()).createFromEvent(any());
+  }
 }

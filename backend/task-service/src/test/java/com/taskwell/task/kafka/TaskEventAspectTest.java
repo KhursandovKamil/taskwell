@@ -12,8 +12,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.taskwell.common.dto.NotificationCreateDTO;
 import com.taskwell.task.TaskServiceApplication;
 import com.taskwell.task.repository.TaskRepository;
+import com.taskwell.task.security.AccountContext;
 import com.taskwell.task.security.JwtTestContextInitializer;
 import com.taskwell.task.test.MigrationUtil;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -52,6 +54,12 @@ class TaskEventAspectTest {
     MigrationUtil.apply(jdbcTemplate, "V3__create_audit_log_table.sql");
     taskRepository.deleteAll();
     Mockito.clearInvocations(taskEventProducer);
+    AccountContext.set("1", "1", "OWNER", "USER");
+  }
+
+  @AfterEach
+  void tearDown() {
+    AccountContext.clear();
   }
 
   @Test
