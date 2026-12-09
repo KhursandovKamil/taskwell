@@ -35,7 +35,7 @@ export const TaskDropdownMenu = ({
       })
       .then(() => onTaskChanged())
       .catch((err) => {
-        window.alert(err.message || 'Failed to update the task status.');
+        console.error(err.message || 'Failed to update the task status.');
       });
   };
 

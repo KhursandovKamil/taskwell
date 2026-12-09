@@ -179,7 +179,7 @@ export const TasksTable = () => {
       .catch((err) => {
         setDeleteConfirmOpen(false);
         setDeleteTaskId(null);
-        window.alert(err.message || 'Failed to delete the task.');
+        console.error(err.message || 'Failed to delete the task.');
       });
   }, [deleteTaskId, refetch]);
 
