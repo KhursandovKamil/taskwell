@@ -181,7 +181,12 @@ describe('TaskDropdownMenu', () => {
       const item = screen.getByText('Delete').closest('button')!;
       expect(item.className).toContain('!text-[var(--ts-color-danger)]');
       expect(item.className).toContain('hover:!bg-[var(--ts-color-danger)]/10');
-      expect(item.className).not.toMatch(/#[0-9a-f]{3,6}/i);
+      expect(item.className).toContain('focus:!bg-[var(--ts-color-danger)]/10');
+      expect(item.className).toContain('focus:!text-[var(--ts-color-danger)]');
+      expect(item.className).toContain(
+        'active:!bg-[var(--ts-color-danger)]/10',
+      );
+      expect(item.className).toContain('active:!text-[var(--ts-color-danger)]');
     });
 
     it('requests deletion of the task without calling the API', () => {

@@ -367,7 +367,7 @@ describe('NotificationsListPage', () => {
     expect(button.getAttribute('aria-label')).toBe('Delete notification');
     expect(button.className).toContain('!text-[var(--ts-color-danger)]');
     expect(button.className).toContain('!border-[var(--ts-color-danger)]');
-    expect(button.className).not.toMatch(/#[0-9a-f]{3,6}/i);
+    expect(button.className).toContain('hover:!bg-[var(--ts-color-danger)]/10');
     const icon = button.querySelector('[data-testid="mock-icon"]');
     expect(icon).not.toBeNull();
     expect(icon?.getAttribute('name')).toBe('trash');
@@ -387,7 +387,7 @@ describe('NotificationsListPage', () => {
     const button = screen.getByTestId('bulk-delete');
     expect(button.className).toContain('!text-[var(--ts-color-danger)]');
     expect(button.className).toContain('!border-[var(--ts-color-danger)]');
-    expect(button.className).not.toMatch(/#[0-9a-f]{3,6}/i);
+    expect(button.className).toContain('hover:!bg-[var(--ts-color-danger)]/10');
   });
 
   it('deletes a single notification', async () => {

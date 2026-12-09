@@ -113,7 +113,7 @@ export const TaskDropdownMenu = ({
         />
         <Dropdown.Item
           onClick={handleDelete}
-          className="!text-[var(--ts-color-danger)] hover:!bg-[var(--ts-color-danger)]/10 hover:!text-[var(--ts-color-danger)]"
+          className="!text-[var(--ts-color-danger)] hover:!bg-[var(--ts-color-danger)]/10 hover:!text-[var(--ts-color-danger)] focus:!bg-[var(--ts-color-danger)]/10 focus:!text-[var(--ts-color-danger)] active:!bg-[var(--ts-color-danger)]/10 active:!text-[var(--ts-color-danger)]"
         >
           <Icon
             name="trash-fill"

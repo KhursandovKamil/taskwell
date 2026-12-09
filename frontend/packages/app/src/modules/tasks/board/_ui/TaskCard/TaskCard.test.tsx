@@ -125,7 +125,7 @@ describe('TaskCard', () => {
     expect(button.querySelector('[data-testid="icon-trash"]')).not.toBeNull();
     expect(button.className).toContain('!text-[var(--ts-color-danger)]');
     expect(button.className).toContain('!border-[var(--ts-color-danger)]');
-    expect(button.className).not.toMatch(/#[0-9a-f]{3,6}/i);
+    expect(button.className).toContain('hover:!bg-[var(--ts-color-danger)]/10');
   });
 
   it('pulses the delete button only for the task being deleted', () => {
@@ -184,7 +184,14 @@ describe('TaskCard', () => {
     expect(queryByTestId('mock-modal')).toBeNull();
 
     fireEvent.click(getByTestId(`task-card-delete-${task.id}`));
-    fireEvent.click(screen.getByText('Delete'));
+    const confirm = screen.getByText('Delete');
+    expect(confirm.className).toContain('!text-[var(--ts-color-danger)]');
+    expect(confirm.className).toContain('!border-[var(--ts-color-danger)]');
+    expect(confirm.className).toContain(
+      'hover:!bg-[var(--ts-color-danger)]/10',
+    );
+    expect(confirm.className).toContain('hover:!text-[var(--ts-color-danger)]');
+    fireEvent.click(confirm);
     expect(dispatchSpy).toHaveBeenCalledTimes(1);
     expect(dispatchSpy.mock.calls[0][0]).toMatchObject({
       type: expect.stringContaining('deleteTask'),

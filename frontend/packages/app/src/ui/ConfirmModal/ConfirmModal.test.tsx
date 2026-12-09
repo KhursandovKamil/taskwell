@@ -72,5 +72,7 @@ describe('ConfirmModal', () => {
     const button = screen.getByText('Delete');
     expect(button.className).toContain('!text-[var(--ts-color-danger)]');
     expect(button.className).toContain('!border-[var(--ts-color-danger)]');
+    expect(button.className).toContain('hover:!bg-[var(--ts-color-danger)]/10');
+    expect(button.className).toContain('hover:!text-[var(--ts-color-danger)]');
   });
 });
