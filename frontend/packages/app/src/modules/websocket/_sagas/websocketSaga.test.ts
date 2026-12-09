@@ -53,6 +53,11 @@ let socket: MockWebSocket | null = null;
 let task: any = null;
 const originalWebSocket = (globalThis as any).WebSocket;
 const unsubscriptions: (() => void)[] = [];
+let dateNowSpy: jest.SpyInstance | null = null;
+
+const freezeTime = () => {
+  dateNowSpy = jest.spyOn(Date, 'now').mockReturnValue(1000);
+};
 
 beforeEach(() => {
   socket = null;
@@ -80,6 +85,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  dateNowSpy?.mockRestore();
+  dateNowSpy = null;
   task?.cancel();
   task = null;
   socket = null;
@@ -212,6 +219,8 @@ describe('websocket saga', () => {
   });
 
   it('keeps growing the delay when the server closes right after open', async () => {
+    freezeTime();
+
     task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
     await Promise.resolve();
 
@@ -228,6 +237,8 @@ describe('websocket saga', () => {
   });
 
   it('reaches the long retry after repeated open-then-close cycles', async () => {
+    freezeTime();
+
     task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
     await Promise.resolve();
 
@@ -247,6 +258,8 @@ describe('websocket saga', () => {
   });
 
   it('does not reset the backoff when a message arrives on a short-lived connection', async () => {
+    freezeTime();
+
     task = runSaga({ dispatch, getState: () => ({}) }, connectWebSocket);
     await Promise.resolve();
 
@@ -526,6 +539,15 @@ describe('websocket saga', () => {
     });
 
     it('closes the long-retry connection on logout without reconnecting', async () => {
+      let releaseLongDelay: () => void = () => {};
+      mockedDelay.mockImplementation((ms: number) =>
+        mockedDelay.mock.calls.length === 10 && ms === MAX_RECONNECT_MS
+          ? new Promise<void>((resolve) => {
+              releaseLongDelay = resolve;
+            })
+          : undefined,
+      );
+
       const emit = start();
 
       emit(authSlice.actions.sessionRestored());
@@ -534,17 +556,21 @@ describe('websocket saga', () => {
       for (let i = 0; i < 10; i++) {
         const previous = sockets[sockets.length - 1];
         previous.fail();
-        await waitFor(() =>
-          expect(sockets[sockets.length - 1]).not.toBe(previous),
-        );
+        await waitFor(() => expect(mockedDelay).toHaveBeenCalledTimes(i + 1));
       }
 
+      expect(mockedDelay).toHaveBeenLastCalledWith(MAX_RECONNECT_MS);
+
       const count = sockets.length;
+
       emit(authSlice.actions.logout());
       await Promise.resolve();
 
-      expect(closed).toContain(sockets[count - 1]);
+      releaseLongDelay();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
       expect(sockets).toHaveLength(count);
+      expect(closed).toContain(sockets[count - 1]);
     });
 
     it('opens a fresh single connection after logout and login', async () => {
