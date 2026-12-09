@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Button, Header, Modal } from '@taskwell/ui';
+import { Button, Header, Icon, Modal } from '@taskwell/ui';
 import { tasksDashboardSlice } from '@modules/tasks/board/_slices';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 import type { TaskCardProps } from '../../_types';
@@ -188,28 +188,21 @@ export const TaskCard = ({
       `}
       >
         <span className="truncate">{task.name}</span>
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={handleDeleteClick}
           disabled={deleteLoading}
           aria-label={`Delete ${task.name}`}
           data-testid={`task-card-delete-${task.id}`}
-          className={`
-          flex-shrink-0
-          p-1
-          leading-none
-          text-xs
-          text-[var(--ts-color-danger)]
-          hover:bg-[var(--ts-color-danger)]/10
-          rounded
-          transition-colors
-          disabled:opacity-50
-          disabled:cursor-not-allowed
-          ${isDeleting ? 'animate-pulse' : ''}
-        `}
+          className={`flex-shrink-0 ${isDeleting ? 'animate-pulse' : ''}`}
         >
-          {isDeleting ? '…' : '×'}
-        </button>
+          <Icon
+            name="trash"
+            size={13}
+            aria-hidden="true"
+          />
+        </Button>
         <div
           ref={popoverRef}
           data-testid={`task-popover-${task.id}`}

@@ -284,6 +284,7 @@ export const NotificationsListPage = () => {
                       <Button
                         variant="outline"
                         size="sm"
+                        aria-label="Delete notification"
                         data-testid={`delete-${notification.id}`}
                         onClick={() => setDeleteId(notification.id)}
                       >

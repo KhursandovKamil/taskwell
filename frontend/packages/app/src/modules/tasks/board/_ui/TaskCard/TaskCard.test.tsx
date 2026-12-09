@@ -21,6 +21,7 @@ jest.mock('@taskwell/ui', () => {
   Modal.Footer = ({ children }: any) => <div>{children}</div>;
   return {
     Modal,
+    Icon: ({ name }: { name: string }) => <svg data-testid={`icon-${name}`} />,
     Header: jest.fn(({ children }: any) => (
       <div data-testid="mock-header">{children}</div>
     )),
@@ -97,6 +98,31 @@ describe('TaskCard', () => {
       </Provider>,
     );
     expect(getByTestId(`task-card-delete-${task.id}`)).not.toBeNull();
+  });
+
+  it('renders delete as an outline sm button with trash icon and accessible label', () => {
+    const store = makeStore();
+    const task = makeTask();
+    const { getByTestId } = render(
+      <Provider store={store}>
+        <TaskCard
+          task={task}
+          columnStatus={TaskStatus.TODO}
+        />
+      </Provider>,
+    );
+    const button = getByTestId(`task-card-delete-${task.id}`);
+    const { Button } = jest.requireMock('@taskwell/ui');
+    expect(Button).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variant: 'outline',
+        size: 'sm',
+        'data-testid': `task-card-delete-${task.id}`,
+      }),
+      undefined,
+    );
+    expect(button.getAttribute('aria-label')).toBe(`Delete ${task.name}`);
+    expect(button.querySelector('[data-testid="icon-trash"]')).not.toBeNull();
   });
 
   it('disables delete button while any deletion is in progress', () => {
