@@ -7,10 +7,11 @@ Task management SPA (React + TypeScript frontend, Java/Spring Boot microservices
 ### Tasks dashboard
 <img src="screenshots/tasks-dashboard.jpg" alt="Tasks dashboard" width="800">
 
-### Creating and managing tasks
-| Create a task | Manage tasks |
-| --- | --- |
-| <img src="screenshots/create-tasks.jpg" alt="Create a task" width="400"> | <img src="screenshots/manage-tasks.jpg" alt="Manage tasks" width="400"> |
+### Manage tasks
+<img src="screenshots/manage-tasks.jpg" alt="Manage tasks" width="800">
+
+### Create a task
+<img src="screenshots/create-tasks.jpg" alt="Create a task" width="600">
 
 ### Real-time notifications
 | Manage notifications | Notifications received over WebSocket |
@@ -21,7 +22,7 @@ Task management SPA (React + TypeScript frontend, Java/Spring Boot microservices
 <img src="screenshots/received-websockets.jpg" alt="WebSocket messages received by the client" width="800">
 
 ### Themes
-<img src="screenshots/themes-selector.jpg" alt="Theme selector" width="600">
+<img src="screenshots/themes-selector.jpg" alt="Theme selector" width="100">
 
 ### Authentication
 | Register | Email verification |
