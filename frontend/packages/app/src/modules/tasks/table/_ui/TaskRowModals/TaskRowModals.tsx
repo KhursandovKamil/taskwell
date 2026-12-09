@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Button, Modal } from '@taskwell/ui';
 import { apiClient } from '@api/client';
 import { tasksSlice } from '@modules/tasks/_slices';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
+import { ConfirmModal } from '@ui/ConfirmModal';
 import type { TaskDTO } from '@modules/tasks/_types';
 
 export interface TaskRowModalsProps {
@@ -85,30 +85,14 @@ export const TaskRowModals = ({
         onRefetch={onRefetch}
       />
 
-      <Modal
+      <ConfirmModal
         show={deleteConfirmOpen}
-        onHide={onDeleteCancel}
-      >
-        <Modal.Header closeButton>
-          <Modal.Title>Delete task</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>Are you sure you want to delete this task?</Modal.Body>
-        <Modal.Footer>
-          <Button
-            variant="outline"
-            onClick={onDeleteCancel}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            onClick={onDeleteConfirm}
-            disabled={deleteTaskId == null}
-          >
-            Delete
-          </Button>
-        </Modal.Footer>
-      </Modal>
+        title="Delete task"
+        message="Are you sure you want to delete this task?"
+        confirmDisabled={deleteTaskId == null}
+        onCancel={onDeleteCancel}
+        onConfirm={onDeleteConfirm}
+      />
 
       <TaskPopup
         open={editTask != null || editLoading || editError != null}

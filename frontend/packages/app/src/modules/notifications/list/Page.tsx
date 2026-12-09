@@ -11,6 +11,7 @@ import {
 import { NotificationCard } from '@modules/notifications/_ui/NotificationCard';
 import type { NotificationEvent } from '@modules/notifications/_types';
 import { Pagination } from '@ui/Pagination';
+import { ConfirmModal } from '@ui/ConfirmModal';
 
 type FilterValue = boolean | null;
 
@@ -31,6 +32,7 @@ export const NotificationsListPage = () => {
   const [localFilter, setLocalFilter] = useState<FilterValue>(filters.isRead);
   const [localPage, setLocalPage] = useState(pagination.page);
   const [localSize, setLocalSize] = useState(pagination.size);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
 
   useEffect(() => {
     dispatch(
@@ -291,7 +293,7 @@ export const NotificationsListPage = () => {
                         variant="outline"
                         size="sm"
                         data-testid={`delete-${notification.id}`}
-                        onClick={() => handleDeleteItem(notification.id)}
+                        onClick={() => setDeleteId(notification.id)}
                       >
                         <Icon
                           name="trash"
@@ -372,6 +374,19 @@ export const NotificationsListPage = () => {
           />
         </>
       )}
+      <ConfirmModal
+        show={deleteId != null}
+        title="Delete notification"
+        message="Are you sure you want to delete this notification?"
+        confirmDisabled={deleteId == null}
+        onCancel={() => setDeleteId(null)}
+        onConfirm={() => {
+          if (deleteId == null) return;
+          const id = deleteId;
+          setDeleteId(null);
+          handleDeleteItem(id);
+        }}
+      />
     </section>
   );
 };

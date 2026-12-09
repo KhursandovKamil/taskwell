@@ -44,6 +44,15 @@ jest.mock('@taskwell/ui', () => ({
       {children}
     </button>
   )),
+  Modal: Object.assign(
+    ({ children, show }: any) => (show ? <div>{children}</div> : null),
+    {
+      Header: ({ children }: any) => <div>{children}</div>,
+      Title: ({ children }: any) => <div>{children}</div>,
+      Body: ({ children }: any) => <div>{children}</div>,
+      Footer: ({ children }: any) => <div>{children}</div>,
+    },
+  ),
   Header: jest.fn(({ children }: any) => (
     <h2 data-testid="mock-header">{children}</h2>
   )),
@@ -357,6 +366,9 @@ describe('NotificationsListPage', () => {
     );
     await waitFor(() => screen.getByTestId('delete-1'));
     fireEvent.click(screen.getByTestId('delete-1'));
+    expect(screen.getByText('Delete notification')).toBeInTheDocument();
+    expect(patchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Delete'));
     await waitFor(() =>
       expect(patchMock).toHaveBeenCalledWith('/api/notifications/bulk/delete', {
         ids: [1],
@@ -365,6 +377,25 @@ describe('NotificationsListPage', () => {
     await waitFor(() =>
       expect(screen.queryByTestId('notification-item-1')).toBeNull(),
     );
+    expect(screen.queryByText('Delete notification')).toBeNull();
+  });
+
+  it('does not delete a notification when the confirmation is cancelled', async () => {
+    const store = makeStore();
+    getMock.mockResolvedValueOnce({
+      data: { content: [dto({ id: 1 })], totalElements: 1 },
+    });
+    render(
+      <Provider store={store}>
+        <NotificationsListPage />
+      </Provider>,
+    );
+    await waitFor(() => screen.getByTestId('delete-1'));
+    fireEvent.click(screen.getByTestId('delete-1'));
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(screen.queryByText('Delete notification')).toBeNull();
+    expect(patchMock).not.toHaveBeenCalled();
+    expect(screen.getByTestId('notification-item-1')).toBeInTheDocument();
   });
 
   it('pins the bulk actions panel to the bottom with an accessible label', async () => {
