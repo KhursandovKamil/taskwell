@@ -81,14 +81,12 @@ class NotificationWebSocketHandlerTest {
     handler.broadcast(new NotificationDTO(2L, "task", 2L, "created", false, null, null));
 
     verify(first, times(2)).sendMessage(any(TextMessage.class));
-    verify(second, times(1)).sendMessage(any(TextMessage.class));
 
     ArgumentCaptor<TextMessage> secondCaptor = forClass(TextMessage.class);
 
     verify(second, times(1)).sendMessage(secondCaptor.capture());
-    assertThat(secondCaptor.getAllValues())
-        .extracting(TextMessage::getPayload)
-        .noneMatch(payload -> payload.contains("created"));
+    assertThat(secondCaptor.getValue().getPayload())
+        .isEqualTo(jsonOf(new NotificationDTO(2L, "task", 2L, "created", false, null, null)));
   }
 
   @Test
