@@ -2,6 +2,7 @@ package com.taskwell.task.service;
 
 import com.taskwell.common.dto.TaskDTO;
 import com.taskwell.common.dto.TaskListDTO;
+import com.taskwell.common.security.AccountContext;
 import com.taskwell.task.client.UserClientResponse;
 import com.taskwell.task.client.UserNotFoundException;
 import com.taskwell.task.client.UserServiceClient;
@@ -12,7 +13,6 @@ import com.taskwell.task.entity.Task;
 import com.taskwell.task.exception.InvalidAssigneeException;
 import com.taskwell.task.exception.TaskAccessDeniedException;
 import com.taskwell.task.repository.TaskRepository;
-import com.taskwell.task.security.AccountContext;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;

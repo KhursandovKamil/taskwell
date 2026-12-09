@@ -1,4 +1,4 @@
-package com.taskwell.userservice.security;
+package com.taskwell.common.security;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -11,7 +11,7 @@ import org.springframework.core.io.Resource;
 
 public class JwtConfig {
 
-  static RSAPublicKey loadPublicKey(Resource resource) throws Exception {
+  public static RSAPublicKey loadPublicKey(Resource resource) throws Exception {
     byte[] der = readDer(resource);
     X509EncodedKeySpec spec = new X509EncodedKeySpec(der);
     return (RSAPublicKey) KeyFactory.getInstance("RSA").generatePublic(spec);

@@ -10,9 +10,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.taskwell.common.dto.NotificationCreateDTO;
+import com.taskwell.common.security.AccountContext;
 import com.taskwell.task.TaskServiceApplication;
 import com.taskwell.task.repository.TaskRepository;
-import com.taskwell.task.security.AccountContext;
 import com.taskwell.task.security.JwtTestContextInitializer;
 import com.taskwell.task.test.MigrationUtil;
 import org.junit.jupiter.api.AfterEach;

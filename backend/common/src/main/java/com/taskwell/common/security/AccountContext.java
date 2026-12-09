@@ -1,12 +1,8 @@
-package com.taskwell.notification.security;
+package com.taskwell.common.security;
 
 import java.util.Objects;
 import org.springframework.lang.Nullable;
 
-/**
- * Request-scoped holder for JWT claims extracted from the Authorization header. Populated by {@link
- * JwtAuthenticationFilter} and cleared in a finally block.
- */
 public final class AccountContext {
 
   private static final ThreadLocal<AccountContext> CURRENT = new ThreadLocal<>();

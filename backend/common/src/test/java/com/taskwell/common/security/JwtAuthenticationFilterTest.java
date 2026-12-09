@@ -1,4 +1,4 @@
-package com.taskwell.userservice.security;
+package com.taskwell.common.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -66,6 +66,22 @@ class JwtAuthenticationFilterTest {
     verify(response).sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid or expired token");
     verify(filterChain, never()).doFilter(request, response);
     assertThat(AccountContext.isAuthenticated()).isFalse();
+  }
+
+  @Test
+  void expiredTokenShouldReturnUnauthorized() throws Exception {
+    JwtDecoder jwtDecoder = mock(JwtDecoder.class);
+    HttpServletRequest request = mock(HttpServletRequest.class);
+    HttpServletResponse response = mock(HttpServletResponse.class);
+    FilterChain filterChain = mock(FilterChain.class);
+
+    when(request.getHeader("Authorization")).thenReturn("Bearer expired");
+    doThrow(new JwtException("expired")).when(jwtDecoder).decode(anyString());
+
+    new JwtAuthenticationFilter(jwtDecoder).doFilter(request, response, filterChain);
+
+    verify(response).sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid or expired token");
+    verify(filterChain, never()).doFilter(request, response);
   }
 
   @Test

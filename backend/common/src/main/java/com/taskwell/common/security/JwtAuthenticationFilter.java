@@ -1,4 +1,4 @@
-package com.taskwell.websocket.security;
+package com.taskwell.common.security;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -8,14 +8,8 @@ import java.io.IOException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * Validates the Bearer JWT on every private request, extracts claims, and stores them in {@link
- * AccountContext}. The context is cleared in a finally block to avoid thread-local leaks.
- */
-@Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
   private final JwtDecoder jwtDecoder;

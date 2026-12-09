@@ -2,7 +2,7 @@ package com.taskwell.task.kafka;
 
 import com.taskwell.common.dto.NotificationCreateDTO;
 import com.taskwell.common.dto.TaskDTO;
-import com.taskwell.task.security.AccountContext;
+import com.taskwell.common.security.AccountContext;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;

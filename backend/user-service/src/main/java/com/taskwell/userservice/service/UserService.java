@@ -1,12 +1,12 @@
 package com.taskwell.userservice.service;
 
 import com.taskwell.common.dto.EmailUsernameRequest;
+import com.taskwell.common.security.AccountContext;
 import com.taskwell.userservice.client.AuthServiceClient;
 import com.taskwell.userservice.dto.CreateUserRequest;
 import com.taskwell.userservice.dto.UpdateUserRequest;
 import com.taskwell.userservice.entity.User;
 import com.taskwell.userservice.repository.UserRepository;
-import com.taskwell.userservice.security.AccountContext;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.LocalDateTime;
 import java.util.List;

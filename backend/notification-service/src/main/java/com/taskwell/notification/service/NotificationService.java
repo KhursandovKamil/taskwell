@@ -2,12 +2,12 @@ package com.taskwell.notification.service;
 
 import com.taskwell.common.dto.NotificationCreateDTO;
 import com.taskwell.common.dto.NotificationDTO;
+import com.taskwell.common.security.AccountContext;
 import com.taskwell.notification.controller.ReadStatus;
 import com.taskwell.notification.entity.Notification;
 import com.taskwell.notification.exception.NotificationAccessDeniedException;
 import com.taskwell.notification.kafka.NotificationDTOProducer;
 import com.taskwell.notification.repository.NotificationRepository;
-import com.taskwell.notification.security.AccountContext;
 import java.util.List;
 import java.util.Optional;
 import lombok.AllArgsConstructor;

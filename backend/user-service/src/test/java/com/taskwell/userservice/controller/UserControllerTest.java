@@ -14,11 +14,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.taskwell.common.security.AccountContext;
 import com.taskwell.userservice.UserServiceApplication;
 import com.taskwell.userservice.dto.CreateUserRequest;
 import com.taskwell.userservice.dto.UpdateUserRequest;
 import com.taskwell.userservice.entity.User;
-import com.taskwell.userservice.security.AccountContext;
 import com.taskwell.userservice.security.JwtTestContextInitializer;
 import com.taskwell.userservice.service.UserService;
 import java.time.Instant;

@@ -1,4 +1,4 @@
-package com.taskwell.websocket.security;
+package com.taskwell.common.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

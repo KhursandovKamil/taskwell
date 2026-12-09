@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.taskwell.common.dto.NotificationCreateDTO;
 import com.taskwell.common.dto.TaskDTO;
-import com.taskwell.task.security.AccountContext;
+import com.taskwell.common.security.AccountContext;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
