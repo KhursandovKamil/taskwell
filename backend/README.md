@@ -81,6 +81,16 @@ docker run --name taskwell \
 
 Kafka can be started via `docker-compose.yml` (backend root) or run separately at `localhost:9092`.
 
+### Local SMTP (Mailpit)
+
+auth-service sends verification emails to an SMTP server at `localhost:1025` (override with `SMTP_HOST` / `SMTP_PORT`). Without one, signup still succeeds but the email fails with `Connection refused`. Run [Mailpit](https://mailpit.axllent.org/) as a local fake SMTP server:
+
+```bash
+brew install mailpit && mailpit
+```
+
+SMTP listens on `localhost:1025`; the inbox UI is at http://localhost:8025. To keep it running in the background: `brew services start mailpit`.
+
 ### 2. Run task-service (port 8081)
 
 ```bash
