@@ -16,6 +16,7 @@ import com.taskwell.task.dto.TaskCreateDTO;
 import com.taskwell.task.dto.TaskUpdateDTO;
 import com.taskwell.task.entity.ChecklistItem;
 import com.taskwell.task.entity.Task;
+import com.taskwell.task.exception.InvalidAssigneeException;
 import com.taskwell.task.exception.TaskAccessDeniedException;
 import com.taskwell.task.repository.TaskRepository;
 import com.taskwell.task.security.AccountContext;
@@ -45,7 +46,7 @@ class TaskServiceTest {
 
   @BeforeEach
   void setUp() {
-    AccountContext.set("1", "subject-1", "OWNER", "USER");
+    AccountContext.set("1", "5", "OWNER", "USER");
     task = new Task();
     task.setId(1L);
     task.setName("Task");
@@ -119,6 +120,87 @@ class TaskServiceTest {
     assertThat(result.checklistItems().get(0).completed()).isFalse();
 
     verify(taskRepository).save(any(Task.class));
+  }
+
+  @Test
+  void createTaskShouldTakeAccountIdFromAuthenticatedContextWhenBodyOmitsIt() {
+    AccountContext.set("8", "8", "OWNER", "ACCOUNT");
+    TaskCreateDTO createDTO = new TaskCreateDTO("test", null, List.of(), null, null);
+    when(mapper.toEntity(createDTO)).thenReturn(new Task());
+    when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    taskService.createTask(createDTO);
+
+    org.mockito.ArgumentCaptor<Task> captor = org.mockito.ArgumentCaptor.forClass(Task.class);
+    verify(taskRepository).save(captor.capture());
+    assertThat(captor.getValue().getAccountId()).isEqualTo(8L);
+    assertThat(captor.getValue().getStatus()).isEqualTo("TODO");
+  }
+
+  @Test
+  void createTaskShouldDefaultAssigneeToAuthenticatedSubjectWhenNull() {
+    AccountContext.set("8", "8", "OWNER", "ACCOUNT");
+    TaskCreateDTO createDTO = new TaskCreateDTO("test", null, List.of(), null, null);
+    when(mapper.toEntity(createDTO)).thenReturn(new Task());
+    when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    taskService.createTask(createDTO);
+
+    org.mockito.ArgumentCaptor<Task> captor = org.mockito.ArgumentCaptor.forClass(Task.class);
+    verify(taskRepository).save(captor.capture());
+    assertThat(captor.getValue().getAssigneeId()).isEqualTo(8L);
+  }
+
+  @Test
+  void createTaskShouldRejectNullAssigneeWhenSubjectNotNumeric() {
+    AccountContext.set("8", "abc", "OWNER", "ACCOUNT");
+    TaskCreateDTO createDTO = new TaskCreateDTO("test", null, List.of(), null, null);
+
+    assertThatThrownBy(() -> taskService.createTask(createDTO))
+        .isInstanceOf(InvalidAssigneeException.class);
+    verify(taskRepository, never()).save(any(Task.class));
+  }
+
+  @Test
+  void createTaskShouldRejectNullAssigneeWhenSubjectMissing() {
+    AccountContext.set("8", null, "OWNER", "ACCOUNT");
+    TaskCreateDTO createDTO = new TaskCreateDTO("test", null, List.of(), null, null);
+
+    assertThatThrownBy(() -> taskService.createTask(createDTO))
+        .isInstanceOf(InvalidAssigneeException.class);
+    verify(taskRepository, never()).save(any(Task.class));
+  }
+
+  @Test
+  void createTaskShouldAcceptBodyAccountIdMatchingContext() {
+    TaskCreateDTO createDTO = new TaskCreateDTO("test", null, null, 1L, null);
+    when(mapper.toEntity(createDTO)).thenReturn(new Task());
+    when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    taskService.createTask(createDTO);
+
+    org.mockito.ArgumentCaptor<Task> captor = org.mockito.ArgumentCaptor.forClass(Task.class);
+    verify(taskRepository).save(captor.capture());
+    assertThat(captor.getValue().getAccountId()).isEqualTo(1L);
+  }
+
+  @Test
+  void createTaskShouldRejectBodyAccountIdDifferentFromContext() {
+    TaskCreateDTO createDTO = new TaskCreateDTO("test", null, null, 2L, null);
+
+    assertThatThrownBy(() -> taskService.createTask(createDTO))
+        .isInstanceOf(TaskAccessDeniedException.class);
+    verify(taskRepository, never()).save(any(Task.class));
+  }
+
+  @Test
+  void createTaskShouldRejectWhenNoAccountInContext() {
+    AccountContext.clear();
+    TaskCreateDTO createDTO = new TaskCreateDTO("test", null, null, null, null);
+
+    assertThatThrownBy(() -> taskService.createTask(createDTO))
+        .isInstanceOf(TaskAccessDeniedException.class);
+    verify(taskRepository, never()).save(any(Task.class));
   }
 
   @Test

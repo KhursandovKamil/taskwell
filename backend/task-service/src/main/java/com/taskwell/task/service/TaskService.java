@@ -92,10 +92,23 @@ public class TaskService {
 
   @Transactional
   public TaskDTO createTask(TaskCreateDTO createDTO) {
-    validateAssignee(createDTO.assigneeId(), createDTO.accountId());
+    Long accountId = resolveCreateAccountId(createDTO.accountId());
+
+    Long assigneeId = createDTO.assigneeId();
+
+    if (assigneeId == null) {
+      assigneeId = parseAccountId(AccountContext.getSubjectIdOrNull());
+      if (assigneeId == null) {
+        throw new InvalidAssigneeException("Assignee is required and cannot be derived from token");
+      }
+    } else {
+      validateAssignee(assigneeId, accountId);
+    }
 
     Task task = mapper.toEntity(createDTO);
 
+    task.setAccountId(accountId);
+    task.setAssigneeId(assigneeId);
     task.setStatus(DEFAULT_STATUS);
 
     List<ChecklistItem> items = new ArrayList<>();
@@ -190,6 +203,17 @@ public class TaskService {
         .orElse(false);
   }
 
+  private Long resolveCreateAccountId(Long requestedAccountId) {
+    Long accountId = parseAccountId(AccountContext.getAccountIdOrNull());
+    if (accountId == null) {
+      throw new TaskAccessDeniedException("Authenticated account is required");
+    }
+    if (requestedAccountId != null && !requestedAccountId.equals(accountId)) {
+      throw new TaskAccessDeniedException("Cannot create task in another account");
+    }
+    return accountId;
+  }
+
   private void validateAssignee(Long assigneeId, Long accountId) {
     if (assigneeId == null) {
       return;
@@ -227,6 +251,7 @@ public class TaskService {
     try {
       return Long.valueOf(accountId);
     } catch (NumberFormatException e) {
+      log.warn("Unparseable numeric claim value={}", accountId);
       return null;
     }
   }
