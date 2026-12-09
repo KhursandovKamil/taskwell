@@ -5,11 +5,14 @@ import {
   cleanup,
   waitFor,
   within,
+  act,
 } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { TasksTable } from './TasksTable';
 import { apiClient } from '@api/client';
+import { TaskPopup } from '@modules/tasks/details/TaskPopup';
+import { tasksSlice } from '@modules/tasks/_slices';
 import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
 
@@ -381,6 +384,129 @@ describe('TasksTable', () => {
       );
       await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('boom'));
       alertSpy.mockRestore();
+    });
+  });
+
+  describe('row actions delete and edit', () => {
+    const renderWithTask = () => {
+      const store = makeStore({ items: [makeTask()], total: 1 });
+      render(
+        <Provider store={store}>
+          <TasksTable />
+        </Provider>,
+      );
+    };
+
+    const editPopupProps = () =>
+      (TaskPopup as unknown as jest.Mock).mock.calls
+        .map((c) => c[0])
+        .filter((p) => p.mode === 'edit')
+        .pop();
+
+    const confirmDeleteButton = () =>
+      screen
+        .getAllByText('Delete')
+        .find((el) => !el.closest('[data-testid="tasks-table"]'))!;
+
+    it('opens the confirm modal from the row menu and deletes on confirm', async () => {
+      (apiClient.delete as jest.Mock).mockResolvedValue({});
+      renderWithTask();
+      fireEvent.click(
+        within(screen.getByTestId('task-row-1')).getByText('Delete'),
+      );
+      expect(apiClient.delete).not.toHaveBeenCalled();
+      fireEvent.click(confirmDeleteButton());
+      await waitFor(() =>
+        expect(apiClient.delete).toHaveBeenCalledWith('/api/tasks/1'),
+      );
+    });
+
+    it('alerts when deletion fails', async () => {
+      const alertSpy = jest
+        .spyOn(window, 'alert')
+        .mockImplementation(() => undefined);
+      (apiClient.delete as jest.Mock).mockRejectedValue(new Error('denied'));
+      renderWithTask();
+      fireEvent.click(
+        within(screen.getByTestId('task-row-1')).getByText('Delete'),
+      );
+      fireEvent.click(confirmDeleteButton());
+      await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('denied'));
+      alertSpy.mockRestore();
+    });
+
+    it('loads the task from the API and opens the edit popup', async () => {
+      const full = makeTask();
+      (apiClient.get as jest.Mock).mockResolvedValue({ data: full });
+      renderWithTask();
+      fireEvent.click(
+        within(screen.getByTestId('task-row-1')).getByText('Edit'),
+      );
+      await waitFor(() =>
+        expect(editPopupProps()).toMatchObject({ open: true, task: full }),
+      );
+      expect(apiClient.get).toHaveBeenCalledWith('/api/tasks/1');
+    });
+
+    it('passes the load error to the edit popup', async () => {
+      (apiClient.get as jest.Mock).mockRejectedValue(new Error('nope'));
+      renderWithTask();
+      fireEvent.click(
+        within(screen.getByTestId('task-row-1')).getByText('Edit'),
+      );
+      await waitFor(() =>
+        expect(editPopupProps()).toMatchObject({ open: false, error: 'nope' }),
+      );
+    });
+
+    it('keeps the edit popup open when a refetch replaces the rows', async () => {
+      const initial = {
+        items: [makeTask()],
+        total: 1,
+        loading: false,
+        error: null,
+        selectedTask: null,
+        taskLoading: false,
+        taskError: null,
+      };
+      let fetches = 0;
+      const store = configureStore({
+        reducer: (state: any = { '@tasks/tasks': initial }, action: any) => {
+          if (action.type !== tasksSlice.actions.fetchTasks.type) {
+            return state;
+          }
+          fetches += 1;
+          return fetches > 1
+            ? { '@tasks/tasks': { ...state['@tasks/tasks'], loading: true } }
+            : state;
+        },
+      } as any);
+      (apiClient.get as jest.Mock).mockResolvedValue({ data: makeTask() });
+      render(
+        <Provider store={store}>
+          <TasksTable />
+        </Provider>,
+      );
+      fireEvent.click(
+        within(screen.getByTestId('task-row-1')).getByText('Edit'),
+      );
+      await waitFor(() => expect(editPopupProps().open).toBe(true));
+
+      act(() => editPopupProps().onRefetch());
+
+      expect(screen.queryByTestId('task-row-1')).toBeNull();
+      expect(editPopupProps().open).toBe(true);
+    });
+
+    it('closes the edit popup', async () => {
+      (apiClient.get as jest.Mock).mockResolvedValue({ data: makeTask() });
+      renderWithTask();
+      fireEvent.click(
+        within(screen.getByTestId('task-row-1')).getByText('Edit'),
+      );
+      await waitFor(() => expect(editPopupProps().open).toBe(true));
+      act(() => editPopupProps().onClose());
+      expect(editPopupProps()).toMatchObject({ open: false, error: null });
     });
   });
 });

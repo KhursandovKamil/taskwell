@@ -1,6 +1,17 @@
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  waitFor,
+} from '@testing-library/react';
+import { apiClient } from '@api/client';
 import { TaskDropdownMenu } from './TaskDropdownMenu';
 import type { TaskListDTO } from '@modules/tasks/_types';
+
+jest.mock('@api/client', () => ({
+  apiClient: { get: jest.fn(), put: jest.fn(), delete: jest.fn() },
+}));
 
 jest.mock('@modules/tasks/_ui/StatusBadge', () => ({
   StatusBadge: ({ status }: { status: string }) => (
@@ -58,9 +69,11 @@ const setup = (status = 'TODO', show = false) => {
   const h = {
     onToggle: jest.fn(),
     onView: jest.fn(),
-    onChangeStatus: jest.fn(),
-    onEdit: jest.fn(),
-    onDelete: jest.fn(),
+    onTaskChanged: jest.fn(),
+    onEditStart: jest.fn(),
+    onEditLoaded: jest.fn(),
+    onEditError: jest.fn(),
+    onDeleteRequest: jest.fn(),
   };
   const t = task(status);
   render(
@@ -74,6 +87,9 @@ const setup = (status = 'TODO', show = false) => {
 };
 
 describe('TaskDropdownMenu', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
   afterEach(cleanup);
 
   it('labels the toggle with the task name', () => {
@@ -87,25 +103,107 @@ describe('TaskDropdownMenu', () => {
     expect(onToggle).toHaveBeenCalledWith(true);
   });
 
-  it('calls view, edit and delete with the task', () => {
-    const { onView, onEdit, onDelete, t } = setup();
+  it('calls view with the task', () => {
+    const { onView, t } = setup();
     fireEvent.click(screen.getByText('View'));
-    fireEvent.click(screen.getByText('Edit'));
-    fireEvent.click(screen.getByText('Delete'));
     expect(onView).toHaveBeenCalledWith(t);
-    expect(onEdit).toHaveBeenCalledWith(t);
-    expect(onDelete).toHaveBeenCalledWith(t);
   });
 
-  it('offers Mark done for open tasks', () => {
-    const { onChangeStatus, t } = setup('TODO');
-    fireEvent.click(screen.getByText('Mark done'));
-    expect(onChangeStatus).toHaveBeenCalledWith(t, 'DONE');
+  describe('status change', () => {
+    it('puts DONE and notifies when marking an open task done', async () => {
+      (apiClient.put as jest.Mock).mockResolvedValue({});
+      const { onTaskChanged } = setup('TODO');
+      fireEvent.click(screen.getByText('Mark done'));
+      await waitFor(() => expect(onTaskChanged).toHaveBeenCalledTimes(1));
+      expect(apiClient.put).toHaveBeenCalledWith('/api/tasks/5', {
+        name: 'T',
+        description: 'd',
+        status: 'DONE',
+      });
+    });
+
+    it('puts TODO and notifies when reopening a done task', async () => {
+      (apiClient.put as jest.Mock).mockResolvedValue({});
+      const { onTaskChanged } = setup('DONE');
+      fireEvent.click(screen.getByText('Reopen'));
+      await waitFor(() => expect(onTaskChanged).toHaveBeenCalledTimes(1));
+      expect(apiClient.put).toHaveBeenCalledWith('/api/tasks/5', {
+        name: 'T',
+        description: 'd',
+        status: 'TODO',
+      });
+    });
+
+    it('alerts and does not notify when the update fails', async () => {
+      const alertSpy = jest
+        .spyOn(window, 'alert')
+        .mockImplementation(() => undefined);
+      (apiClient.put as jest.Mock).mockRejectedValue(new Error('boom'));
+      const { onTaskChanged } = setup('TODO');
+      fireEvent.click(screen.getByText('Mark done'));
+      await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('boom'));
+      expect(onTaskChanged).not.toHaveBeenCalled();
+      alertSpy.mockRestore();
+    });
+
+    it('alerts with a fallback message when the error has none', async () => {
+      const alertSpy = jest
+        .spyOn(window, 'alert')
+        .mockImplementation(() => undefined);
+      (apiClient.put as jest.Mock).mockRejectedValue({});
+      setup('TODO');
+      fireEvent.click(screen.getByText('Mark done'));
+      await waitFor(() =>
+        expect(alertSpy).toHaveBeenCalledWith(
+          'Failed to update the task status.',
+        ),
+      );
+      alertSpy.mockRestore();
+    });
   });
 
-  it('offers Reopen for done tasks', () => {
-    const { onChangeStatus, t } = setup('DONE');
-    fireEvent.click(screen.getByText('Reopen'));
-    expect(onChangeStatus).toHaveBeenCalledWith(t, 'TODO');
+  describe('edit', () => {
+    it('does not load anything until Edit is clicked', () => {
+      const { onEditStart } = setup();
+      expect(onEditStart).not.toHaveBeenCalled();
+      expect(apiClient.get).not.toHaveBeenCalled();
+    });
+
+    it('starts loading and reports the loaded task', async () => {
+      const full = { id: 5, name: 'T', description: 'd', status: 'TODO' };
+      (apiClient.get as jest.Mock).mockResolvedValue({ data: full });
+      const { onEditStart, onEditLoaded, onEditError } = setup();
+      fireEvent.click(screen.getByText('Edit'));
+      expect(onEditStart).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(onEditLoaded).toHaveBeenCalledWith(full));
+      expect(apiClient.get).toHaveBeenCalledWith('/api/tasks/5');
+      expect(onEditError).not.toHaveBeenCalled();
+    });
+
+    it('reports the load error message', async () => {
+      (apiClient.get as jest.Mock).mockRejectedValue(new Error('nope'));
+      const { onEditError, onEditLoaded } = setup();
+      fireEvent.click(screen.getByText('Edit'));
+      await waitFor(() => expect(onEditError).toHaveBeenCalledWith('nope'));
+      expect(onEditLoaded).not.toHaveBeenCalled();
+    });
+
+    it('uses a fallback message for non-Error rejections', async () => {
+      (apiClient.get as jest.Mock).mockRejectedValue('x');
+      const { onEditError } = setup();
+      fireEvent.click(screen.getByText('Edit'));
+      await waitFor(() =>
+        expect(onEditError).toHaveBeenCalledWith('Failed to load task.'),
+      );
+    });
+  });
+
+  describe('delete', () => {
+    it('requests deletion of the task without calling the API', () => {
+      const { onDeleteRequest, t } = setup();
+      fireEvent.click(screen.getByText('Delete'));
+      expect(onDeleteRequest).toHaveBeenCalledWith(t);
+      expect(apiClient.delete).not.toHaveBeenCalled();
+    });
   });
 });

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { apiClient } from '@api/client';
 import { Button, Header, Icon, InputText, Table } from '@taskwell/ui';
 import { tasksSlice } from '@modules/tasks/_slices';
-import type { TaskDTO, TaskListDTO, TaskStatus } from '@modules/tasks/_types';
+import { apiClient } from '@api/client';
+import type { TaskDTO, TaskListDTO } from '@modules/tasks/_types';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 import { STORAGE_KEY, initialFilters } from '@modules/tasks/table/_consts';
 import type {
@@ -25,7 +25,6 @@ import {
   TasksTableFilterModal,
 } from '@modules/tasks/table/_ui';
 import { Pagination } from '@ui/Pagination';
-import { PAGE_SIZE_OPTIONS } from '@consts/pagination';
 
 export const TasksTable = () => {
   const dispatch = useDispatch();
@@ -137,10 +136,33 @@ export const TasksTable = () => {
     );
   }, [dispatch, page, size, sortField, sortDir, debouncedFilters]);
 
-  const handleDelete = useCallback((task: TaskListDTO) => {
+  const startEdit = useCallback(() => {
+    setEditLoading(true);
+    setEditError(null);
+  }, []);
+
+  const finishEditLoad = useCallback((task: TaskDTO) => {
+    setEditTask(task);
+    setEditLoading(false);
+  }, []);
+
+  const failEditLoad = useCallback((message: string) => {
+    setEditError(message);
+    setEditLoading(false);
+  }, []);
+
+  const closeEdit = useCallback(() => {
+    setEditTask(null);
+    setEditLoading(false);
+    setEditError(null);
+  }, []);
+
+  const requestDelete = useCallback((task: TaskListDTO) => {
     setDeleteTaskId(task.id);
     setDeleteConfirmOpen(true);
   }, []);
+
+  const cancelDelete = useCallback(() => setDeleteConfirmOpen(false), []);
 
   const confirmDelete = useCallback(() => {
     if (deleteTaskId == null) {
@@ -161,40 +183,6 @@ export const TasksTable = () => {
       });
   }, [deleteTaskId, refetch]);
 
-  const handleChangeStatus = useCallback(
-    (task: TaskListDTO, newStatus: TaskStatus) => {
-      apiClient
-        .put(`/api/tasks/${task.id}`, {
-          name: task.name,
-          description: task.description,
-          status: newStatus,
-        })
-        .then(() => refetch())
-        .catch((err) => {
-          window.alert(err.message || 'Failed to update the task status.');
-        });
-    },
-    [refetch],
-  );
-
-  const handleEdit = useCallback((task: TaskListDTO) => {
-    setEditLoading(true);
-    setEditError(null);
-
-    apiClient
-      .get<TaskDTO>(`/api/tasks/${task.id}`)
-      .then((response) => {
-        setEditTask(response.data);
-        setEditLoading(false);
-      })
-      .catch((err) => {
-        setEditError(
-          err instanceof Error ? err.message : 'Failed to load task.',
-        );
-        setEditLoading(false);
-      });
-  }, []);
-
   const handleFilterChange = useCallback(
     (key: keyof TableFilters, value: string) => {
       setFilters((prev) => ({ ...prev, [key]: value }));
@@ -213,17 +201,6 @@ export const TasksTable = () => {
     setDraftFilters(initialFilters);
   }, []);
 
-  const handleSizeChange = useCallback(
-    (event: React.ChangeEvent<HTMLSelectElement>) => {
-      const nextSize = Number(event.target.value);
-      if (PAGE_SIZE_OPTIONS.includes(nextSize)) {
-        setSize(nextSize);
-        setPage(1);
-      }
-    },
-    [],
-  );
-
   const handleSort = useCallback(
     (field: SortField) => {
       if (sortField === field && sortDir === 'asc') {
@@ -240,10 +217,6 @@ export const TasksTable = () => {
   );
 
   const isSortedBy = (field: SortField) => sortField === field;
-
-  const totalPages = Math.ceil(total / size) || 1;
-  const startIndex = total === 0 ? 0 : (page - 1) * size + 1;
-  const endIndex = Math.min(page * size, total);
 
   return (
     <section
@@ -428,9 +401,11 @@ export const TasksTable = () => {
                         setOpenMenuTaskId(nextShow ? task.id : null)
                       }
                       onView={openTaskDetails}
-                      onChangeStatus={handleChangeStatus}
-                      onEdit={handleEdit}
-                      onDelete={handleDelete}
+                      onTaskChanged={refetch}
+                      onEditStart={startEdit}
+                      onEditLoaded={finishEditLoad}
+                      onEditError={failEditLoad}
+                      onDeleteRequest={requestDelete}
                     />
                   </td>
                 </tr>
@@ -461,16 +436,12 @@ export const TasksTable = () => {
         onViewClose={closeTaskDetails}
         deleteConfirmOpen={deleteConfirmOpen}
         deleteTaskId={deleteTaskId}
-        onDeleteCancel={() => setDeleteConfirmOpen(false)}
+        onDeleteCancel={cancelDelete}
         onDeleteConfirm={confirmDelete}
         editTask={editTask}
         editLoading={editLoading}
         editError={editError}
-        onEditClose={() => {
-          setEditTask(null);
-          setEditLoading(false);
-          setEditError(null);
-        }}
+        onEditClose={closeEdit}
         onRefetch={refetch}
       />
     </section>
