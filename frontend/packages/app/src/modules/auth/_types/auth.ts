@@ -25,6 +25,7 @@ export interface AuthState {
   loading: boolean;
   error: string | null;
   isAuthenticated: boolean;
+  initializing: boolean;
 }
 
 export interface LoginPayload {

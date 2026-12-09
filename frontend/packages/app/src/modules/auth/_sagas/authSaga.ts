@@ -1,5 +1,6 @@
 import { all, call, put, takeEvery } from 'redux-saga/effects';
-import { apiClient } from '@api/client';
+import { apiClient, refreshClient } from '@api/client';
+import { refreshAccessToken } from '@api/authInterceptors';
 import { clearAccessToken, setAccessToken } from '@modules/auth/_api/authToken';
 import { authSlice } from '@modules/auth/_slices';
 import type { LoginResponse } from '@modules/auth/_types';
@@ -34,6 +35,7 @@ export function* watchLogin(): Generator<any, void, any> {
 }
 
 export function* handleLogout(): Generator<any, void, any> {
+  yield call(clearAccessToken);
   try {
     yield call(() =>
       apiClient.post('/auth/logout', undefined, {
@@ -42,7 +44,6 @@ export function* handleLogout(): Generator<any, void, any> {
     );
   } catch {
   } finally {
-    yield call(clearAccessToken);
     yield put(authSlice.actions.clearCredentials());
   }
 }
@@ -51,6 +52,16 @@ export function* watchLogout(): Generator<any, void, any> {
   yield takeEvery(authSlice.actions.logout.type, handleLogout);
 }
 
+export function* handleBootstrap(): Generator<any, void, any> {
+  const accessToken = yield call(refreshAccessToken, refreshClient);
+
+  if (accessToken) {
+    yield put(authSlice.actions.sessionRestored());
+  } else {
+    yield put(authSlice.actions.sessionMissing());
+  }
+}
+
 export function* authSaga(): Generator<any, void, any> {
-  yield all([watchLogin(), watchLogout()]);
+  yield all([watchLogin(), watchLogout(), handleBootstrap()]);
 }

@@ -9,3 +9,7 @@ export const apiClient: AxiosInstance = axios.create({
 });
 
 setupAuthInterceptors(apiClient);
+
+export const refreshClient: AxiosInstance = axios.create({
+  baseURL: BASE_API_URL,
+});

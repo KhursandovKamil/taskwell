@@ -7,7 +7,10 @@ import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { ToastStack } from '@modules/websocket/_ui';
 import { useWebSocketListener } from '@modules/websocket/_hooks/useWebSocketListener';
 import { LoginPage } from '@modules/auth/login';
-import { selectIsAuthenticated } from '@modules/auth/_slices/authSlice';
+import {
+  selectIsAuthenticated,
+  selectIsInitializing,
+} from '@modules/auth/_slices/authSlice';
 import { SignupPage } from '@modules/auth/signup';
 import { RegisterUserPage } from '@modules/auth/register-user';
 import { VerifyEmailPage } from '@modules/auth/verify-email';
@@ -30,6 +33,7 @@ export const App = () => {
   useWebSocketListener();
 
   const isAuthenticated = useSelector(selectIsAuthenticated);
+  const initializing = useSelector(selectIsInitializing);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -37,6 +41,10 @@ export const App = () => {
     }
     dispatch(notificationsSlice.actions.fetchUnreadCount());
   }, [dispatch, isAuthenticated]);
+
+  if (initializing) {
+    return null;
+  }
 
   return (
     <Router>

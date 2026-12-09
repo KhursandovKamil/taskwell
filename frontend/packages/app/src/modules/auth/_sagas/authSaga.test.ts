@@ -1,6 +1,13 @@
 import { runSaga } from 'redux-saga';
 import { takeEvery } from 'redux-saga/effects';
-import { handleLogin, handleLogout, watchLogin, watchLogout } from './authSaga';
+import {
+  handleBootstrap,
+  handleLogin,
+  handleLogout,
+  watchLogin,
+  watchLogout,
+} from './authSaga';
+import { refreshAccessToken } from '@api/authInterceptors';
 import { authSlice } from '@modules/auth/_slices';
 import { apiClient } from '@api/client';
 import { clearAccessToken, setAccessToken } from '@modules/auth/_api/authToken';
@@ -8,7 +15,14 @@ import type { AuthCredentials } from '@modules/auth/_types';
 
 jest.mock('@api/client', () => ({
   apiClient: { post: jest.fn() },
+  refreshClient: { post: jest.fn() },
 }));
+
+jest.mock('@api/authInterceptors', () => ({
+  refreshAccessToken: jest.fn(),
+}));
+
+const refreshMock = refreshAccessToken as jest.Mock;
 
 jest.mock('@modules/auth/_api/authToken', () => ({
   setAccessToken: jest.fn(),
@@ -157,5 +171,35 @@ describe('watchLogout', () => {
     expect(first.value).toEqual(
       takeEvery(authSlice.actions.logout.type, handleLogout),
     );
+  });
+});
+
+describe('handleBootstrap', () => {
+  beforeEach(() => {
+    dispatched.length = 0;
+    refreshMock.mockReset();
+  });
+
+  it('dispatches sessionRestored when refresh yields a token', async () => {
+    refreshMock.mockResolvedValue('new-token');
+
+    await runSaga(
+      { dispatch: mockDispatch, getState: mockGetState },
+      handleBootstrap,
+    ).toPromise();
+
+    expect(refreshMock).toHaveBeenCalledTimes(1);
+    expect(dispatched).toEqual([authSlice.actions.sessionRestored()]);
+  });
+
+  it('dispatches sessionMissing when refresh yields no token', async () => {
+    refreshMock.mockResolvedValue(null);
+
+    await runSaga(
+      { dispatch: mockDispatch, getState: mockGetState },
+      handleBootstrap,
+    ).toPromise();
+
+    expect(dispatched).toEqual([authSlice.actions.sessionMissing()]);
   });
 });

@@ -131,6 +131,34 @@ describe('authSlice', () => {
     });
   });
 
+  describe('session bootstrap', () => {
+    it('starts initializing and unauthenticated', () => {
+      expect(initialAuthState.initializing).toBe(true);
+      expect(initialAuthState.isAuthenticated).toBe(false);
+    });
+
+    it('sessionRestored authenticates and ends initializing', () => {
+      const next = authSlice.reducer(
+        initialAuthState,
+        authSlice.actions.sessionRestored(),
+      );
+      expect(next.isAuthenticated).toBe(true);
+      expect(next.initializing).toBe(false);
+      expect(
+        authSlice.selectors.selectIsInitializing({ [authSlice.name]: next }),
+      ).toBe(false);
+    });
+
+    it('sessionMissing ends initializing without authenticating', () => {
+      const next = authSlice.reducer(
+        initialAuthState,
+        authSlice.actions.sessionMissing(),
+      );
+      expect(next.isAuthenticated).toBe(false);
+      expect(next.initializing).toBe(false);
+    });
+  });
+
   describe('selectors', () => {
     it('selects auth state fields', () => {
       const state: AuthState = {

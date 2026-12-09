@@ -14,6 +14,7 @@ export const initialAuthState: AuthState = {
   loading: false,
   error: null,
   isAuthenticated: false,
+  initializing: true,
 };
 
 export const authSlice = createSlice({
@@ -38,6 +39,15 @@ export const authSlice = createSlice({
     loginFailure: (state, action: PayloadAction<string>) => {
       state.loading = false;
       state.error = action.payload;
+    },
+
+    sessionRestored: (state) => {
+      state.isAuthenticated = true;
+      state.initializing = false;
+    },
+
+    sessionMissing: (state) => {
+      state.initializing = false;
     },
 
     logout: (state) => {
@@ -72,6 +82,7 @@ export const authSlice = createSlice({
     selectAuthLoading: (state: AuthState) => state.loading,
     selectAuthError: (state: AuthState) => state.error,
     selectIsAuthenticated: (state: AuthState) => state.isAuthenticated,
+    selectIsInitializing: (state: AuthState) => state.initializing,
   },
 });
 
@@ -82,4 +93,5 @@ export const {
   selectAuthLoading,
   selectAuthError,
   selectIsAuthenticated,
+  selectIsInitializing,
 } = authSlice.selectors;
