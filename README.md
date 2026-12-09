@@ -67,8 +67,10 @@ flowchart TB
         authDB[("Auth DB<br>PostgreSQL")]
         userDB[("User DB<br>PostgreSQL")]
         taskDB[("Task DB<br>PostgreSQL")]
-        taskRedis[("Task Cache<br>Redis")]
         notifDB[("Notification DB<br>PostgreSQL")]
+  end
+ subgraph cache["Cache"]
+        taskRedis[("Task Cache<br>Redis")]
   end
  subgraph messaging["Message Queue"]
         newNotifTopic["new_notifications<br>Kafka Topic"]
@@ -77,10 +79,11 @@ flowchart TB
     frontend -- REST API --> apiGateway
     apiGateway -- routes --> authService & userService & taskService & notifService
     apiGateway -- routes WebSocket --> wsService
-    authService --> authDB
-    userService --> userDB
-    taskService --> taskDB & taskRedis
-    notifService --> notifDB
+    authService -- persists --> authDB
+    userService -- persists --> userDB
+    taskService -- persists --> taskDB
+    taskService -. caches tasks .-> taskRedis
+    notifService -- persists --> notifDB
     taskService -- produces<br>created/updated/deleted --> newNotifTopic
     newNotifTopic -- consumes --> notifService
     notifService -- produces --> notifTopic
@@ -97,7 +100,7 @@ flowchart TB
      authDB:::dbStyle
      userDB:::dbStyle
      taskDB:::dbStyle
-     taskRedis:::dbStyle
+     taskRedis:::cacheStyle
      notifDB:::dbStyle
      newNotifTopic:::messagingStyle
      notifTopic:::messagingStyle
@@ -105,8 +108,10 @@ flowchart TB
     classDef gatewayStyle stroke:#a78bfa,fill:#f5f3ff,color:#111
     classDef serviceStyle stroke:#4ade80,fill:#f0fdf4,color:#111
     classDef dbStyle stroke:#fb923c,fill:#fff7ed,color:#111
+    classDef cacheStyle stroke:#ef4444,fill:#fef2f2,color:#111
     classDef messagingStyle stroke:#e879f9,fill:#fdf4ff,color:#111
 ```
+
 ## Prerequisites
 
 - **Docker** + **Docker Compose** — for the one-command full stack
