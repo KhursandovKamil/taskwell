@@ -41,7 +41,7 @@ const makeTask = (overrides: Partial<TaskListDTO> = {}): TaskListDTO => ({
 
 const makeStore = (overrides: any = {}) => {
   const state: any = {
-    '@dashboard/columns': {
+    '@tasks/board': {
       drag: {
         draggingTaskId: null,
         dragSourceStatus: null,

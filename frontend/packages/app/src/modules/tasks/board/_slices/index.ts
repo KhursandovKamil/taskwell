@@ -1,1 +1,1 @@
-export { dashboardSlice } from './dashboard';
+export { tasksDashboardSlice } from './dashboard';

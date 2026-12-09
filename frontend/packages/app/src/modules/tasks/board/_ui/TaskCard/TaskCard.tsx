@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Button, Header, Modal } from '@taskwell/ui';
-import { dashboardSlice } from '@modules/tasks/board/_slices';
+import { tasksDashboardSlice } from '@modules/tasks/board/_slices';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 import type { TaskCardProps } from '../../_types';
 import type { TaskDTO } from '@modules/tasks/_types';
@@ -43,13 +43,17 @@ export const TaskCard = ({
     };
   }, [popoverOpen]);
 
-  const draggingTaskId = useSelector(dashboardSlice.selectors.draggingTaskId);
+  const draggingTaskId = useSelector(
+    tasksDashboardSlice.selectors.draggingTaskId,
+  );
   const isDragging = draggingTaskId === task.id;
-  const cancelLoading = useSelector(dashboardSlice.selectors.cancelLoading);
-  const cancelTaskId = useSelector(dashboardSlice.selectors.cancelTaskId);
+  const cancelLoading = useSelector(
+    tasksDashboardSlice.selectors.cancelLoading,
+  );
+  const cancelTaskId = useSelector(tasksDashboardSlice.selectors.cancelTaskId);
   const isCancelling = cancelLoading && cancelTaskId === task.id;
 
-  const viewTask = useSelector(dashboardSlice.selectors.viewTask);
+  const viewTask = useSelector(tasksDashboardSlice.selectors.viewTask);
   const taskData: TaskDTO | null =
     viewTask.taskId === task.id ? viewTask.task : null;
   const isLoading = viewTask.taskId === task.id && viewTask.loading;
@@ -62,7 +66,7 @@ export const TaskCard = ({
       e.dataTransfer.setData('text/plain', String(task.id));
       e.dataTransfer.effectAllowed = 'move';
       dispatch(
-        dashboardSlice.actions.dragStart({
+        tasksDashboardSlice.actions.dragStart({
           taskId: task.id,
           sourceStatus: columnStatus,
         }),
@@ -72,7 +76,7 @@ export const TaskCard = ({
   );
 
   const handleDragEnd = useCallback(() => {
-    dispatch(dashboardSlice.actions.dragEnd());
+    dispatch(tasksDashboardSlice.actions.dragEnd());
   }, [dispatch]);
 
   const handleCardClick = useCallback(
@@ -109,7 +113,7 @@ export const TaskCard = ({
       setPopoverOpen((prev) => !prev);
 
       if (isOpening && !taskData && !isLoading) {
-        dispatch(dashboardSlice.actions.openTaskView(task.id));
+        dispatch(tasksDashboardSlice.actions.openTaskView(task.id));
       }
     },
     [dispatch, columnStatus, popoverOpen, task.id, taskData, isLoading],
@@ -123,7 +127,7 @@ export const TaskCard = ({
   const handleConfirmDelete = useCallback(() => {
     setDeleteConfirmOpen(false);
     dispatch(
-      dashboardSlice.actions.cancelTask({
+      tasksDashboardSlice.actions.cancelTask({
         taskId: task.id,
         status: columnStatus,
         task,
@@ -139,14 +143,14 @@ export const TaskCard = ({
   const handleView = useCallback(() => {
     setPopoverOpen(false);
     setAnchor(undefined);
-    dispatch(dashboardSlice.actions.openTaskView(task.id));
+    dispatch(tasksDashboardSlice.actions.openTaskView(task.id));
     onViewTask?.(task.id);
   }, [dispatch, task.id, onViewTask]);
 
   const handleEdit = useCallback(() => {
     setPopoverOpen(false);
     setAnchor(undefined);
-    dispatch(dashboardSlice.actions.openTaskEdit(task.id));
+    dispatch(tasksDashboardSlice.actions.openTaskEdit(task.id));
     onEditTask?.(task.id);
   }, [dispatch, task.id, onEditTask]);
 

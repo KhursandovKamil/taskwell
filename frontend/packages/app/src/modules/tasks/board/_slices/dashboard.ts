@@ -133,8 +133,8 @@ export function sortTasksByUpdatedOnDesc(items: TaskListDTO[]): TaskListDTO[] {
   });
 }
 
-export const dashboardSlice = createSlice({
-  name: '@dashboard/columns',
+export const tasksDashboardSlice = createSlice({
+  name: '@tasks/board',
   initialState: initialDashboardState,
   reducers: {
     loadColumnTasks: (

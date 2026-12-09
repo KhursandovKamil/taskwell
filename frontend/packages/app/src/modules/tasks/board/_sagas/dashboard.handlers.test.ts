@@ -5,7 +5,7 @@ import {
   handleOpenTaskView,
   handleOpenTaskEdit,
 } from './dashboard';
-import { dashboardSlice } from '@modules/tasks/board/_slices';
+import { tasksDashboardSlice } from '@modules/tasks/board/_slices';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
 import { TaskStatus } from '@modules/tasks/_types';
 import type { RootState } from '@store/store';
@@ -30,7 +30,7 @@ const task: TaskListDTO = {
 
 function makeMockState(overrides: Record<string, any> = {}): RootState {
   return {
-    '@dashboard/columns': {
+    '@tasks/board': {
       columns: {
         TODO: {
           items: [],
@@ -112,7 +112,7 @@ function takeSelectEffect(gen: Generator, mockState: RootState) {
 
 describe('handleLoadColumnTasks', () => {
   it('dispatches loadColumnTasksSuccess on successful API response', () => {
-    const action = dashboardSlice.actions.loadColumnTasks({
+    const action = tasksDashboardSlice.actions.loadColumnTasks({
       status: TaskStatus.TODO,
       page: 1,
       size: 20,
@@ -127,7 +127,7 @@ describe('handleLoadColumnTasks', () => {
 
     expect(successPut.type).toBe('PUT');
     expect(successPut.payload.action).toEqual(
-      dashboardSlice.actions.loadColumnTasksSuccess({
+      tasksDashboardSlice.actions.loadColumnTasksSuccess({
         status: TaskStatus.TODO,
         items: [task],
         total: 1,
@@ -138,7 +138,7 @@ describe('handleLoadColumnTasks', () => {
   });
 
   it('dispatches loadColumnTasksFailure on API error', () => {
-    const action = dashboardSlice.actions.loadColumnTasks({
+    const action = tasksDashboardSlice.actions.loadColumnTasks({
       status: TaskStatus.TODO,
       page: 1,
       size: 20,
@@ -152,7 +152,7 @@ describe('handleLoadColumnTasks', () => {
     const failurePut = gen.throw(new Error('Network error')).value;
     expect(failurePut.type).toBe('PUT');
     expect(failurePut.payload.action).toEqual(
-      dashboardSlice.actions.loadColumnTasksFailure({
+      tasksDashboardSlice.actions.loadColumnTasksFailure({
         status: TaskStatus.TODO,
         error: 'Network error',
       }),
@@ -163,7 +163,7 @@ describe('handleLoadColumnTasks', () => {
 
 describe('handleLoadColumnTasksNext', () => {
   it('dispatches loadColumnTasksNextSuccess on successful API response', () => {
-    const action = dashboardSlice.actions.loadColumnTasksNext({
+    const action = tasksDashboardSlice.actions.loadColumnTasksNext({
       status: TaskStatus.TODO,
       page: 2,
       size: 20,
@@ -178,7 +178,7 @@ describe('handleLoadColumnTasksNext', () => {
 
     expect(successPut.type).toBe('PUT');
     expect(successPut.payload.action).toEqual(
-      dashboardSlice.actions.loadColumnTasksNextSuccess({
+      tasksDashboardSlice.actions.loadColumnTasksNextSuccess({
         status: TaskStatus.TODO,
         items: [task],
         total: 3,
@@ -189,7 +189,7 @@ describe('handleLoadColumnTasksNext', () => {
   });
 
   it('dispatches loadColumnTasksNextFailure on API error', () => {
-    const action = dashboardSlice.actions.loadColumnTasksNext({
+    const action = tasksDashboardSlice.actions.loadColumnTasksNext({
       status: TaskStatus.TODO,
       page: 2,
       size: 20,
@@ -203,7 +203,7 @@ describe('handleLoadColumnTasksNext', () => {
     const failurePut = gen.throw(new Error('Network error')).value;
     expect(failurePut.type).toBe('PUT');
     expect(failurePut.payload.action).toEqual(
-      dashboardSlice.actions.loadColumnTasksNextFailure({
+      tasksDashboardSlice.actions.loadColumnTasksNextFailure({
         status: TaskStatus.TODO,
         error: 'Network error',
       }),
@@ -213,7 +213,7 @@ describe('handleLoadColumnTasksNext', () => {
 });
 
 describe('handleMoveTask', () => {
-  const moveAction = dashboardSlice.actions.moveTask({
+  const moveAction = tasksDashboardSlice.actions.moveTask({
     taskId: 7,
     sourceStatus: TaskStatus.TODO,
     targetStatus: TaskStatus.DONE,
@@ -240,13 +240,13 @@ describe('handleMoveTask', () => {
     const successPut = gen.next().value;
     expect(successPut.type).toBe('PUT');
     expect(successPut.payload.action).toEqual(
-      dashboardSlice.actions.moveTaskSuccess(),
+      tasksDashboardSlice.actions.moveTaskSuccess(),
     );
 
     const refetchPut = gen.next().value;
     expect(refetchPut.type).toBe('PUT');
     expect(refetchPut.payload.action).toEqual(
-      dashboardSlice.actions.loadColumnTasks({
+      tasksDashboardSlice.actions.loadColumnTasks({
         status: TaskStatus.DONE,
         page: 1,
         size: DEFAULT_PAGE_SIZE,
@@ -291,7 +291,7 @@ describe('handleMoveTask', () => {
     expect(afterSelect.done).toBe(false);
     expect(afterSelect.value.type).toBe('PUT');
     expect(afterSelect.value.payload.action).toEqual(
-      dashboardSlice.actions.moveTaskFailure({
+      tasksDashboardSlice.actions.moveTaskFailure({
         error: 'Task not found in target column.',
       }),
     );
@@ -313,7 +313,7 @@ describe('handleMoveTask', () => {
     const failurePut = gen.throw(new Error('Server error')).value;
     expect(failurePut.type).toBe('PUT');
     expect(failurePut.payload.action).toEqual(
-      dashboardSlice.actions.moveTaskFailure({ error: 'Server error' }),
+      tasksDashboardSlice.actions.moveTaskFailure({ error: 'Server error' }),
     );
     expect(gen.next().done).toBe(true);
   });
@@ -321,7 +321,7 @@ describe('handleMoveTask', () => {
 
 describe('handleOpenTaskView', () => {
   it('dispatches setViewTask on successful API response', () => {
-    const action = dashboardSlice.actions.openTaskView(7);
+    const action = tasksDashboardSlice.actions.openTaskView(7);
     const taskDto = { ...task, checklistItems: [] };
     const resolvedResponse = { data: taskDto };
     getMock.mockResolvedValueOnce(resolvedResponse);
@@ -333,13 +333,13 @@ describe('handleOpenTaskView', () => {
 
     expect(successPut.type).toBe('PUT');
     expect(successPut.payload.action).toEqual(
-      dashboardSlice.actions.setViewTask(taskDto),
+      tasksDashboardSlice.actions.setViewTask(taskDto),
     );
     expect(gen.next().done).toBe(true);
   });
 
   it('dispatches setViewTaskFailure on API error', () => {
-    const action = dashboardSlice.actions.openTaskView(999);
+    const action = tasksDashboardSlice.actions.openTaskView(999);
     getMock.mockRejectedValueOnce(new Error('Not found'));
 
     const gen = handleOpenTaskView(action as any);
@@ -349,7 +349,7 @@ describe('handleOpenTaskView', () => {
     const failurePut = gen.throw(new Error('Not found')).value;
     expect(failurePut.type).toBe('PUT');
     expect(failurePut.payload.action).toEqual(
-      dashboardSlice.actions.setViewTaskFailure({
+      tasksDashboardSlice.actions.setViewTaskFailure({
         taskId: 999,
         error: 'Not found',
       }),
@@ -360,7 +360,7 @@ describe('handleOpenTaskView', () => {
 
 describe('handleOpenTaskEdit', () => {
   it('dispatches setEditTask on successful API response', () => {
-    const action = dashboardSlice.actions.openTaskEdit(7);
+    const action = tasksDashboardSlice.actions.openTaskEdit(7);
     const taskDto = { ...task, checklistItems: [] };
     const resolvedResponse = { data: taskDto };
     getMock.mockResolvedValueOnce(resolvedResponse);
@@ -372,13 +372,13 @@ describe('handleOpenTaskEdit', () => {
 
     expect(successPut.type).toBe('PUT');
     expect(successPut.payload.action).toEqual(
-      dashboardSlice.actions.setEditTask(taskDto),
+      tasksDashboardSlice.actions.setEditTask(taskDto),
     );
     expect(gen.next().done).toBe(true);
   });
 
   it('dispatches setEditTaskFailure on API error', () => {
-    const action = dashboardSlice.actions.openTaskEdit(999);
+    const action = tasksDashboardSlice.actions.openTaskEdit(999);
     getMock.mockRejectedValueOnce(new Error('Not found'));
 
     const gen = handleOpenTaskEdit(action as any);
@@ -388,7 +388,7 @@ describe('handleOpenTaskEdit', () => {
     const failurePut = gen.throw(new Error('Not found')).value;
     expect(failurePut.type).toBe('PUT');
     expect(failurePut.payload.action).toEqual(
-      dashboardSlice.actions.setEditTaskFailure({
+      tasksDashboardSlice.actions.setEditTaskFailure({
         taskId: 999,
         error: 'Not found',
       }),

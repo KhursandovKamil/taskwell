@@ -4,7 +4,7 @@ import {
   updateTaskStatus,
   fetchTaskById,
 } from '@modules/tasks/board/_api';
-import { dashboardSlice } from '@modules/tasks/board/_slices';
+import { tasksDashboardSlice } from '@modules/tasks/board/_slices';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
 import { TaskStatus } from '@modules/tasks/_types';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
@@ -15,7 +15,7 @@ interface TasksPage {
 }
 
 export function* handleLoadColumnTasks(
-  action: ReturnType<typeof dashboardSlice.actions.loadColumnTasks>,
+  action: ReturnType<typeof tasksDashboardSlice.actions.loadColumnTasks>,
 ): Generator<any, void, any> {
   const { status, page, size } = action.payload;
 
@@ -24,7 +24,7 @@ export function* handleLoadColumnTasks(
     const pageData = response.data as TasksPage;
 
     yield put(
-      dashboardSlice.actions.loadColumnTasksSuccess({
+      tasksDashboardSlice.actions.loadColumnTasksSuccess({
         status,
         items: pageData.content ?? [],
         total: pageData.totalElements ?? 0,
@@ -36,13 +36,16 @@ export function* handleLoadColumnTasks(
       error instanceof Error ? error.message : 'Failed to load column tasks.';
 
     yield put(
-      dashboardSlice.actions.loadColumnTasksFailure({ status, error: message }),
+      tasksDashboardSlice.actions.loadColumnTasksFailure({
+        status,
+        error: message,
+      }),
     );
   }
 }
 
 export function* handleLoadColumnTasksNext(
-  action: ReturnType<typeof dashboardSlice.actions.loadColumnTasksNext>,
+  action: ReturnType<typeof tasksDashboardSlice.actions.loadColumnTasksNext>,
 ): Generator<any, void, any> {
   const { status, page, size } = action.payload;
 
@@ -51,7 +54,7 @@ export function* handleLoadColumnTasksNext(
     const pageData = response.data as TasksPage;
 
     yield put(
-      dashboardSlice.actions.loadColumnTasksNextSuccess({
+      tasksDashboardSlice.actions.loadColumnTasksNextSuccess({
         status,
         items: pageData.content ?? [],
         total: pageData.totalElements ?? 0,
@@ -63,7 +66,7 @@ export function* handleLoadColumnTasksNext(
       error instanceof Error ? error.message : 'Failed to load more tasks.';
 
     yield put(
-      dashboardSlice.actions.loadColumnTasksNextFailure({
+      tasksDashboardSlice.actions.loadColumnTasksNextFailure({
         status,
         error: message,
       }),
@@ -72,12 +75,12 @@ export function* handleLoadColumnTasksNext(
 }
 
 export function* handleMoveTask(
-  action: ReturnType<typeof dashboardSlice.actions.moveTask>,
+  action: ReturnType<typeof tasksDashboardSlice.actions.moveTask>,
 ): Generator<any, void, any> {
   const { taskId, targetStatus } = action.payload;
 
   try {
-    const columns = yield select(dashboardSlice.selectors.columns);
+    const columns = yield select(tasksDashboardSlice.selectors.columns);
 
     const task = columns[targetStatus]?.items.find(
       (t: TaskListDTO) => t.id === taskId,
@@ -94,9 +97,9 @@ export function* handleMoveTask(
       }),
     );
 
-    yield put(dashboardSlice.actions.moveTaskSuccess());
+    yield put(tasksDashboardSlice.actions.moveTaskSuccess());
     yield put(
-      dashboardSlice.actions.loadColumnTasks({
+      tasksDashboardSlice.actions.loadColumnTasks({
         status: targetStatus,
         page: 1,
         size: DEFAULT_PAGE_SIZE,
@@ -105,12 +108,12 @@ export function* handleMoveTask(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to move task.';
-    yield put(dashboardSlice.actions.moveTaskFailure({ error: message }));
+    yield put(tasksDashboardSlice.actions.moveTaskFailure({ error: message }));
   }
 }
 
 export function* handleCancelTask(
-  action: ReturnType<typeof dashboardSlice.actions.cancelTask>,
+  action: ReturnType<typeof tasksDashboardSlice.actions.cancelTask>,
 ): Generator<any, void, any> {
   const { taskId, status, task } = action.payload;
 
@@ -122,9 +125,9 @@ export function* handleCancelTask(
       }),
     );
 
-    yield put(dashboardSlice.actions.cancelTaskSuccess());
+    yield put(tasksDashboardSlice.actions.cancelTaskSuccess());
     yield put(
-      dashboardSlice.actions.loadColumnTasks({
+      tasksDashboardSlice.actions.loadColumnTasks({
         status,
         page: 1,
         size: DEFAULT_PAGE_SIZE,
@@ -134,44 +137,52 @@ export function* handleCancelTask(
     const message =
       error instanceof Error ? error.message : 'Failed to cancel task.';
 
-    yield put(dashboardSlice.actions.cancelTaskFailure({ error: message }));
+    yield put(
+      tasksDashboardSlice.actions.cancelTaskFailure({ error: message }),
+    );
   }
 }
 
 export function* handleOpenTaskView(
-  action: ReturnType<typeof dashboardSlice.actions.openTaskView>,
+  action: ReturnType<typeof tasksDashboardSlice.actions.openTaskView>,
 ): Generator<any, void, any> {
   const id = action.payload;
 
   try {
     const response = yield call(() => fetchTaskById(id));
 
-    yield put(dashboardSlice.actions.setViewTask(response.data));
+    yield put(tasksDashboardSlice.actions.setViewTask(response.data));
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load task details.';
 
     yield put(
-      dashboardSlice.actions.setViewTaskFailure({ taskId: id, error: message }),
+      tasksDashboardSlice.actions.setViewTaskFailure({
+        taskId: id,
+        error: message,
+      }),
     );
   }
 }
 
 export function* handleOpenTaskEdit(
-  action: ReturnType<typeof dashboardSlice.actions.openTaskEdit>,
+  action: ReturnType<typeof tasksDashboardSlice.actions.openTaskEdit>,
 ): Generator<any, void, any> {
   const id = action.payload;
 
   try {
     const response = yield call(() => fetchTaskById(id));
 
-    yield put(dashboardSlice.actions.setEditTask(response.data));
+    yield put(tasksDashboardSlice.actions.setEditTask(response.data));
   } catch (error) {
     const message =
       error instanceof Error ? error.message : 'Failed to load task details.';
 
     yield put(
-      dashboardSlice.actions.setEditTaskFailure({ taskId: id, error: message }),
+      tasksDashboardSlice.actions.setEditTaskFailure({
+        taskId: id,
+        error: message,
+      }),
     );
   }
 }
@@ -179,16 +190,22 @@ export function* handleOpenTaskEdit(
 export function* dashboardSaga(): Generator<any, void, any> {
   yield all([
     takeEvery(
-      dashboardSlice.actions.loadColumnTasks.type,
+      tasksDashboardSlice.actions.loadColumnTasks.type,
       handleLoadColumnTasks,
     ),
     takeEvery(
-      dashboardSlice.actions.loadColumnTasksNext.type,
+      tasksDashboardSlice.actions.loadColumnTasksNext.type,
       handleLoadColumnTasksNext,
     ),
-    takeEvery(dashboardSlice.actions.moveTask.type, handleMoveTask),
-    takeEvery(dashboardSlice.actions.cancelTask.type, handleCancelTask),
-    takeEvery(dashboardSlice.actions.openTaskView.type, handleOpenTaskView),
-    takeEvery(dashboardSlice.actions.openTaskEdit.type, handleOpenTaskEdit),
+    takeEvery(tasksDashboardSlice.actions.moveTask.type, handleMoveTask),
+    takeEvery(tasksDashboardSlice.actions.cancelTask.type, handleCancelTask),
+    takeEvery(
+      tasksDashboardSlice.actions.openTaskView.type,
+      handleOpenTaskView,
+    ),
+    takeEvery(
+      tasksDashboardSlice.actions.openTaskEdit.type,
+      handleOpenTaskEdit,
+    ),
   ]);
 }

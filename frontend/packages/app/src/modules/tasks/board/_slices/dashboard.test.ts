@@ -1,4 +1,4 @@
-import { dashboardSlice } from '@modules/tasks/board/_slices';
+import { tasksDashboardSlice } from '@modules/tasks/board/_slices';
 import {
   sortTasksByUpdatedOnDesc,
   initialDashboardState,
@@ -8,7 +8,7 @@ import { TaskStatus } from '@modules/tasks/_types';
 import type { DashboardState } from '@modules/tasks/board/_slices/dashboard';
 
 const { cancelTask, cancelTaskSuccess, cancelTaskFailure } =
-  dashboardSlice.actions;
+  tasksDashboardSlice.actions;
 
 function makeTask(overrides: Partial<TaskListDTO>): TaskListDTO {
   return {
@@ -120,7 +120,7 @@ describe('cancelTask', () => {
     const state = makeCancelState();
     const task = state.columns.TODO.items[1];
 
-    const next = dashboardSlice.reducer(
+    const next = tasksDashboardSlice.reducer(
       state,
       cancelTask({ taskId: task.id, status: TaskStatus.TODO, task }),
     );
@@ -138,7 +138,7 @@ describe('cancelTask', () => {
     const state = makeCancelState();
     const missing = makeTask({ id: 999, status: 'TODO' });
 
-    const next = dashboardSlice.reducer(
+    const next = tasksDashboardSlice.reducer(
       state,
       cancelTask({ taskId: 999, status: TaskStatus.TODO, task: missing }),
     );
@@ -151,7 +151,7 @@ describe('cancelTask', () => {
 describe('cancelTaskSuccess', () => {
   it('clears the cancel loading flag and rollback data', () => {
     const state = makeCancelState();
-    const loaded = dashboardSlice.reducer(
+    const loaded = tasksDashboardSlice.reducer(
       state,
       cancelTask({
         taskId: 2,
@@ -160,7 +160,7 @@ describe('cancelTaskSuccess', () => {
       }),
     );
 
-    const next = dashboardSlice.reducer(loaded, cancelTaskSuccess());
+    const next = tasksDashboardSlice.reducer(loaded, cancelTaskSuccess());
 
     expect(next.cancel.cancelLoading).toBe(false);
     expect(next.cancel.error).toBeNull();
@@ -175,12 +175,12 @@ describe('cancelTaskFailure', () => {
   it('rolls back the cancelled task to its original column index and sets the error', () => {
     const state = makeCancelState();
     const task = state.columns.TODO.items[1];
-    const rolledBack = dashboardSlice.reducer(
+    const rolledBack = tasksDashboardSlice.reducer(
       state,
       cancelTask({ taskId: task.id, status: TaskStatus.TODO, task }),
     );
 
-    const next = dashboardSlice.reducer(
+    const next = tasksDashboardSlice.reducer(
       rolledBack,
       cancelTaskFailure({ error: 'Server exploded' }),
     );
@@ -206,16 +206,16 @@ describe('cancelTaskFailure', () => {
         cancelTaskId: 9,
       },
     };
-    const root = { [dashboardSlice.name]: base };
+    const root = { [tasksDashboardSlice.name]: base };
 
-    expect(dashboardSlice.selectors.columns(root)).toBe(base.columns);
-    expect(dashboardSlice.selectors.drag(root)).toBe(base.drag);
-    expect(dashboardSlice.selectors.move(root)).toBe(base.move);
-    expect(dashboardSlice.selectors.cancel(root)).toBe(base.cancel);
-    expect(dashboardSlice.selectors.viewTask(root)).toBe(base.viewTask);
-    expect(dashboardSlice.selectors.editTask(root)).toBe(base.editTask);
-    expect(dashboardSlice.selectors.draggingTaskId(root)).toBe(7);
-    expect(dashboardSlice.selectors.cancelLoading(root)).toBe(true);
-    expect(dashboardSlice.selectors.cancelTaskId(root)).toBe(9);
+    expect(tasksDashboardSlice.selectors.columns(root)).toBe(base.columns);
+    expect(tasksDashboardSlice.selectors.drag(root)).toBe(base.drag);
+    expect(tasksDashboardSlice.selectors.move(root)).toBe(base.move);
+    expect(tasksDashboardSlice.selectors.cancel(root)).toBe(base.cancel);
+    expect(tasksDashboardSlice.selectors.viewTask(root)).toBe(base.viewTask);
+    expect(tasksDashboardSlice.selectors.editTask(root)).toBe(base.editTask);
+    expect(tasksDashboardSlice.selectors.draggingTaskId(root)).toBe(7);
+    expect(tasksDashboardSlice.selectors.cancelLoading(root)).toBe(true);
+    expect(tasksDashboardSlice.selectors.cancelTaskId(root)).toBe(9);
   });
 });

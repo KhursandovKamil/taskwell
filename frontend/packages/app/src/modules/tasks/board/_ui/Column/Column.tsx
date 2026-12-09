@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { dashboardSlice } from '@modules/tasks/board/_slices';
+import { tasksDashboardSlice } from '@modules/tasks/board/_slices';
 import { TaskPopup } from '@modules/tasks/details';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 import type { ColumnProps } from '../../_types';
@@ -8,17 +8,17 @@ import { TaskCard } from '@modules/tasks/board/_ui/TaskCard';
 
 export const Column = ({ column }: ColumnProps) => {
   const dispatch = useDispatch();
-  const columns = useSelector(dashboardSlice.selectors.columns);
+  const columns = useSelector(tasksDashboardSlice.selectors.columns);
   const { items, page, loadingMore, hasMore, loading, error } =
     columns[column.status];
 
-  const drag = useSelector(dashboardSlice.selectors.drag);
-  const move = useSelector(dashboardSlice.selectors.move);
-  const cancel = useSelector(dashboardSlice.selectors.cancel);
+  const drag = useSelector(tasksDashboardSlice.selectors.drag);
+  const move = useSelector(tasksDashboardSlice.selectors.move);
+  const cancel = useSelector(tasksDashboardSlice.selectors.cancel);
   const { draggingTaskId, dragSourceStatus, dragTargetStatus } = drag;
 
-  const viewTask = useSelector(dashboardSlice.selectors.viewTask);
-  const editTask = useSelector(dashboardSlice.selectors.editTask);
+  const viewTask = useSelector(tasksDashboardSlice.selectors.viewTask);
+  const editTask = useSelector(tasksDashboardSlice.selectors.editTask);
 
   const [viewOpen, setViewOpen] = useState(false);
   const [viewPopupTaskId, setViewPopupTaskId] = useState<number | null>(null);
@@ -47,7 +47,7 @@ export const Column = ({ column }: ColumnProps) => {
 
   const handleRefetchColumn = useCallback(() => {
     dispatch(
-      dashboardSlice.actions.loadColumnTasks({
+      tasksDashboardSlice.actions.loadColumnTasks({
         status: column.status,
         page: 1,
         size: DEFAULT_PAGE_SIZE,
@@ -95,7 +95,7 @@ export const Column = ({ column }: ColumnProps) => {
       return;
     }
     prevParamsRef.current = params;
-    dispatch(dashboardSlice.actions.loadColumnTasks(params));
+    dispatch(tasksDashboardSlice.actions.loadColumnTasks(params));
   }, [dispatch, column.status]);
 
   useEffect(() => {
@@ -129,7 +129,7 @@ export const Column = ({ column }: ColumnProps) => {
           return;
         }
         prevNextParamsRef.current = nextParams;
-        dispatch(dashboardSlice.actions.loadColumnTasksNext(nextParams));
+        dispatch(tasksDashboardSlice.actions.loadColumnTasksNext(nextParams));
       },
       { root, rootMargin: '0px', threshold: 1.0 },
     );
@@ -144,7 +144,7 @@ export const Column = ({ column }: ColumnProps) => {
 
   useEffect(() => {
     if (draggingTaskId === null) {
-      dispatch(dashboardSlice.actions.setDragTargetStatus(null));
+      dispatch(tasksDashboardSlice.actions.setDragTargetStatus(null));
     }
   }, [dispatch, draggingTaskId]);
 
@@ -154,7 +154,7 @@ export const Column = ({ column }: ColumnProps) => {
       if (!canDrop) {
         return;
       }
-      dispatch(dashboardSlice.actions.setDragTargetStatus(column.status));
+      dispatch(tasksDashboardSlice.actions.setDragTargetStatus(column.status));
     },
     [dispatch, column.status, canDrop],
   );
@@ -178,20 +178,20 @@ export const Column = ({ column }: ColumnProps) => {
       const stillInside =
         columnBodyRef.current != null && columnBodyRef.current.contains(target);
       if (!stillInside) {
-        dispatch(dashboardSlice.actions.setDragTargetStatus(null));
+        dispatch(tasksDashboardSlice.actions.setDragTargetStatus(null));
       }
     },
     [dispatch, canDrop],
   );
 
   const handleDragEnd = useCallback(() => {
-    dispatch(dashboardSlice.actions.setDragTargetStatus(null));
+    dispatch(tasksDashboardSlice.actions.setDragTargetStatus(null));
   }, [dispatch]);
 
   const handleDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
       e.preventDefault();
-      dispatch(dashboardSlice.actions.setDragTargetStatus(null));
+      dispatch(tasksDashboardSlice.actions.setDragTargetStatus(null));
       if (!canDrop) {
         return;
       }
@@ -200,14 +200,14 @@ export const Column = ({ column }: ColumnProps) => {
         return;
       }
       dispatch(
-        dashboardSlice.actions.moveTask({
+        tasksDashboardSlice.actions.moveTask({
           taskId,
           sourceStatus: dragSourceStatus,
           targetStatus: column.status,
         }),
       );
 
-      dispatch(dashboardSlice.actions.dragEnd());
+      dispatch(tasksDashboardSlice.actions.dragEnd());
     },
     [dispatch, column.status, canDrop, dragSourceStatus],
   );

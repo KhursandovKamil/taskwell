@@ -35,7 +35,7 @@ const makeColumnState = (overrides: any = {}) => ({
 
 const makeStore = (columnState: any = {}) => {
   const state: any = {
-    '@dashboard/columns': {
+    '@tasks/board': {
       columns: {
         TODO: makeColumnState({ ...columnState, status: 'TODO' }),
         IN_PROGRESS: makeColumnState({ status: 'IN_PROGRESS', items: [] }),
