@@ -3,6 +3,7 @@ import { getAccessToken } from '@modules/auth/_api/authToken';
 
 export const RequireAuth = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
+
   if (getAccessToken() === null) {
     return (
       <Navigate
@@ -12,6 +13,7 @@ export const RequireAuth = ({ children }: { children: React.ReactNode }) => {
       />
     );
   }
+
   return <>{children}</>;
 };
 
@@ -24,5 +26,6 @@ export const RequireGuest = ({ children }: { children: React.ReactNode }) => {
       />
     );
   }
+
   return <>{children}</>;
 };
