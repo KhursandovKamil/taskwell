@@ -7,6 +7,7 @@ import { notify } from '../_utils/subscriptions';
 import {
   WS_PATH,
   WS_CLOSE,
+  WS_OPEN,
   RECONNECT_BASE_MS,
   MAX_RECONNECT_MS,
   MAX_RECONNECT_ATTEMPTS,
@@ -46,6 +47,10 @@ function createEventChannel(url: string) {
       }
     };
 
+    socket.onopen = () => {
+      emit({ type: WS_OPEN });
+    };
+
     socket.onerror = () => {
       emit({ error: new Error(`WebSocket error connecting to ${url}`) });
     };
@@ -81,7 +86,12 @@ export function* connectWebSocket(): Generator<any, void, any> {
       failCount += 1;
 
       if (failCount >= MAX_RECONNECT_ATTEMPTS) {
-        return;
+        yield delay(MAX_RECONNECT_MS);
+
+        failCount = 0;
+        backoffMs = RECONNECT_BASE_MS;
+
+        continue;
       }
 
       yield delay(backoffMs);
@@ -91,7 +101,7 @@ export function* connectWebSocket(): Generator<any, void, any> {
       continue;
     }
 
-    let shouldReconnect = false;
+    let exhausted = false;
     try {
       while (true) {
         const message = yield take(channel);
@@ -110,10 +120,10 @@ export function* connectWebSocket(): Generator<any, void, any> {
               ),
             );
 
-            return;
-          }
+            exhausted = true;
 
-          shouldReconnect = true;
+            break;
+          }
 
           break;
         }
@@ -134,12 +144,23 @@ export function* connectWebSocket(): Generator<any, void, any> {
               ),
             );
 
-            return;
+            exhausted = true;
+
+            break;
           }
 
-          shouldReconnect = true;
-
           break;
+        }
+
+        if (
+          message &&
+          typeof message === 'object' &&
+          message.type === WS_OPEN
+        ) {
+          failCount = 0;
+          backoffMs = RECONNECT_BASE_MS;
+
+          continue;
         }
 
         failCount = 0;
@@ -152,18 +173,13 @@ export function* connectWebSocket(): Generator<any, void, any> {
       yield call([channel, channel.close]);
     }
 
-    if (!shouldReconnect) {
-      failCount += 1;
+    if (exhausted) {
+      yield delay(MAX_RECONNECT_MS);
 
-      if (failCount >= MAX_RECONNECT_ATTEMPTS) {
-        yield put(
-          websocketSlice.actions.wsError(
-            'WebSocket connection failed: stopping reconnection.',
-          ),
-        );
+      failCount = 0;
+      backoffMs = RECONNECT_BASE_MS;
 
-        return;
-      }
+      continue;
     }
 
     yield delay(backoffMs);

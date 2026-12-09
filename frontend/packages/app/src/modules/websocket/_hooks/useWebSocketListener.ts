@@ -1,7 +1,7 @@
 import { useDispatch } from 'react-redux';
 import { notificationsSlice } from '@modules/notifications/_slices';
 import type { NotificationEvent } from '@modules/notifications/_types';
-import { useWebSocketEvent } from '@modules/websocket/_hooks';
+import { useWebSocketEvent } from './useWebSocketEvent';
 import { websocketSlice } from '@modules/websocket/_slices';
 
 export const useWebSocketListener = () => {
