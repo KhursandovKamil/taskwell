@@ -1,7 +1,15 @@
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { TasksTable } from './TasksTable';
+import { apiClient } from '@api/client';
 import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
 
@@ -32,7 +40,20 @@ jest.mock('@taskwell/ui', () => ({
   Header: jest.fn(({ children }: any) => (
     <div data-testid="mock-header">{children}</div>
   )),
-  ContextMenu: jest.fn(() => null),
+  ContextMenu: jest.fn(({ items }: any) => (
+    <div data-testid="mock-context-menu">
+      {items
+        .filter((item: any) => !item.divider)
+        .map((item: any) => (
+          <button
+            key={item.text}
+            onClick={item.onClick}
+          >
+            {item.text}
+          </button>
+        ))}
+    </div>
+  )),
   DatePicker: jest.fn(({ ...props }: any) => (
     <input
       data-testid="mock-datepicker"
@@ -255,5 +276,60 @@ describe('TasksTable', () => {
     const nextButton = screen.getByTestId('next-page');
     expect((nextButton as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(nextButton);
+  });
+
+  describe('context menu status change', () => {
+    const openMenu = (status: string) => {
+      const store = makeStore({ items: [makeTask({ status })], total: 1 });
+      render(
+        <Provider store={store}>
+          <TasksTable />
+        </Provider>,
+      );
+      fireEvent.contextMenu(screen.getByTestId('task-row-1'));
+    };
+
+    it('sets status to DONE when marking a non-done task as done', async () => {
+      (apiClient.put as jest.Mock).mockResolvedValue({});
+      openMenu('TODO');
+      fireEvent.click(
+        within(screen.getByTestId('mock-context-menu')).getByText('Mark done'),
+      );
+      await waitFor(() =>
+        expect(apiClient.put).toHaveBeenCalledWith('/api/tasks/1', {
+          name: 'Test Task',
+          description: '',
+          status: 'DONE',
+        }),
+      );
+    });
+
+    it('sets status to TODO when reopening a done task', async () => {
+      (apiClient.put as jest.Mock).mockResolvedValue({});
+      openMenu('DONE');
+      fireEvent.click(
+        within(screen.getByTestId('mock-context-menu')).getByText('Reopen'),
+      );
+      await waitFor(() =>
+        expect(apiClient.put).toHaveBeenCalledWith('/api/tasks/1', {
+          name: 'Test Task',
+          description: '',
+          status: 'TODO',
+        }),
+      );
+    });
+
+    it('alerts with the error message when the update fails', async () => {
+      const alertSpy = jest
+        .spyOn(window, 'alert')
+        .mockImplementation(() => undefined);
+      (apiClient.put as jest.Mock).mockRejectedValue(new Error('boom'));
+      openMenu('TODO');
+      fireEvent.click(
+        within(screen.getByTestId('mock-context-menu')).getByText('Mark done'),
+      );
+      await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('boom'));
+      alertSpy.mockRestore();
+    });
   });
 });

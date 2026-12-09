@@ -314,43 +314,29 @@ export const TasksTable = () => {
     setContextMenuTask(null);
   }, []);
 
-  const handleMarkCompleted = useCallback(() => {
-    const task = contextMenuTask;
-    if (task == null) return;
-    apiClient
-      .put(`/api/tasks/${task.id}`, {
-        name: task.name,
-        description: task.description,
-        status: TaskStatus.DONE,
-      })
-      .then(() => {
-        handleCloseContextMenu();
-        refetch();
-      })
-      .catch((err) => {
-        handleCloseContextMenu();
-        window.alert(err.message || 'Failed to mark the task as completed.');
-      });
-  }, [contextMenuTask, handleCloseContextMenu, refetch]);
+  const handleChangeStatus = useCallback(
+    (newStatus: TaskStatus) => {
+      const task = contextMenuTask;
 
-  const handleReopen = useCallback(() => {
-    const task = contextMenuTask;
-    if (task == null) return;
-    apiClient
-      .put(`/api/tasks/${task.id}`, {
-        name: task.name,
-        description: task.description,
-        status: TaskStatus.TODO,
-      })
-      .then(() => {
-        handleCloseContextMenu();
-        refetch();
-      })
-      .catch((err) => {
-        handleCloseContextMenu();
-        window.alert(err.message || 'Failed to reopen the task.');
-      });
-  }, [contextMenuTask, handleCloseContextMenu, refetch]);
+      if (task == null) return;
+
+      apiClient
+        .put(`/api/tasks/${task.id}`, {
+          name: task.name,
+          description: task.description,
+          status: newStatus,
+        })
+        .then(() => {
+          handleCloseContextMenu();
+          refetch();
+        })
+        .catch((err) => {
+          handleCloseContextMenu();
+          window.alert(err.message || 'Failed to update the task status.');
+        });
+    },
+    [contextMenuTask, handleCloseContextMenu, refetch],
+  );
 
   const handleViewFromMenu = useCallback(() => {
     const task = contextMenuTask;
@@ -962,10 +948,12 @@ export const TasksTable = () => {
                 contextMenuTask.status === TaskStatus.DONE
                   ? 'arrow-repeat'
                   : 'check-lg',
-              onClick:
-                contextMenuTask.status === TaskStatus.DONE
-                  ? handleReopen
-                  : handleMarkCompleted,
+              onClick: () =>
+                handleChangeStatus(
+                  contextMenuTask.status === TaskStatus.DONE
+                    ? TaskStatus.TODO
+                    : TaskStatus.DONE,
+                ),
             },
             { text: 'View', icon: 'search', onClick: handleViewFromMenu },
             { text: 'Edit', icon: 'pencil', onClick: handleEditFromMenu },
