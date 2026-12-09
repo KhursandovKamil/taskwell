@@ -3,11 +3,21 @@ import { useDispatch, useSelector } from 'react-redux';
 import { apiClient } from '@api/client';
 import { Button, Header, Icon, InputText, Table } from '@taskwell/ui';
 import { tasksSlice } from '@modules/tasks/_slices';
-import { TaskStatus, ALL_STATUS_FILTER } from '@modules/tasks/_types';
-import type { TaskDTO, TaskListDTO } from '@modules/tasks/_types';
-import type { TasksQueryParams } from '@modules/tasks/_types';
+import type { TaskDTO, TaskListDTO, TaskStatus } from '@modules/tasks/_types';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
-import type { TableFilters } from '@modules/tasks/table/_types';
+import { STORAGE_KEY, initialFilters } from '@modules/tasks/table/_consts';
+import type {
+  SortDir,
+  SortField,
+  TableFilters,
+} from '@modules/tasks/table/_types';
+import {
+  buildQueryParams,
+  formatDateTime,
+  readFilters,
+  readUrlParams,
+  syncUrl,
+} from '@modules/tasks/table/_utils';
 import {
   TaskDropdownMenu,
   TaskRowModals,
@@ -15,141 +25,7 @@ import {
   TasksTableFilterModal,
 } from '@modules/tasks/table/_ui';
 import { Pagination } from '@ui/Pagination';
-import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@consts/pagination';
-
-type SortField = 'name' | 'insertedOn' | 'updatedOn' | 'status';
-type SortDir = 'asc' | 'desc';
-
-const STORAGE_KEY = 'taskwell:table-filters';
-const VALID_SORT_FIELDS: readonly SortField[] = [
-  'name',
-  'insertedOn',
-  'updatedOn',
-  'status',
-];
-
-const VALID_STATUSES: readonly TableFilters['status'][] = [
-  ALL_STATUS_FILTER,
-  TaskStatus.TODO,
-  TaskStatus.IN_PROGRESS,
-  TaskStatus.DONE,
-];
-
-const initialFilters: TableFilters = {
-  name: '',
-  status: ALL_STATUS_FILTER,
-  insertedOn: '',
-};
-
-function readUrlParams(): {
-  page: number;
-  size: number;
-  sortField: SortField | null;
-  sortDir: SortDir;
-} {
-  const params = new URLSearchParams(window.location.search);
-
-  let page = Number(params.get('page') ?? '1');
-
-  if (!Number.isFinite(page) || page < 1) {
-    page = 1;
-  }
-
-  let size = Number(params.get('size') ?? String(DEFAULT_PAGE_SIZE));
-
-  if (!PAGE_SIZE_OPTIONS.includes(size)) {
-    size = DEFAULT_PAGE_SIZE;
-  }
-
-  let sortField: SortField | null = null;
-  let sortDir: SortDir = 'asc';
-
-  const rawSort = params.get('sort');
-
-  if (rawSort) {
-    const [field, dir] = rawSort.split(',');
-
-    if (
-      field != null &&
-      VALID_SORT_FIELDS.includes(field as SortField) &&
-      (dir === 'asc' || dir === 'desc')
-    ) {
-      sortField = field as SortField;
-      sortDir = dir;
-    }
-  }
-
-  return { page, size, sortField, sortDir };
-}
-
-function readFilters(): TableFilters {
-  const raw = localStorage.getItem(STORAGE_KEY);
-
-  if (!raw) {
-    return initialFilters;
-  }
-
-  const parsed = JSON.parse(raw);
-
-  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-    return {
-      name: typeof parsed.name === 'string' ? parsed.name : '',
-      status: VALID_STATUSES.includes(parsed.status as TableFilters['status'])
-        ? (parsed.status as TableFilters['status'])
-        : ALL_STATUS_FILTER,
-      insertedOn:
-        typeof parsed.insertedOn === 'string' ? parsed.insertedOn : '',
-    };
-  }
-
-  return initialFilters;
-}
-
-function buildQueryParams(
-  page: number,
-  size: number,
-  sortField: SortField | null,
-  sortDir: SortDir,
-  filters: TableFilters,
-): TasksQueryParams {
-  return {
-    page,
-    size,
-    sort: sortField ? `${sortField},${sortDir}` : null,
-    name: filters.name || null,
-    status: filters.status === ALL_STATUS_FILTER ? null : filters.status,
-    insertedOn: filters.insertedOn || null,
-  };
-}
-
-function syncUrl(
-  page: number,
-  size: number,
-  sortField: SortField | null,
-  sortDir: SortDir,
-) {
-  const searchParams = new URLSearchParams();
-
-  if (page !== 1) searchParams.set('page', String(page));
-  if (size !== DEFAULT_PAGE_SIZE) searchParams.set('size', String(size));
-  if (sortField) searchParams.set('sort', `${sortField},${sortDir}`);
-
-  const query = searchParams.toString();
-
-  window.history.replaceState(
-    null,
-    '',
-    `${window.location.pathname}${query ? `?${query}` : ''}`,
-  );
-}
-
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '-';
-  return new Date(iso).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
-}
+import { PAGE_SIZE_OPTIONS } from '@consts/pagination';
 
 export const TasksTable = () => {
   const dispatch = useDispatch();
