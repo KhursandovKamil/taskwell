@@ -4,7 +4,7 @@ import { useWebSocketListener } from '@modules/websocket/_hooks/useWebSocketList
 import { authSlice } from '@modules/auth/_slices';
 import { notificationsSlice } from '@modules/notifications/_slices';
 
-import { Router } from './Router';
+import { Router } from '@routes/Router';
 
 export const App = () => {
   const dispatch = useDispatch();

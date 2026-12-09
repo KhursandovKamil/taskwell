@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Outlet } from 'react-router-dom';
 import { PageLayout } from '@taskwell/ui';
-import { AppHeader } from '@ui/AppHeader';
+import { AppHeader } from './AppHeader';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { ToastStack } from '@modules/websocket/_ui';
 import { tasksDashboardSlice } from '@modules/tasks/board/_slices';

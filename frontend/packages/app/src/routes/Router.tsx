@@ -1,22 +1,21 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
-import { RequireAuth, RequireGuest } from '@/app/RequireAuth';
 import { AuthLayout } from '@/app/AuthLayout';
 import { MainLayout } from '@/app/MainLayout';
 
-import { LoginPage } from '@modules/auth/login';
-import { SignupPage } from '@modules/auth/signup';
-import { RegisterUserPage } from '@modules/auth/register-user';
-import { VerifyEmailPage } from '@modules/auth/verify-email';
 import { ForgotPasswordPage } from '@modules/auth/forgot-password';
+import { LoginPage } from '@modules/auth/login';
+import { RegisterUserPage } from '@modules/auth/register-user';
 import { ResetPasswordPage } from '@modules/auth/reset-password';
+import { SignupPage } from '@modules/auth/signup';
+import { VerifyEmailPage } from '@modules/auth/verify-email';
+
 import { DashboardBoard } from '@modules/tasks/board';
 import { TasksTable } from '@modules/tasks/table/TasksTable';
+
 import { NotificationsListPage } from '@modules/notifications/list';
 
-export interface RouterProps {
-  children?: React.ReactNode;
-}
+import { RequireAuth, RequireGuest } from '@/routes/RequireAuth';
 
 export const Router = () => (
   <BrowserRouter>
@@ -30,6 +29,7 @@ export const Router = () => (
             </RequireGuest>
           }
         />
+
         <Route
           path="/signup"
           element={
@@ -38,6 +38,7 @@ export const Router = () => (
             </RequireGuest>
           }
         />
+
         <Route
           path="/verify-email"
           element={
@@ -46,6 +47,7 @@ export const Router = () => (
             </RequireGuest>
           }
         />
+
         <Route
           path="/forgot-password"
           element={
@@ -54,6 +56,7 @@ export const Router = () => (
             </RequireGuest>
           }
         />
+
         <Route
           path="/reset-password"
           element={
@@ -62,6 +65,7 @@ export const Router = () => (
             </RequireGuest>
           }
         />
+
         <Route
           path="/register-user"
           element={
@@ -81,6 +85,7 @@ export const Router = () => (
             </RequireAuth>
           }
         />
+
         <Route
           path="/tasks"
           element={
@@ -89,6 +94,7 @@ export const Router = () => (
             </RequireAuth>
           }
         />
+
         <Route
           path="/notifications"
           element={
@@ -97,6 +103,7 @@ export const Router = () => (
             </RequireAuth>
           }
         />
+
         <Route
           path="/users"
           element={

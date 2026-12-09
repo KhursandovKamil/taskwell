@@ -41,7 +41,7 @@ jest.mock('./NavMenu', () => ({
   NavMenu: jest.fn(() => <div data-testid="mock-nav-menu" />),
 }));
 
-jest.mock('./ThemeSwitcher', () => ({
+jest.mock('@modules/themes/_ui/ThemeSwitcher', () => ({
   ThemeSwitcher: jest.fn(() => <div data-testid="mock-theme-switcher" />),
 }));
 

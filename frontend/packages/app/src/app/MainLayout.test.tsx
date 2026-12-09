@@ -4,7 +4,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { MainLayout } from './MainLayout';
 
-jest.mock('@ui/AppHeader', () => ({
+jest.mock('@/app/AppHeader', () => ({
   AppHeader: () => <div data-testid="app-header" />,
 }));
 jest.mock('@modules/tasks/details/TaskPopup', () => ({

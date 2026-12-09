@@ -1,5 +1,5 @@
 import { Button } from '@taskwell/ui';
-import { ThemeSwitcher } from './ThemeSwitcher';
+import { ThemeSwitcher } from '@modules/themes/_ui/ThemeSwitcher';
 import { NavMenu } from './NavMenu';
 import { BellButton } from '@modules/notifications/_ui';
 

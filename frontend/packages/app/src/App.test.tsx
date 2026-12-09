@@ -12,7 +12,7 @@ jest.mock('@taskwell/ui', () => ({
     </div>
   ),
 }));
-jest.mock('@ui/AppHeader', () => ({
+jest.mock('@/app/AppHeader', () => ({
   AppHeader: () => <div data-testid="app-header" />,
 }));
 jest.mock('@modules/tasks/details/TaskPopup', () => ({

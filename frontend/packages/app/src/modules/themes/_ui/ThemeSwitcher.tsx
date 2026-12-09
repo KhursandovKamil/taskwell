@@ -1,5 +1,5 @@
 import { Button, Dropdown } from '@taskwell/ui';
-import { useTheme } from '@modules/themes';
+import { useTheme } from '../_hooks';
 
 export const ThemeSwitcher = () => {
   const { theme, setTheme, availableThemes } = useTheme();
