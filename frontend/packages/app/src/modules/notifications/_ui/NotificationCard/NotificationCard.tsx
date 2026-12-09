@@ -22,6 +22,7 @@ export const NotificationCard = ({ notification }: NotificationCardProps) => {
   const { theme } = useTheme();
 
   const eventType = inferEventType(notification.eventName);
+  const isRead = Boolean(notification.isRead);
 
   return (
     <div
@@ -38,7 +39,8 @@ export const NotificationCard = ({ notification }: NotificationCardProps) => {
       `}
     >
       <div
-        className="flex-shrink-0 w-2 h-2 rounded-full"
+        data-testid="notification-dot"
+        className={`flex-shrink-0 w-2 h-2 rounded-full ${isRead ? 'invisible' : ''}`}
         style={{
           backgroundColor:
             eventType === 'created'
@@ -62,7 +64,7 @@ export const NotificationCard = ({ notification }: NotificationCardProps) => {
       <div className="flex-1 min-w-0">
         <p
           data-testid="notification-title"
-          className="text-sm font-semibold text-[var(--ts-color-text)] leading-snug truncate"
+          className={`text-sm ${isRead ? 'font-normal' : 'font-semibold'} text-[var(--ts-color-text)] leading-snug truncate`}
         >
           {getNotificationMessage(notification)}
         </p>
