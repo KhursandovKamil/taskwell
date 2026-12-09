@@ -4,11 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.taskwell.authservice.client.UserServiceClient;
 import com.taskwell.authservice.dto.ForgotPasswordRequest;
 import com.taskwell.authservice.dto.SignupResponse;
 import com.taskwell.authservice.entity.Role;
@@ -29,13 +32,19 @@ import com.taskwell.common.exception.InvalidCredentialsException;
 import com.taskwell.common.exception.UserNotFoundException;
 import com.taskwell.common.exception.UsernameAlreadyInUseException;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.client.HttpClientErrorException;
 
 class AuthServiceTest {
 
@@ -46,7 +55,7 @@ class AuthServiceTest {
   private RefreshTokenService refreshTokenService;
   private EmailSender emailSender;
   private JwtDecoder jwtDecoder;
-  private com.taskwell.authservice.client.UserServiceClient userServiceClient;
+  private UserServiceClient userServiceClient;
   private AuthService authService;
 
   @BeforeEach
@@ -58,7 +67,7 @@ class AuthServiceTest {
     refreshTokenService = mock(RefreshTokenService.class);
     emailSender = mock(EmailSender.class);
     jwtDecoder = mock(JwtDecoder.class);
-    userServiceClient = mock(com.taskwell.authservice.client.UserServiceClient.class);
+    userServiceClient = mock(UserServiceClient.class);
 
     authService =
         new AuthService(
@@ -89,15 +98,17 @@ class AuthServiceTest {
     return user;
   }
 
-  // ---- signup ----
-
   @Test
   void signupShouldCreateUserAndReturnSignupResponse() {
-    User user = savedUser(42L);
     when(userRepository.findByEmail("new@example.com")).thenReturn(Optional.empty());
     when(userRepository.findByUsername("jdoe")).thenReturn(Optional.empty());
     when(passwordService.hashPassword("Secret1234")).thenReturn("hashed");
-    when(userRepository.save(any(User.class))).thenReturn(user);
+    when(userRepository.save(any(User.class)))
+        .thenAnswer(inv -> {
+          User u = inv.getArgument(0);
+          u.setId(42L);
+          return u;
+        });
     when(jwtService.generateAccessToken("42", "42", Role.OWNER.name(), "ACCOUNT"))
         .thenReturn("access-token");
 
@@ -108,10 +119,86 @@ class AuthServiceTest {
     verify(userRepository).flush();
     verify(userServiceClient)
         .createUser(
-            "access-token",
-            new com.taskwell.authservice.client.UserServiceClient.CreateUserRequest(
-                42L, "new@example.com", "jdoe", "Jane", "Doe"));
-    verify(emailSender).sendVerificationEmail("new@example.com", user.getEmailVerificationToken());
+            "Bearer access-token",
+            new UserServiceClient.CreateUserRequest(42L, "new@example.com", "jdoe", "Jane", "Doe"));
+    verify(emailSender).sendVerificationEmail(eq("new@example.com"), anyString());
+  }
+
+  @Test
+  void signupShouldPropagateDownstreamFailureAndNotSendEmail() {
+    when(userRepository.findByEmail("new@example.com")).thenReturn(Optional.empty());
+    when(userRepository.findByUsername("jdoe")).thenReturn(Optional.empty());
+    when(passwordService.hashPassword("Secret1234")).thenReturn("hashed");
+    when(userRepository.save(any(User.class)))
+        .thenAnswer(inv -> {
+          User u = inv.getArgument(0);
+          u.setId(42L);
+          return u;
+        });
+    when(jwtService.generateAccessToken("42", "42", Role.OWNER.name(), "ACCOUNT"))
+        .thenReturn("access-token");
+    doThrow(
+            HttpClientErrorException.create(
+                HttpStatus.UNAUTHORIZED, "Unauthorized", HttpHeaders.EMPTY, new byte[0], null))
+        .when(userServiceClient)
+        .createUser(anyString(), any());
+
+    assertThatThrownBy(() -> authService.signup(validSignupRequest()))
+        .isInstanceOf(HttpClientErrorException.Unauthorized.class);
+    verify(emailSender, never()).sendVerificationEmail(anyString(), anyString());
+  }
+
+  private void stubSuccessfulSignup() {
+    when(userRepository.findByEmail("new@example.com")).thenReturn(Optional.empty());
+    when(userRepository.findByUsername("jdoe")).thenReturn(Optional.empty());
+    when(passwordService.hashPassword("Secret1234")).thenReturn("hashed");
+    when(userRepository.save(any(User.class)))
+        .thenAnswer(inv -> {
+          User u = inv.getArgument(0);
+          u.setId(42L);
+          return u;
+        });
+    when(jwtService.generateAccessToken("42", "42", Role.OWNER.name(), "ACCOUNT"))
+        .thenReturn("access-token");
+  }
+
+  @Test
+  void signupShouldSendEmailOnlyAfterCommitWhenSynchronizationActive() {
+    stubSuccessfulSignup();
+    TransactionSynchronizationManager.initSynchronization();
+    try {
+      authService.signup(validSignupRequest());
+
+      verify(emailSender, never()).sendVerificationEmail(anyString(), anyString());
+      List<TransactionSynchronization> synchronizations =
+          TransactionSynchronizationManager.getSynchronizations();
+      assertThat(synchronizations).hasSize(1);
+
+      synchronizations.get(0).afterCommit();
+
+      verify(emailSender).sendVerificationEmail(eq("new@example.com"), anyString());
+    } finally {
+      TransactionSynchronizationManager.clearSynchronization();
+    }
+  }
+
+  @Test
+  void signupShouldNotFailWhenEmailSenderThrowsAfterCommit() {
+    stubSuccessfulSignup();
+    doThrow(new RuntimeException("smtp down"))
+        .when(emailSender)
+        .sendVerificationEmail(anyString(), anyString());
+    TransactionSynchronizationManager.initSynchronization();
+    try {
+      SignupResponse result = authService.signup(validSignupRequest());
+
+      assertThat(result.accountId()).isEqualTo(42L);
+      TransactionSynchronizationManager.getSynchronizations()
+          .forEach(TransactionSynchronization::afterCommit);
+      verify(emailSender).sendVerificationEmail(eq("new@example.com"), anyString());
+    } finally {
+      TransactionSynchronizationManager.clearSynchronization();
+    }
   }
 
   @Test
@@ -133,8 +220,6 @@ class AuthServiceTest {
     verify(userRepository, never()).save(any());
   }
 
-  // ---- forgotPassword ----
-
   @Test
   void forgotPasswordShouldUpdateHashAndSendEmailForExistingUser() {
     User user = savedUser(1L);
@@ -144,7 +229,7 @@ class AuthServiceTest {
     authService.forgotPassword(new ForgotPasswordRequest("user@example.com"));
 
     verify(userRepository).save(user);
-    verify(emailSender).sendTempPasswordEmail("user@example.com", anyString());
+    verify(emailSender).sendTempPasswordEmail(eq("user@example.com"), anyString());
   }
 
   @Test
@@ -157,8 +242,6 @@ class AuthServiceTest {
     verify(emailSender, never()).sendTempPasswordEmail(anyString(), anyString());
   }
 
-  // ---- registerUser ----
-
   @Test
   void registerUserShouldCreateUserForOwner() {
     RegisterUserRequestDTO request =
@@ -167,7 +250,7 @@ class AuthServiceTest {
 
     Jwt jwt = mock(Jwt.class);
     when(jwt.getClaims()).thenReturn(Map.of("role", "OWNER", "account_id", "1"));
-    when(jwtDecoder.decode("Bearer token")).thenReturn(jwt);
+    when(jwtDecoder.decode("token")).thenReturn(jwt);
 
     when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.empty());
     when(userRepository.findByUsername("alice")).thenReturn(Optional.empty());
@@ -180,9 +263,8 @@ class AuthServiceTest {
 
     verify(userRepository).save(any(User.class));
     verify(userRepository).flush();
-    verify(userServiceClient).createUser("Bearer token", any());
-    verify(emailSender)
-        .sendVerificationEmail("alice@example.com", user.getEmailVerificationToken());
+    verify(userServiceClient).createUser(eq("Bearer token"), any());
+    verify(emailSender).sendVerificationEmail(eq("alice@example.com"), anyString());
   }
 
   @Test
@@ -193,7 +275,7 @@ class AuthServiceTest {
 
     Jwt jwt = mock(Jwt.class);
     when(jwt.getClaims()).thenReturn(Map.of("role", "USER", "account_id", "1"));
-    when(jwtDecoder.decode("Bearer token")).thenReturn(jwt);
+    when(jwtDecoder.decode("token")).thenReturn(jwt);
 
     assertThatThrownBy(() -> authService.registerUser(request, "Bearer token"))
         .isInstanceOf(InsufficientRoleException.class);
@@ -216,13 +298,11 @@ class AuthServiceTest {
         new RegisterUserRequestDTO(
             "alice@example.com", "Secret1234", "Alice", "Example", "USER", "alice");
 
-    when(jwtDecoder.decode("Bearer bad")).thenThrow(new JwtException("bad token"));
+    when(jwtDecoder.decode("bad")).thenThrow(new JwtException("bad token"));
 
     assertThatThrownBy(() -> authService.registerUser(request, "Bearer bad"))
         .isInstanceOf(InsufficientRoleException.class);
   }
-
-  // ---- updateUser ----
 
   @Test
   void updateUserShouldUpdateAndSync() {
@@ -230,7 +310,7 @@ class AuthServiceTest {
 
     Jwt jwt = mock(Jwt.class);
     when(jwt.getClaims()).thenReturn(Map.of("role", "OWNER", "account_id", "1"));
-    when(jwtDecoder.decode("Bearer token")).thenReturn(jwt);
+    when(jwtDecoder.decode("token")).thenReturn(jwt);
 
     User existing = savedUser(7L);
     when(userRepository.findById(7L)).thenReturn(Optional.of(existing));
@@ -250,14 +330,12 @@ class AuthServiceTest {
     EmailUsernameRequest request = new EmailUsernameRequest("a@b.com", "user");
     Jwt jwt = mock(Jwt.class);
     when(jwt.getClaims()).thenReturn(Map.of("role", "OWNER", "account_id", "1"));
-    when(jwtDecoder.decode("Bearer token")).thenReturn(jwt);
+    when(jwtDecoder.decode("token")).thenReturn(jwt);
     when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> authService.updateUser(99L, request, "Bearer token"))
         .isInstanceOf(UserNotFoundException.class);
   }
-
-  // ---- syncUser ----
 
   @Test
   void syncUserShouldUpdateAuthDbOnly() {
@@ -265,7 +343,7 @@ class AuthServiceTest {
 
     Jwt jwt = mock(Jwt.class);
     when(jwt.getClaims()).thenReturn(Map.of("role", "OWNER", "account_id", "1"));
-    when(jwtDecoder.decode("Bearer token")).thenReturn(jwt);
+    when(jwtDecoder.decode("token")).thenReturn(jwt);
 
     User existing = savedUser(7L);
     when(userRepository.findById(7L)).thenReturn(Optional.of(existing));
@@ -279,8 +357,6 @@ class AuthServiceTest {
     verify(userRepository).save(existing);
     verify(userServiceClient, never()).syncUser(anyString(), any(), any());
   }
-
-  // ---- login ----
 
   @Test
   void loginShouldReturnTokensForVerifiedUser() {
@@ -330,8 +406,6 @@ class AuthServiceTest {
         .isInstanceOf(InvalidCredentialsException.class);
   }
 
-  // ---- refresh ----
-
   @Test
   void refreshShouldReturnNewTokens() {
     String oldToken = "old-refresh";
@@ -374,8 +448,6 @@ class AuthServiceTest {
         .isInstanceOf(InvalidCredentialsException.class);
   }
 
-  // ---- logout ----
-
   @Test
   void logoutShouldRevokeTokenWhenPresent() {
     authService.logout("some-token");
@@ -387,8 +459,6 @@ class AuthServiceTest {
     authService.logout(null);
     verify(refreshTokenService, never()).revokeRefreshToken(anyString());
   }
-
-  // ---- verifyEmail ----
 
   @Test
   void verifyEmailShouldMarkUserAsVerified() {
@@ -425,8 +495,6 @@ class AuthServiceTest {
             () -> authService.verifyEmail(new AuthService.VerifyEmailRequest("expired-token")))
         .isInstanceOf(EmailVerificationTokenExpiredException.class);
   }
-
-  // ---- resetPassword ----
 
   @Test
   void resetPasswordShouldUpdateHashAndClearToken() {

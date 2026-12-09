@@ -1,5 +1,6 @@
 package com.taskwell.authservice.service;
 
+import com.taskwell.authservice.client.UserServiceClient;
 import com.taskwell.authservice.dto.ForgotPasswordRequest;
 import com.taskwell.authservice.dto.SignupResponse;
 import com.taskwell.authservice.entity.Role;
@@ -7,6 +8,7 @@ import com.taskwell.authservice.entity.User;
 import com.taskwell.authservice.repository.RefreshTokenRepository;
 import com.taskwell.authservice.repository.UserRepository;
 import com.taskwell.authservice.security.JwtService;
+import com.taskwell.common.dto.AuthRequestDTO;
 import com.taskwell.common.dto.EmailUsernameRequest;
 import com.taskwell.common.dto.RegisterUserRequestDTO;
 import com.taskwell.common.dto.ResetPasswordRequest;
@@ -31,6 +33,8 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Slf4j
 @Service
@@ -50,7 +54,7 @@ public class AuthService {
   private final RefreshTokenService refreshTokenService;
   private final EmailSender emailSender;
   private final JwtDecoder jwtDecoder;
-  private final com.taskwell.authservice.client.UserServiceClient userServiceClient;
+  private final UserServiceClient userServiceClient;
   private final SecureRandom secureRandom;
   private final long verificationTokenTtlSeconds;
 
@@ -62,7 +66,7 @@ public class AuthService {
       RefreshTokenService refreshTokenService,
       EmailSender emailSender,
       JwtDecoder jwtDecoder,
-      com.taskwell.authservice.client.UserServiceClient userServiceClient,
+      UserServiceClient userServiceClient,
       @Value("${auth.email.verification-token-ttl-seconds:86400}")
           long verificationTokenTtlSeconds) {
     this.userRepository = userRepository;
@@ -112,15 +116,15 @@ public class AuthService {
             "ACCOUNT");
 
     userServiceClient.createUser(
-        serviceToken,
-        new com.taskwell.authservice.client.UserServiceClient.CreateUserRequest(
+        "Bearer " + serviceToken,
+        new UserServiceClient.CreateUserRequest(
             user.getId(),
             request.email(),
             request.username(),
             request.firstName(),
             request.lastName()));
 
-    emailSender.sendVerificationEmail(request.email(), token);
+    sendVerificationEmailAfterCommit(request.email(), token);
 
     log.info("signup userId={}", user.getId());
     return new SignupResponse(user.getId());
@@ -182,14 +186,14 @@ public class AuthService {
 
     userServiceClient.createUser(
         authHeader,
-        new com.taskwell.authservice.client.UserServiceClient.CreateUserRequest(
+        new UserServiceClient.CreateUserRequest(
             user.getId(),
             request.email(),
             request.username(),
             request.firstName(),
             request.lastName()));
 
-    emailSender.sendVerificationEmail(request.email(), token);
+    sendVerificationEmailAfterCommit(request.email(), token);
 
     log.info("register-user userId={} accountId={} role={}", user.getId(), accountId, role);
   }
@@ -248,7 +252,7 @@ public class AuthService {
     log.info("sync userId={}", id);
   }
 
-  public Tokens login(com.taskwell.common.dto.AuthRequestDTO request) {
+  public Tokens login(AuthRequestDTO request) {
     Optional<User> optional = userRepository.findByEmail(request.email());
     if (optional.isEmpty()) {
       throw new InvalidCredentialsException("Invalid credentials");
@@ -356,6 +360,24 @@ public class AuthService {
     userRepository.save(user);
 
     log.info("reset-password userId={}", user.getId());
+  }
+
+  private void sendVerificationEmailAfterCommit(String email, String token) {
+    if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+      emailSender.sendVerificationEmail(email, token);
+      return;
+    }
+    TransactionSynchronizationManager.registerSynchronization(
+        new TransactionSynchronization() {
+          @Override
+          public void afterCommit() {
+            try {
+              emailSender.sendVerificationEmail(email, token);
+            } catch (RuntimeException e) {
+              log.error("failed to send verification email after commit email={}", email, e);
+            }
+          }
+        });
   }
 
   private String generateToken() {
