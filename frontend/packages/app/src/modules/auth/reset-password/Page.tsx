@@ -4,7 +4,10 @@ import { Button, InputText } from '@taskwell/ui';
 import { apiClient } from '@api/client';
 import type { ResetPasswordRequest } from '@modules/auth/_types';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 interface FormTouched {
+  email: boolean;
   tempPassword: boolean;
   newPassword: boolean;
 }
@@ -12,9 +15,11 @@ interface FormTouched {
 export const ResetPasswordPage = () => {
   const navigate = useNavigate();
 
+  const [email, setEmail] = useState('');
   const [tempPassword, setTempPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [touched, setTouched] = useState<FormTouched>({
+    email: false,
     tempPassword: false,
     newPassword: false,
   });
@@ -23,15 +28,37 @@ export const ResetPasswordPage = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
+  const emailMissing = email.length === 0;
+  const emailInvalid = email.length > 0 && !EMAIL_REGEX.test(email);
+  const showEmailError =
+    (touched.email || submitted) && (emailMissing || emailInvalid);
+  const emailErrorMessage = emailMissing
+    ? 'Email is required'
+    : 'Enter a valid email address';
   const tempPasswordMissing = tempPassword.length === 0;
   const newPasswordMissing = newPassword.length === 0;
   const showTempPasswordError =
     (touched.tempPassword || submitted) && tempPasswordMissing;
   const showNewPasswordError =
     (touched.newPassword || submitted) && newPasswordMissing;
-  const isValid = !tempPasswordMissing && !newPasswordMissing;
+  const isValid =
+    !emailMissing &&
+    !emailInvalid &&
+    !tempPasswordMissing &&
+    !newPasswordMissing;
   const tempPasswordErrorMessage = 'Temporary password is required';
   const newPasswordErrorMessage = 'New password is required';
+
+  const handleEmailChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      setEmail(event.target.value);
+    },
+    [],
+  );
+
+  const handleEmailBlur = useCallback(() => {
+    setTouched((touched) => ({ ...touched, email: true }));
+  }, []);
 
   const handleTempPasswordChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,6 +94,7 @@ export const ResetPasswordPage = () => {
       }
 
       const request: ResetPasswordRequest = {
+        email,
         tempPassword,
         newPassword,
       };
@@ -88,7 +116,7 @@ export const ResetPasswordPage = () => {
         setLoading(false);
       }
     },
-    [navigate, tempPassword, newPassword, isValid],
+    [navigate, email, tempPassword, newPassword, isValid],
   );
 
   if (success) {
@@ -125,8 +153,36 @@ export const ResetPasswordPage = () => {
           Reset your password
         </h2>
         <p className="text-sm text-[var(--ts-color-text-muted)]">
-          Enter your temporary password and choose a new password.
+          Enter your email, your temporary password and choose a new password.
         </p>
+
+        <div className="space-y-2">
+          <label
+            htmlFor="reset-password-email"
+            className="text-sm font-medium text-[var(--ts-color-text-muted)]"
+          >
+            Email
+          </label>
+          <InputText
+            id="reset-password-email"
+            data-testid="reset-password-email"
+            autoComplete="email"
+            type="email"
+            value={email}
+            onChange={handleEmailChange}
+            onBlur={handleEmailBlur}
+            disabled={loading}
+            isInvalid={showEmailError}
+          />
+          {showEmailError && (
+            <p
+              data-testid="reset-password-email-error"
+              className="text-xs text-[var(--ts-color-danger)]"
+            >
+              {emailErrorMessage}
+            </p>
+          )}
+        </div>
 
         <div className="space-y-2">
           <label

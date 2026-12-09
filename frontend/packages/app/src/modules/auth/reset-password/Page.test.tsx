@@ -30,6 +30,9 @@ jest.mock('@taskwell/ui', () => ({
 const postMock = apiClient.post as jest.Mock;
 
 const fillForm = () => {
+  fireEvent.change(screen.getByTestId('reset-password-email'), {
+    target: { value: 'user@example.com' },
+  });
   fireEvent.change(screen.getByTestId('reset-password-temp-password'), {
     target: { value: 'temp-password-123' },
   });
@@ -58,8 +61,9 @@ describe('ResetPasswordPage', () => {
     cleanup();
   });
 
-  it('renders both password fields and submit button', () => {
+  it('renders email, both password fields and submit button', () => {
     renderPage();
+    expect(screen.getByTestId('reset-password-email')).toBeInTheDocument();
     expect(
       screen.getByTestId('reset-password-temp-password'),
     ).toBeInTheDocument();
@@ -69,7 +73,7 @@ describe('ResetPasswordPage', () => {
     expect(screen.getByTestId('reset-password-submit')).toBeInTheDocument();
   });
 
-  it('disables the submit button until both fields are filled', () => {
+  it('disables the submit button until all fields are filled', () => {
     renderPage();
     const submit = screen.getByTestId('reset-password-submit');
     expect(submit).toBeDisabled();
@@ -92,6 +96,30 @@ describe('ResetPasswordPage', () => {
     expect(postMock).not.toHaveBeenCalled();
   });
 
+  it('shows email validation errors for missing and malformed email', () => {
+    renderPage();
+    const email = screen.getByTestId('reset-password-email');
+    fireEvent.blur(email);
+    expect(screen.getByTestId('reset-password-email-error')).toHaveTextContent(
+      'Email is required',
+    );
+
+    fireEvent.change(email, { target: { value: 'not-an-email' } });
+    expect(screen.getByTestId('reset-password-email-error')).toHaveTextContent(
+      'Enter a valid email address',
+    );
+  });
+
+  it('keeps submit disabled and skips the API when email is invalid', () => {
+    renderPage();
+    fillForm();
+    fireEvent.change(screen.getByTestId('reset-password-email'), {
+      target: { value: 'bad' },
+    });
+    expect(screen.getByTestId('reset-password-submit')).toBeDisabled();
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
   it('calls the reset-password API with withCredentials on submit', async () => {
     renderPage();
     fillForm();
@@ -100,7 +128,11 @@ describe('ResetPasswordPage', () => {
     expect(postMock).toHaveBeenCalledTimes(1);
     expect(postMock).toHaveBeenCalledWith(
       '/auth/reset-password',
-      { tempPassword: 'temp-password-123', newPassword: 'newPassword1' },
+      {
+        email: 'user@example.com',
+        tempPassword: 'temp-password-123',
+        newPassword: 'newPassword1',
+      },
       { withCredentials: true },
     );
   });
