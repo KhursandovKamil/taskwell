@@ -183,6 +183,16 @@ export const LoginPage = () => {
             </Link>
           </span>
         </div>
+
+        <div>
+          <Link
+            to="/forgot-password"
+            data-testid="login-forgot-password-link"
+            className="text-sm text-[var(--ts-color-primary)] hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
       </form>
     </div>
   );

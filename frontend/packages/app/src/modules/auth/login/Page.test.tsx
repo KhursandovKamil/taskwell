@@ -103,6 +103,16 @@ describe('LoginPage', () => {
     expect(window.location.pathname).toBe('/signup');
   });
 
+  it('links to the forgot password page', () => {
+    const store = makeStore();
+    renderPage(store);
+    const link = screen.getByTestId('login-forgot-password-link');
+    expect(link).toHaveTextContent('Forgot password?');
+    expect(link).toHaveAttribute('href', '/forgot-password');
+    fireEvent.click(link);
+    expect(window.location.pathname).toBe('/forgot-password');
+  });
+
   it('disables the submit button until both fields are valid', () => {
     const store = makeStore();
     renderPage(store);
