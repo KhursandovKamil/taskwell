@@ -195,12 +195,11 @@ export const TaskCard = ({
           disabled={deleteLoading}
           aria-label={`Delete ${task.name}`}
           data-testid={`task-card-delete-${task.id}`}
-          className={`flex-shrink-0 ${isDeleting ? 'animate-pulse' : ''}`}
+          className={`flex-shrink-0 !text-[var(--ts-color-danger)] !border-[var(--ts-color-danger)] hover:!bg-[var(--ts-color-danger)]/10 hover:!text-[var(--ts-color-danger)] ${isDeleting ? 'animate-pulse' : ''}`}
         >
           <Icon
             name="trash"
             size={13}
-            aria-hidden="true"
           />
         </Button>
         <div

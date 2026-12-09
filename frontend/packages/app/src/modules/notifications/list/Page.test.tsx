@@ -354,6 +354,25 @@ describe('NotificationsListPage', () => {
     );
   });
 
+  it('renders the delete button as a red trash icon button', async () => {
+    getMock.mockResolvedValueOnce({
+      data: { content: [dto({ id: 1 })], totalElements: 1 },
+    });
+    render(
+      <Provider store={makeStore()}>
+        <NotificationsListPage />
+      </Provider>,
+    );
+    const button = await waitFor(() => screen.getByTestId('delete-1'));
+    expect(button.getAttribute('aria-label')).toBe('Delete notification');
+    expect(button.className).toContain('!text-[var(--ts-color-danger)]');
+    expect(button.className).toContain('!border-[var(--ts-color-danger)]');
+    expect(button.className).not.toMatch(/#[0-9a-f]{3,6}/i);
+    const icon = button.querySelector('[data-testid="mock-icon"]');
+    expect(icon).not.toBeNull();
+    expect(icon?.getAttribute('name')).toBe('trash');
+  });
+
   it('deletes a single notification', async () => {
     const store = makeStore();
     getMock.mockResolvedValueOnce({

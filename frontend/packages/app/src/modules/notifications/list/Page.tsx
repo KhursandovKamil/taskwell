@@ -286,12 +286,12 @@ export const NotificationsListPage = () => {
                         size="sm"
                         aria-label="Delete notification"
                         data-testid={`delete-${notification.id}`}
+                        className="!text-[var(--ts-color-danger)] !border-[var(--ts-color-danger)] hover:!bg-[var(--ts-color-danger)]/10 hover:!text-[var(--ts-color-danger)]"
                         onClick={() => setDeleteId(notification.id)}
                       >
                         <Icon
                           name="trash"
                           size={13}
-                          aria-hidden="true"
                         />
                       </Button>
                     </div>

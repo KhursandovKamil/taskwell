@@ -123,6 +123,27 @@ describe('TaskCard', () => {
     );
     expect(button.getAttribute('aria-label')).toBe(`Delete ${task.name}`);
     expect(button.querySelector('[data-testid="icon-trash"]')).not.toBeNull();
+    expect(button.className).toContain('!text-[var(--ts-color-danger)]');
+    expect(button.className).toContain('!border-[var(--ts-color-danger)]');
+    expect(button.className).not.toMatch(/#[0-9a-f]{3,6}/i);
+  });
+
+  it('pulses the delete button only for the task being deleted', () => {
+    const task = makeTask();
+    const store = makeStore({
+      deletion: { deleteLoading: true, deleteTaskId: task.id, error: null },
+    });
+    const { getByTestId } = render(
+      <Provider store={store}>
+        <TaskCard
+          task={task}
+          columnStatus={TaskStatus.TODO}
+        />
+      </Provider>,
+    );
+    expect(getByTestId(`task-card-delete-${task.id}`).className).toContain(
+      'animate-pulse',
+    );
   });
 
   it('disables delete button while any deletion is in progress', () => {
