@@ -367,6 +367,27 @@ describe('NotificationsListPage', () => {
     );
   });
 
+  it('pins the bulk actions panel to the bottom with an accessible label', async () => {
+    const store = makeStore();
+    getMock.mockResolvedValueOnce({
+      data: {
+        content: [dto({ id: 1 }), dto({ id: 2 }), dto({ id: 3 })],
+        totalElements: 3,
+      },
+    });
+    render(
+      <Provider store={store}>
+        <NotificationsListPage />
+      </Provider>,
+    );
+    await waitFor(() => screen.getByTestId('select-3'));
+    fireEvent.click(screen.getByTestId('select-1'));
+    expect(screen.getByTestId('bulk-actions').className).toContain('fixed');
+    expect(screen.getByRole('region', { name: 'Bulk actions' })).toBe(
+      screen.getByTestId('bulk-actions'),
+    );
+  });
+
   it('applies bulk read to selected notifications', async () => {
     const store = makeStore();
     getMock.mockResolvedValueOnce({

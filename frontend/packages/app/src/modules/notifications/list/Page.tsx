@@ -155,7 +155,7 @@ export const NotificationsListPage = () => {
   return (
     <section
       aria-label="Notifications"
-      className="space-y-4"
+      className={`space-y-4 ${selectedIds.size > 0 ? 'pb-28' : ''}`}
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <Header
@@ -307,9 +307,11 @@ export const NotificationsListPage = () => {
               {selectedIds.size > 0 && (
                 <div
                   data-testid="bulk-actions"
-                  className="flex items-center gap-2 p-3 border border-[var(--ts-color-border)] rounded bg-[var(--ts-color-muted)]/10"
+                  role="region"
+                  aria-label="Bulk actions"
+                  className="fixed bottom-[40px] left-1/2 z-50 flex w-[600px] max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center justify-between gap-2 rounded border border-[var(--ts-color-border)] bg-[color-mix(in_srgb,var(--ts-color-surface)_88%,var(--ts-color-text))] p-3 shadow-lg"
                 >
-                  <span className="text-sm font-medium text-[var(--ts-color-text)]">
+                  <span className="mr-auto text-sm font-medium text-[var(--ts-color-text)]">
                     {selectedIds.size} selected
                   </span>
                   <Button
