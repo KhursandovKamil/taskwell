@@ -10,7 +10,7 @@ import {
 } from '@modules/notifications/_api';
 import { NotificationCard } from '@modules/notifications/_ui/NotificationCard';
 import type { NotificationEvent } from '@modules/notifications/_types';
-import { PAGE_SIZE_OPTIONS } from '@consts/pagination';
+import { Pagination } from '@ui/Pagination';
 
 type FilterValue = boolean | null;
 
@@ -32,11 +32,6 @@ export const NotificationsListPage = () => {
   const [localPage, setLocalPage] = useState(pagination.page);
   const [localSize, setLocalSize] = useState(pagination.size);
 
-  const totalPages = Math.ceil(pagination.total / localSize) || 1;
-  const startIndex =
-    pagination.total === 0 ? 0 : (localPage - 1) * localSize + 1;
-  const endIndex = Math.min(localPage * localSize, pagination.total);
-
   useEffect(() => {
     dispatch(
       notificationsSlice.actions.fetchNotifications({
@@ -55,17 +50,6 @@ export const NotificationsListPage = () => {
   const handlePage = useCallback((next: number) => {
     setLocalPage(next);
   }, []);
-
-  const handleSizeChange = useCallback(
-    (event: React.ChangeEvent<HTMLSelectElement>) => {
-      const nextSize = Number(event.target.value);
-      if (PAGE_SIZE_OPTIONS.includes(nextSize)) {
-        setLocalSize(nextSize);
-        setLocalPage(1);
-      }
-    },
-    [],
-  );
 
   const handleSelectChange = useCallback((id: number, checked: boolean) => {
     setSelectedIds((prev) => {
@@ -372,64 +356,18 @@ export const NotificationsListPage = () => {
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[var(--ts-color-border)]">
-            <div className="text-sm text-[var(--ts-color-text-muted)]">
-              Showing <b>{startIndex}</b> to <b>{endIndex}</b> of{' '}
-              <b>{pagination.total}</b> notifications
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Button
-                variant="outline"
-                data-testid="prev-page"
-                disabled={localPage === 1}
-                onClick={() => handlePage(localPage - 1)}
-              >
-                <Icon
-                  name="chevron-left"
-                  size={13}
-                  className="mr-1"
-                  aria-hidden="true"
-                />
-                Prev
-              </Button>
-
-              <select
-                data-testid="page-size-select"
-                value={localSize}
-                onChange={handleSizeChange}
-                className="form-select w-[90px]"
-              >
-                {PAGE_SIZE_OPTIONS.map((option) => (
-                  <option
-                    key={option}
-                    value={option}
-                  >
-                    {option}
-                  </option>
-                ))}
-              </select>
-
-              <span className="text-sm text-[var(--ts-color-text-muted)]">
-                page {localPage} of {totalPages}
-              </span>
-
-              <Button
-                variant="outline"
-                data-testid="next-page"
-                disabled={localPage >= totalPages}
-                onClick={() => handlePage(localPage + 1)}
-              >
-                Next
-                <Icon
-                  name="chevron-right"
-                  size={13}
-                  className="ml-1"
-                  aria-hidden="true"
-                />
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            page={localPage}
+            size={localSize}
+            total={pagination.total}
+            itemsLabel="notifications"
+            className="border-t border-[var(--ts-color-border)]"
+            onPageChange={handlePage}
+            onSizeChange={(nextSize) => {
+              setLocalSize(nextSize);
+              setLocalPage(1);
+            }}
+          />
         </>
       )}
     </section>

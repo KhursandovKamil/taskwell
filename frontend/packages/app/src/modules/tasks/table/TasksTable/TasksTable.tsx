@@ -1,32 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { apiClient } from '@api/client';
-import {
-  Button,
-  DatePicker,
-  Dropdown,
-  Header,
-  Icon,
-  InputText,
-  Modal,
-  Table,
-} from '@taskwell/ui';
+import { Button, Header, Icon, InputText, Table } from '@taskwell/ui';
 import { tasksSlice } from '@modules/tasks/_slices';
 import { TaskStatus, ALL_STATUS_FILTER } from '@modules/tasks/_types';
 import type { TaskDTO, TaskListDTO } from '@modules/tasks/_types';
 import type { TasksQueryParams } from '@modules/tasks/_types';
-import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
+import type { TableFilters } from '@modules/tasks/table/_types';
+import {
+  TaskDropdownMenu,
+  TaskRowModals,
+  TasksTableFilter,
+  TasksTableFilterModal,
+} from '@modules/tasks/table/_ui';
+import { Pagination } from '@ui/Pagination';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@consts/pagination';
 
 type SortField = 'name' | 'insertedOn' | 'updatedOn' | 'status';
 type SortDir = 'asc' | 'desc';
-
-interface TableFilters {
-  name: string;
-  status: TaskStatus | typeof ALL_STATUS_FILTER;
-  insertedOn: string;
-}
 
 const STORAGE_KEY = 'taskwell:table-filters';
 const VALID_SORT_FIELDS: readonly SortField[] = [
@@ -41,7 +33,6 @@ const VALID_STATUSES: readonly TableFilters['status'][] = [
   TaskStatus.TODO,
   TaskStatus.IN_PROGRESS,
   TaskStatus.DONE,
-  TaskStatus.CANCELLED,
 ];
 
 const initialFilters: TableFilters = {
@@ -426,167 +417,23 @@ export const TasksTable = () => {
           />
         </div>
 
-        {/* TODO: move into separate <TasksTableFilter /> component */}
-        <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
-          <label className="text-xs font-medium text-[var(--ts-color-text-muted)] hidden sm:block">
-            Status
-          </label>
-          <Dropdown>
-            <Dropdown.Toggle
-              as={Button}
-              variant="outline"
-              data-testid="quick-filter-status"
-              className="w-full sm:w-auto"
-            >
-              <StatusBadge status={filters.status} />
-            </Dropdown.Toggle>
-            <Dropdown.Menu>
-              <Dropdown.Item
-                onClick={() => handleFilterChange('status', ALL_STATUS_FILTER)}
-              >
-                <StatusBadge status={ALL_STATUS_FILTER} />
-              </Dropdown.Item>
-              <Dropdown.Item
-                onClick={() => handleFilterChange('status', TaskStatus.TODO)}
-              >
-                <StatusBadge status={TaskStatus.TODO} />
-              </Dropdown.Item>
-              <Dropdown.Item
-                onClick={() =>
-                  handleFilterChange('status', TaskStatus.IN_PROGRESS)
-                }
-              >
-                <StatusBadge status={TaskStatus.IN_PROGRESS} />
-              </Dropdown.Item>
-              <Dropdown.Item
-                onClick={() => handleFilterChange('status', TaskStatus.DONE)}
-              >
-                <StatusBadge status={TaskStatus.DONE} />
-              </Dropdown.Item>
-              <Dropdown.Item
-                onClick={() =>
-                  handleFilterChange('status', TaskStatus.CANCELLED)
-                }
-              >
-                <StatusBadge status={TaskStatus.CANCELLED} />
-              </Dropdown.Item>
-            </Dropdown.Menu>
-          </Dropdown>
-        </div>
+        <TasksTableFilter
+          status={filters.status}
+          onStatusChange={(status) => handleFilterChange('status', status)}
+        />
       </div>
 
-      {/* TODO: move into separate <TasksTableFilterModal /> component */}
-      <Modal
+      <TasksTableFilterModal
         show={filterModalOpen}
+        draft={draftFilters}
         onHide={() => setFilterModalOpen(false)}
-      >
-        <Modal.Header closeButton>
-          <Modal.Title>
-            <Icon
-              name="sliders"
-              size={13}
-              className="mr-1"
-              aria-hidden="true"
-            />
-            Filter tasks
-          </Modal.Title>
-        </Modal.Header>
-
-        <Modal.Body className="space-y-4">
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">
-              Name
-            </label>
-            <InputText
-              data-testid="filter-name"
-              value={draftFilters.name}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                handleDraftChange('name', event.target.value)
-              }
-              placeholder="Filter by name"
-              className="w-full h-9"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">
-              Status
-            </label>
-            <Dropdown>
-              <Dropdown.Toggle
-                as={Button}
-                variant="outline"
-                data-testid="filter-status"
-              >
-                <StatusBadge status={draftFilters.status} />
-              </Dropdown.Toggle>
-              <Dropdown.Menu>
-                <Dropdown.Item
-                  onClick={() => handleDraftChange('status', ALL_STATUS_FILTER)}
-                >
-                  <StatusBadge status={ALL_STATUS_FILTER} />
-                </Dropdown.Item>
-                <Dropdown.Item
-                  onClick={() => handleDraftChange('status', TaskStatus.TODO)}
-                >
-                  <StatusBadge status={TaskStatus.TODO} />
-                </Dropdown.Item>
-                <Dropdown.Item
-                  onClick={() =>
-                    handleDraftChange('status', TaskStatus.IN_PROGRESS)
-                  }
-                >
-                  <StatusBadge status={TaskStatus.IN_PROGRESS} />
-                </Dropdown.Item>
-                <Dropdown.Item
-                  onClick={() => handleDraftChange('status', TaskStatus.DONE)}
-                >
-                  <StatusBadge status={TaskStatus.DONE} />
-                </Dropdown.Item>
-                <Dropdown.Item
-                  onClick={() =>
-                    handleDraftChange('status', TaskStatus.CANCELLED)
-                  }
-                >
-                  <StatusBadge status={TaskStatus.CANCELLED} />
-                </Dropdown.Item>
-              </Dropdown.Menu>
-            </Dropdown>
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-[var(--ts-color-text-muted)]">
-              Created on
-            </label>
-            <DatePicker
-              id="filter-created-on"
-              data-testid="filter-created-on"
-              value={draftFilters.insertedOn}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                handleDraftChange('insertedOn', event.target.value)
-              }
-              className="w-full h-9"
-            />
-          </div>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button
-            variant="outline"
-            onClick={clearFilters}
-            data-testid="clear-filters"
-          >
-            Clear filters
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              setFilters(draftFilters);
-              setFilterModalOpen(false);
-            }}
-            data-testid="apply-filters"
-          >
-            Apply
-          </Button>
-        </Modal.Footer>
-      </Modal>
+        onDraftChange={handleDraftChange}
+        onClear={clearFilters}
+        onApply={() => {
+          setFilters(draftFilters);
+          setFilterModalOpen(false);
+        }}
+      />
 
       {error && (
         <div
@@ -698,94 +545,17 @@ export const TasksTable = () => {
                     className="text-center"
                     onClick={(event) => event.stopPropagation()}
                   >
-                    {/* TODO: move this Dropdown into separate TaskDropdownMenu component */}
-                    <Dropdown
+                    <TaskDropdownMenu
+                      task={task}
                       show={openMenuTaskId === task.id}
                       onToggle={(nextShow: boolean) =>
                         setOpenMenuTaskId(nextShow ? task.id : null)
                       }
-                    >
-                      <Dropdown.Toggle
-                        variant="link"
-                        size="sm"
-                        className="p-1 text-[var(--ts-color-text-muted)]"
-                        aria-label={`Actions for ${task.name}`}
-                      >
-                        <Icon
-                          name="three-dots-vertical"
-                          size={16}
-                        />
-                      </Dropdown.Toggle>
-
-                      <Dropdown.Menu
-                        renderOnMount
-                        popperConfig={{ strategy: 'fixed' }}
-                      >
-                        <Dropdown.Item onClick={() => openTaskDetails(task)}>
-                          <Icon
-                            name="search"
-                            size={13}
-                            className="mr-1"
-                            aria-hidden="true"
-                          />
-                          View
-                        </Dropdown.Item>
-                        <Dropdown.Item
-                          onClick={() =>
-                            handleChangeStatus(
-                              task,
-                              task.status === TaskStatus.DONE
-                                ? TaskStatus.TODO
-                                : TaskStatus.DONE,
-                            )
-                          }
-                        >
-                          {task.status === TaskStatus.DONE ? (
-                            <>
-                              <Icon
-                                name="arrow-repeat"
-                                size={13}
-                                className="mr-1"
-                                aria-hidden="true"
-                              />
-                              Reopen
-                            </>
-                          ) : (
-                            <>
-                              <Icon
-                                name="check-lg"
-                                size={13}
-                                className="mr-1"
-                                aria-hidden="true"
-                              />
-                              Mark done
-                            </>
-                          )}
-                        </Dropdown.Item>
-                        <Dropdown.Item onClick={() => handleEdit(task)}>
-                          <Icon
-                            name="pencil"
-                            size={13}
-                            className="mr-1"
-                            aria-hidden="true"
-                          />
-                          Edit
-                        </Dropdown.Item>
-                        <div
-                          role="separator"
-                          className="dropdown-divider"
-                        />
-                        <Dropdown.Item onClick={() => handleDelete(task)}>
-                          <Icon
-                            name="trash-fill"
-                            size={13}
-                            className="mr-1"
-                            aria-hidden="true"
-                          />
-                          Delete
-                        </Dropdown.Item>
-                      </Dropdown.Menu>
-                    </Dropdown>
+                      onView={openTaskDetails}
+                      onChangeStatus={handleChangeStatus}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                    />
                   </td>
                 </tr>
               ))
@@ -794,110 +564,37 @@ export const TasksTable = () => {
         </Table>
       </div>
 
-      {/* TODO: move into separate shared frontend/packages/app/src/ui/Pagination component and reuse here and by notifications/list/Page */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3">
-        <div className="text-sm text-[var(--ts-color-text-muted)]">
-          Showing <b>{startIndex}</b> to <b>{endIndex}</b> of <b>{total}</b>{' '}
-          tasks
-        </div>
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            data-testid="prev-page"
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
-          >
-            <Icon
-              name="chevron-left"
-              size={13}
-              className="mr-1"
-              aria-hidden="true"
-            />
-            Prev
-          </Button>
-          <select
-            data-testid="page-size-select"
-            value={size}
-            onChange={handleSizeChange}
-            className="form-select w-[90px]"
-          >
-            {PAGE_SIZE_OPTIONS.map((optionSize) => (
-              <option
-                key={optionSize}
-                value={optionSize}
-              >
-                {optionSize}
-              </option>
-            ))}
-          </select>
-          <span className="text-sm text-[var(--ts-color-text-muted)]">
-            page {page} of {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            data-testid="next-page"
-            disabled={page >= totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            Next
-            <Icon
-              name="chevron-right"
-              size={13}
-              className="ml-1"
-              aria-hidden="true"
-            />
-          </Button>
-        </div>
-      </div>
-
-      {/* TODO: move next 3 modals into separate TaskRowModals component */}
-      <TaskPopup
-        open={viewOpen}
-        onClose={closeTaskDetails}
-        mode="view"
-        taskId={viewTaskId}
-        task={selectedTask}
-        loading={taskLoading}
-        error={taskError}
-        onRefetch={refetch}
+      <Pagination
+        page={page}
+        size={size}
+        total={total}
+        itemsLabel="tasks"
+        onPageChange={setPage}
+        onSizeChange={(nextSize) => {
+          setSize(nextSize);
+          setPage(1);
+        }}
       />
 
-      <Modal
-        show={deleteConfirmOpen}
-        onHide={() => setDeleteConfirmOpen(false)}
-      >
-        <Modal.Header closeButton>
-          <Modal.Title>Delete task</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>Are you sure you want to delete this task?</Modal.Body>
-        <Modal.Footer>
-          <Button
-            variant="outline"
-            onClick={() => setDeleteConfirmOpen(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            onClick={confirmDelete}
-            disabled={deleteTaskId == null}
-          >
-            Delete
-          </Button>
-        </Modal.Footer>
-      </Modal>
-
-      <TaskPopup
-        open={editTask != null}
-        onClose={() => {
+      <TaskRowModals
+        viewOpen={viewOpen}
+        viewTaskId={viewTaskId}
+        selectedTask={selectedTask}
+        taskLoading={taskLoading}
+        taskError={taskError}
+        onViewClose={closeTaskDetails}
+        deleteConfirmOpen={deleteConfirmOpen}
+        deleteTaskId={deleteTaskId}
+        onDeleteCancel={() => setDeleteConfirmOpen(false)}
+        onDeleteConfirm={confirmDelete}
+        editTask={editTask}
+        editLoading={editLoading}
+        editError={editError}
+        onEditClose={() => {
           setEditTask(null);
           setEditLoading(false);
           setEditError(null);
         }}
-        mode="edit"
-        task={editTask ?? undefined}
-        loading={editLoading}
-        error={editError}
         onRefetch={refetch}
       />
     </section>
