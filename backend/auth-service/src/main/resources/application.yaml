@@ -36,7 +36,7 @@ management:
 
 auth:
   jwt:
-    private-key-location: file:/tmp/taskwell/auth/jwt-private.pem
+    private-key-location: classpath:keys/jwt-private.pem
     public-key-location: classpath:keys/jwt-public.pem
     access-token-ttl-seconds: 900 # 15min
     refresh-token-ttl-seconds: 604800 # 7 days

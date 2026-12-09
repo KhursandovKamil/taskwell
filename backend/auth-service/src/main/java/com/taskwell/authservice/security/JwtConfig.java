@@ -23,7 +23,7 @@ public class JwtConfig {
 
   @Bean
   public JwtEncoder jwtEncoder(
-      @Value("${auth.jwt.private-key-location:file:/tmp/taskwell/auth/jwt-private.pem}")
+      @Value("${auth.jwt.private-key-location:classpath:keys/jwt-private.pem}")
           Resource privateKeyLocation,
       @Value("${auth.jwt.public-key-location:classpath:keys/jwt-public.pem}")
           Resource publicKeyLocation)
