@@ -82,6 +82,7 @@ public class AuthService {
       log.warn("signup rejected: email already in use");
       throw new EmailAlreadyInUseException("Email already in use");
     }
+
     if (userRepository.findByUsername(request.username()).isPresent()) {
       log.warn("signup rejected: username already in use");
       throw new UsernameAlreadyInUseException("Username already in use");
@@ -109,6 +110,7 @@ public class AuthService {
             String.valueOf(user.getId()),
             Role.OWNER.name(),
             "ACCOUNT");
+
     userServiceClient.createUser(
         serviceToken,
         new com.taskwell.authservice.client.UserServiceClient.CreateUserRequest(
