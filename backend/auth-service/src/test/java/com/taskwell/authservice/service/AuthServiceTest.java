@@ -29,6 +29,7 @@ import com.taskwell.common.exception.InvalidCredentialsException;
 import com.taskwell.common.exception.UserNotFoundException;
 import com.taskwell.common.exception.UsernameAlreadyInUseException;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
