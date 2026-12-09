@@ -1,6 +1,7 @@
 import { eventChannel, END } from 'redux-saga';
-import { call, delay, put, take } from 'redux-saga/effects';
+import { call, delay, put, race, take } from 'redux-saga/effects';
 import { getConfigValue } from '@config';
+import { authSlice } from '@modules/auth/_slices';
 import { websocketSlice } from '@modules/websocket/_slices';
 import { notify } from '../_utils/subscriptions';
 import {
@@ -59,7 +60,7 @@ function createEventChannel(url: string) {
   });
 }
 
-export function* watchWebSocket(): Generator<any, void, any> {
+export function* connectWebSocket(): Generator<any, void, any> {
   const url = getWsUrl() + WS_PATH;
 
   if (typeof WebSocket === 'undefined') {
@@ -75,7 +76,7 @@ export function* watchWebSocket(): Generator<any, void, any> {
     try {
       channel = yield call(createEventChannel, url);
     } catch {
-      yield put(websocketSlice.actions.failure('WebSocket connection error.'));
+      yield put(websocketSlice.actions.wsError('WebSocket connection error.'));
 
       failCount += 1;
 
@@ -97,14 +98,14 @@ export function* watchWebSocket(): Generator<any, void, any> {
 
         if (message && typeof message === 'object' && 'error' in message) {
           yield put(
-            websocketSlice.actions.failure('WebSocket connection error.'),
+            websocketSlice.actions.wsError('WebSocket connection error.'),
           );
 
           failCount += 1;
 
           if (failCount >= MAX_RECONNECT_ATTEMPTS) {
             yield put(
-              websocketSlice.actions.failure(
+              websocketSlice.actions.wsError(
                 'WebSocket connection failed: stopping reconnection.',
               ),
             );
@@ -128,7 +129,7 @@ export function* watchWebSocket(): Generator<any, void, any> {
 
           if (failCount >= MAX_RECONNECT_ATTEMPTS) {
             yield put(
-              websocketSlice.actions.failure(
+              websocketSlice.actions.wsError(
                 `WebSocket connection failed (code ${code}): ${reason} Stopping reconnection.`,
               ),
             );
@@ -156,7 +157,7 @@ export function* watchWebSocket(): Generator<any, void, any> {
 
       if (failCount >= MAX_RECONNECT_ATTEMPTS) {
         yield put(
-          websocketSlice.actions.failure(
+          websocketSlice.actions.wsError(
             'WebSocket connection failed: stopping reconnection.',
           ),
         );
@@ -168,5 +169,19 @@ export function* watchWebSocket(): Generator<any, void, any> {
     yield delay(backoffMs);
 
     backoffMs = Math.min(backoffMs * 2, MAX_RECONNECT_MS);
+  }
+}
+
+export function* watchWebSocket(): Generator<any, void, any> {
+  while (true) {
+    yield take([
+      authSlice.actions.sessionRestored.type,
+      authSlice.actions.loginSuccess.type,
+    ]);
+
+    yield race({
+      connection: call(connectWebSocket),
+      logout: take(authSlice.actions.logout.type),
+    });
   }
 }

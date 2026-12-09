@@ -8,8 +8,6 @@ export const useWebSocketListener = () => {
   const dispatch = useDispatch();
 
   useWebSocketEvent(undefined, (data) => {
-    console.log('useWebSocketEvent', data);
-
     if (
       data !== null &&
       typeof data === 'object' &&
@@ -18,8 +16,6 @@ export const useWebSocketListener = () => {
       'entityId' in data &&
       'eventName' in data
     ) {
-      console.log('useWebSocketEvent: passed conditions', data);
-
       dispatch(
         notificationsSlice.actions.addNotification(data as NotificationEvent),
       );
