@@ -781,7 +781,7 @@ export const TasksTable = () => {
                           size={16}
                         />
                       </Dropdown.Toggle>
-                      <Dropdown.Menu>
+                      <Dropdown.Menu popperConfig={{ strategy: 'fixed' }}>
                         <Dropdown.Item onClick={() => openTaskDetails(task)}>
                           <Icon
                             name="search"

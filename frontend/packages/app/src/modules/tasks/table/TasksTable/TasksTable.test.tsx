@@ -170,6 +170,22 @@ describe('TasksTable', () => {
     expect(screen.getByText('Second Task')).not.toBeNull();
   });
 
+  it('renders row action menus with fixed positioning so a single row does not clip them', () => {
+    const store = makeStore({ items: [makeTask()], total: 1 });
+    render(
+      <Provider store={store}>
+        <TasksTable />
+      </Provider>,
+    );
+
+    const { Dropdown } = jest.requireMock('@taskwell/ui');
+    const rowMenuCalls = (Dropdown.Menu as jest.Mock).mock.calls.filter(
+      ([props]) => props.popperConfig?.strategy === 'fixed',
+    );
+
+    expect(rowMenuCalls.length).toBeGreaterThan(0);
+  });
+
   it('shows loading state when loading and no items', () => {
     const store = makeStore({ items: [], loading: true });
     render(
