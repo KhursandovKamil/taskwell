@@ -473,4 +473,16 @@ export const dashboardSlice = createSlice({
       }
     },
   },
+
+  selectors: {
+    columns: (state) => state.columns,
+    drag: (state) => state.drag,
+    move: (state) => state.move,
+    cancel: (state) => state.cancel,
+    viewTask: (state) => state.viewTask,
+    editTask: (state) => state.editTask,
+    draggingTaskId: (state) => state.drag.draggingTaskId,
+    cancelLoading: (state) => state.cancel.cancelLoading,
+    cancelTaskId: (state) => state.cancel.cancelTaskId,
+  },
 });

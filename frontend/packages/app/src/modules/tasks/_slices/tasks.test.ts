@@ -160,4 +160,20 @@ describe('tasks slice', () => {
     expect(state.taskError).toBe('Not found');
     expect(state.selectedTask).toBeNull();
   });
+
+  it('exposes every state field through slice selectors', () => {
+    const state = tasksSlice.reducer(
+      undefined,
+      tasksSlice.actions.fetchTasksSuccess({ items: [task], total: 1 }),
+    );
+    const root = { [tasksSlice.name]: state };
+
+    expect(tasksSlice.selectors.items(root)).toEqual([task]);
+    expect(tasksSlice.selectors.total(root)).toBe(1);
+    expect(tasksSlice.selectors.loading(root)).toBe(false);
+    expect(tasksSlice.selectors.error(root)).toBeNull();
+    expect(tasksSlice.selectors.selectedTask(root)).toBeNull();
+    expect(tasksSlice.selectors.taskLoading(root)).toBe(false);
+    expect(tasksSlice.selectors.taskError(root)).toBeNull();
+  });
 });

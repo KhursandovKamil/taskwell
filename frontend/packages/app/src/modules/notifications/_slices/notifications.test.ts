@@ -260,4 +260,21 @@ describe('notifications slice', () => {
     );
     expect(state.filters).toEqual({ isRead: true, page: 1, size: 20 });
   });
+
+  it('exposes state through slice selectors', () => {
+    const state = notificationsSlice.reducer(
+      undefined,
+      notificationsSlice.actions.setUnreadCount(4),
+    );
+    const root = { [notificationsSlice.name]: state };
+
+    expect(notificationsSlice.selectors.items(root)).toEqual([]);
+    expect(notificationsSlice.selectors.pagination(root)).toBe(
+      state.pagination,
+    );
+    expect(notificationsSlice.selectors.filters(root)).toBe(state.filters);
+    expect(notificationsSlice.selectors.loading(root)).toBe(false);
+    expect(notificationsSlice.selectors.error(root)).toBeNull();
+    expect(notificationsSlice.selectors.unreadCount(root)).toBe(4);
+  });
 });

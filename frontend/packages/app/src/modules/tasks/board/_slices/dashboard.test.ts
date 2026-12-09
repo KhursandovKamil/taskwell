@@ -195,4 +195,27 @@ describe('cancelTaskFailure', () => {
     expect(next.cancel.rollbackIndex).toBeNull();
     expect(next.cancel.rollbackSourceStatus).toBeNull();
   });
+
+  it('exposes state through slice selectors', () => {
+    const base: DashboardState = {
+      ...initialDashboardState,
+      drag: { ...initialDashboardState.drag, draggingTaskId: 7 },
+      cancel: {
+        ...initialDashboardState.cancel,
+        cancelLoading: true,
+        cancelTaskId: 9,
+      },
+    };
+    const root = { [dashboardSlice.name]: base };
+
+    expect(dashboardSlice.selectors.columns(root)).toBe(base.columns);
+    expect(dashboardSlice.selectors.drag(root)).toBe(base.drag);
+    expect(dashboardSlice.selectors.move(root)).toBe(base.move);
+    expect(dashboardSlice.selectors.cancel(root)).toBe(base.cancel);
+    expect(dashboardSlice.selectors.viewTask(root)).toBe(base.viewTask);
+    expect(dashboardSlice.selectors.editTask(root)).toBe(base.editTask);
+    expect(dashboardSlice.selectors.draggingTaskId(root)).toBe(7);
+    expect(dashboardSlice.selectors.cancelLoading(root)).toBe(true);
+    expect(dashboardSlice.selectors.cancelTaskId(root)).toBe(9);
+  });
 });

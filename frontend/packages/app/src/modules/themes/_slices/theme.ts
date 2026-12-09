@@ -17,4 +17,8 @@ export const themeSlice = createSlice({
       state.themeId = action.payload;
     },
   },
+
+  selectors: {
+    themeId: (state) => state.themeId,
+  },
 });

@@ -13,7 +13,6 @@ import {
   Table,
 } from '@taskwell/ui';
 import { tasksSlice } from '@modules/tasks/_slices';
-import type { RootState } from '@store/store';
 import { TaskStatus, ALL_STATUS_FILTER } from '@modules/tasks/_types';
 import type { TaskDTO, TaskListDTO } from '@modules/tasks/_types';
 import type { TasksQueryParams } from '@modules/tasks/_types';
@@ -147,9 +146,10 @@ function formatDateTime(iso: string | null | undefined): string {
 
 export const TasksTable = () => {
   const dispatch = useDispatch();
-  const { items, total, loading, error } = useSelector(
-    (state: RootState) => state['@tasks/tasks'],
-  );
+  const items = useSelector(tasksSlice.selectors.items);
+  const total = useSelector(tasksSlice.selectors.total);
+  const loading = useSelector(tasksSlice.selectors.loading);
+  const error = useSelector(tasksSlice.selectors.error);
 
   const url = useMemo(readUrlParams, []);
   const [page, setPage] = useState(url.page);
@@ -233,9 +233,9 @@ export const TasksTable = () => {
   const [editTask, setEditTask] = useState<TaskDTO | null>(null);
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
-  const { selectedTask, taskLoading, taskError } = useSelector(
-    (state: RootState) => state['@tasks/tasks'],
-  );
+  const selectedTask = useSelector(tasksSlice.selectors.selectedTask);
+  const taskLoading = useSelector(tasksSlice.selectors.taskLoading);
+  const taskError = useSelector(tasksSlice.selectors.taskError);
 
   const openTaskDetails = useCallback((task: TaskListDTO) => {
     setViewTaskId(task.id);

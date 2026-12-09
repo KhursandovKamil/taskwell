@@ -62,4 +62,14 @@ export const tasksSlice = createSlice({
       state.taskError = action.payload;
     },
   },
+
+  selectors: {
+    items: (state) => state.items,
+    total: (state) => state.total,
+    loading: (state) => state.loading,
+    error: (state) => state.error,
+    selectedTask: (state) => state.selectedTask,
+    taskLoading: (state) => state.taskLoading,
+    taskError: (state) => state.taskError,
+  },
 });

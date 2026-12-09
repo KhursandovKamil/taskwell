@@ -2,38 +2,23 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { dashboardSlice } from '@modules/tasks/board/_slices';
 import { TaskPopup } from '@modules/tasks/details';
-import type { RootState } from '@store/store';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
 import type { ColumnProps } from '../../_types';
 import { TaskCard } from '@modules/tasks/board/_ui/TaskCard';
 
 export const Column = ({ column }: ColumnProps) => {
   const dispatch = useDispatch();
-  const { items, page, loadingMore, hasMore, loading, error } = useSelector(
-    (state: RootState) => {
-      const columnState = state['@dashboard/columns'].columns[column.status];
-      return {
-        items: columnState.items,
-        page: columnState.page,
-        loadingMore: columnState.loadingMore,
-        hasMore: columnState.hasMore,
-        loading: columnState.loading,
-        error: columnState.error,
-      };
-    },
-  );
+  const columns = useSelector(dashboardSlice.selectors.columns);
+  const { items, page, loadingMore, hasMore, loading, error } =
+    columns[column.status];
 
-  const { drag, move, cancel } = useSelector(
-    (state: RootState) => state['@dashboard/columns'],
-  );
+  const drag = useSelector(dashboardSlice.selectors.drag);
+  const move = useSelector(dashboardSlice.selectors.move);
+  const cancel = useSelector(dashboardSlice.selectors.cancel);
   const { draggingTaskId, dragSourceStatus, dragTargetStatus } = drag;
 
-  const viewTask = useSelector(
-    (state: RootState) => state['@dashboard/columns'].viewTask,
-  );
-  const editTask = useSelector(
-    (state: RootState) => state['@dashboard/columns'].editTask,
-  );
+  const viewTask = useSelector(dashboardSlice.selectors.viewTask);
+  const editTask = useSelector(dashboardSlice.selectors.editTask);
 
   const [viewOpen, setViewOpen] = useState(false);
   const [viewPopupTaskId, setViewPopupTaskId] = useState<number | null>(null);

@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, InputText } from '@taskwell/ui';
 import { authSlice } from '@modules/auth/_slices';
-import type { RootState } from '@store/store';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -15,8 +14,10 @@ interface FormTouched {
 export const LoginPage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { loading, error, isAuthenticated } = useSelector(
-    (state: RootState) => state['@auth/auth'],
+  const loading = useSelector(authSlice.selectors.selectAuthLoading);
+  const error = useSelector(authSlice.selectors.selectAuthError);
+  const isAuthenticated = useSelector(
+    authSlice.selectors.selectIsAuthenticated,
   );
 
   const [email, setEmail] = useState('');

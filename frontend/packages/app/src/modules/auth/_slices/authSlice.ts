@@ -85,13 +85,3 @@ export const authSlice = createSlice({
     selectIsInitializing: (state: AuthState) => state.initializing,
   },
 });
-
-export const {
-  selectUser,
-  selectAccount,
-  selectRole,
-  selectAuthLoading,
-  selectAuthError,
-  selectIsAuthenticated,
-  selectIsInitializing,
-} = authSlice.selectors;

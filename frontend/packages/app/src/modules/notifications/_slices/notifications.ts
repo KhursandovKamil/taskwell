@@ -155,8 +155,11 @@ export const notificationsSlice = createSlice({
   },
 
   selectors: {
-    unreadCount: (state) => {
-      return state.unreadCount;
-    },
+    items: (state) => state.items,
+    pagination: (state) => state.pagination,
+    filters: (state) => state.filters,
+    loading: (state) => state.loading,
+    error: (state) => state.error,
+    unreadCount: (state) => state.unreadCount,
   },
 });

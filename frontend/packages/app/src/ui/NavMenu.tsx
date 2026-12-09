@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Button, Dropdown, Icon, Modal, Tooltip } from '@taskwell/ui';
-import { selectRole } from '@modules/auth/_slices/authSlice';
+import { authSlice } from '@modules/auth/_slices';
 import { useLogout } from '@hooks/useLogout';
 
 interface NavMenuItem {
@@ -30,7 +30,7 @@ export const NavMenu = () => {
   const navigate = useNavigate();
   const logout = useLogout();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
-  const role = useSelector(selectRole);
+  const role = useSelector(authSlice.selectors.selectRole);
 
   const items = role === 'OWNER' || role === 'ADMIN' ? ADMIN_ITEMS : USER_ITEMS;
 

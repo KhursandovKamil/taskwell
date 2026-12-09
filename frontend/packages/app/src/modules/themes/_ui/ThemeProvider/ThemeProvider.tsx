@@ -14,7 +14,6 @@ import {
   STORAGE_KEY,
   THEMES,
 } from '@modules/themes/_consts';
-import type { RootState } from '@store/store';
 import type { Theme, ThemeContextValue } from '@modules/themes/_types';
 import '../../_styles/dark.css';
 import '../../_styles/light.css';
@@ -29,9 +28,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const dispatch = useDispatch();
-  const themeId = useSelector(
-    (state: RootState) => state['@themes/theme']?.themeId ?? DEFAULT_THEME_ID,
-  );
+  const themeId = useSelector(themeSlice.selectors.themeId);
 
   const theme = useMemo(
     () => findTheme(themeId) ?? findTheme(DEFAULT_THEME_ID)!,

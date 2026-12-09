@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Button, Header, Modal } from '@taskwell/ui';
 import { dashboardSlice } from '@modules/tasks/board/_slices';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
-import type { RootState } from '@store/store';
 import type { TaskCardProps } from '../../_types';
 import type { TaskDTO } from '@modules/tasks/_types';
 import { TaskStatus } from '@modules/tasks/_types';
@@ -44,21 +43,13 @@ export const TaskCard = ({
     };
   }, [popoverOpen]);
 
-  const isDragging = useSelector(
-    (state: RootState) =>
-      state['@dashboard/columns'].drag.draggingTaskId === task.id,
-  );
-  const cancelLoading = useSelector(
-    (state: RootState) => state['@dashboard/columns'].cancel.cancelLoading,
-  );
-  const cancelTaskId = useSelector(
-    (state: RootState) => state['@dashboard/columns'].cancel.cancelTaskId,
-  );
+  const draggingTaskId = useSelector(dashboardSlice.selectors.draggingTaskId);
+  const isDragging = draggingTaskId === task.id;
+  const cancelLoading = useSelector(dashboardSlice.selectors.cancelLoading);
+  const cancelTaskId = useSelector(dashboardSlice.selectors.cancelTaskId);
   const isCancelling = cancelLoading && cancelTaskId === task.id;
 
-  const viewTask = useSelector(
-    (state: RootState) => state['@dashboard/columns'].viewTask,
-  );
+  const viewTask = useSelector(dashboardSlice.selectors.viewTask);
   const taskData: TaskDTO | null =
     viewTask.taskId === task.id ? viewTask.task : null;
   const isLoading = viewTask.taskId === task.id && viewTask.loading;

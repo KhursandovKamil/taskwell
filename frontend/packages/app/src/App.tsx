@@ -3,10 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Routes, Route } from 'react-router-dom';
 import { useWebSocketListener } from '@modules/websocket/_hooks/useWebSocketListener';
 import { LoginPage } from '@modules/auth/login';
-import {
-  selectIsAuthenticated,
-  selectIsInitializing,
-} from '@modules/auth/_slices/authSlice';
+import { authSlice } from '@modules/auth/_slices';
 import { SignupPage } from '@modules/auth/signup';
 import { RegisterUserPage } from '@modules/auth/register-user';
 import { VerifyEmailPage } from '@modules/auth/verify-email';
@@ -26,8 +23,10 @@ export const App = () => {
 
   useWebSocketListener();
 
-  const isAuthenticated = useSelector(selectIsAuthenticated);
-  const initializing = useSelector(selectIsInitializing);
+  const isAuthenticated = useSelector(
+    authSlice.selectors.selectIsAuthenticated,
+  );
+  const initializing = useSelector(authSlice.selectors.selectIsInitializing);
 
   useEffect(() => {
     if (!isAuthenticated) {
