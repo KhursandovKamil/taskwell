@@ -3,6 +3,7 @@ package com.taskwell.task.service;
 import com.taskwell.common.dto.TaskDTO;
 import com.taskwell.common.dto.TaskListDTO;
 import com.taskwell.common.security.AccountContext;
+import com.taskwell.task.cache.TaskCache;
 import com.taskwell.task.client.UserClientResponse;
 import com.taskwell.task.client.UserNotFoundException;
 import com.taskwell.task.client.UserServiceClient;
@@ -23,7 +24,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Slf4j
 @Service
@@ -33,12 +36,21 @@ public class TaskService {
   private final TaskRepository taskRepository;
   private final TaskEntityMapper mapper;
   private final UserServiceClient userServiceClient;
+  private final TaskCache taskCache;
+  private final TransactionTemplate readOnlyTransaction;
 
   public TaskService(
-      TaskRepository taskRepository, TaskEntityMapper mapper, UserServiceClient userServiceClient) {
+      TaskRepository taskRepository,
+      TaskEntityMapper mapper,
+      UserServiceClient userServiceClient,
+      TaskCache taskCache,
+      PlatformTransactionManager transactionManager) {
     this.taskRepository = taskRepository;
     this.mapper = mapper;
     this.userServiceClient = userServiceClient;
+    this.taskCache = taskCache;
+    this.readOnlyTransaction = new TransactionTemplate(transactionManager);
+    this.readOnlyTransaction.setReadOnly(true);
   }
 
   @Transactional(readOnly = true)
@@ -131,14 +143,24 @@ public class TaskService {
     return mapper.toDTO(saved);
   }
 
-  @Transactional(readOnly = true)
   public Optional<TaskDTO> findById(Long id) {
-    Task task = taskRepository.findByIdAndIsDeletedFalse(id).orElse(null);
-    if (task == null) {
-      return Optional.empty();
+    Optional<TaskDTO> cached = taskCache.get(id);
+    if (cached.isPresent()) {
+      requireSameAccount(cached.get().accountId());
+      return cached;
     }
-    requireSameAccount(task);
-    return Optional.of(mapper.toDTO(task));
+    Optional<TaskDTO> loaded = readOnlyTransaction.execute(status -> loadForCurrentAccount(id));
+    loaded.ifPresent(taskCache::put);
+    return loaded;
+  }
+
+  private Optional<TaskDTO> loadForCurrentAccount(Long id) {
+    return taskRepository
+        .findByIdAndIsDeletedFalse(id)
+        .map(task -> {
+          requireSameAccount(task.getAccountId());
+          return mapper.toDTO(task);
+        });
   }
 
   @Transactional
@@ -146,7 +168,7 @@ public class TaskService {
     return taskRepository
         .findByIdAndIsDeletedFalse(id)
         .map(task -> {
-          requireSameAccount(task);
+          requireSameAccount(task.getAccountId());
 
           if (updateDTO.accountId() != null && !updateDTO.accountId().equals(task.getAccountId())) {
             throw new TaskAccessDeniedException("Cannot move task to another account");
@@ -165,6 +187,7 @@ public class TaskService {
 
           replaceChecklistItems(task, updateDTO.checklistItems());
           Task saved = taskRepository.save(task);
+          taskCache.evictAfterCommit(id);
 
           return mapper.toDTO(saved);
         });
@@ -194,9 +217,10 @@ public class TaskService {
     return taskRepository
         .findByIdAndIsDeletedFalse(id)
         .map(task -> {
-          requireSameAccount(task);
+          requireSameAccount(task.getAccountId());
           task.setIsDeleted(true);
           taskRepository.save(task);
+          taskCache.evictAfterCommit(id);
           log.info("Soft-deleted task taskId={}", id);
           return true;
         })
@@ -237,9 +261,9 @@ public class TaskService {
     }
   }
 
-  private void requireSameAccount(Task task) {
+  private void requireSameAccount(Long taskAccountId) {
     Long accountId = parseAccountId(AccountContext.getAccountIdOrNull());
-    if (accountId == null || !accountId.equals(task.getAccountId())) {
+    if (accountId == null || !accountId.equals(taskAccountId)) {
       throw new TaskAccessDeniedException("Task belongs to a different account");
     }
   }

@@ -7,3 +7,13 @@ spring:
   jpa:
     hibernate:
       ddl-auto: none
+  data:
+    redis:
+      port: 1
+      repositories:
+        enabled: false
+
+task:
+  cache:
+    ttl: 10m
+    tombstone-ttl: 30s

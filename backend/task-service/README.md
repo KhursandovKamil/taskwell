@@ -1,6 +1,6 @@
 # Task Service
 
-Task CRUD service, Spring Boot + JPA + PostgreSQL. Owns `tasks_db`. Verifies JWTs with the shared public key. Publishes `NotificationCreateDTO` messages to the Kafka topic `new_notifications` on `task.created` / `task.updated` / `task.deleted`, consumed by notification-service.
+Task CRUD service, Spring Boot + JPA + PostgreSQL. Owns `tasks_db` and caches single tasks in Redis. Verifies JWTs with the shared public key. Publishes `NotificationCreateDTO` messages to the Kafka topic `new_notifications` on `task.created` / `task.updated` / `task.deleted`, consumed by notification-service.
 
 ## Build & run
 
@@ -17,6 +17,7 @@ The profile builds `common` + `task-service` and runs the app on **port 8083**.
 
 - Datasource: `jdbc:postgresql://localhost:5432/tasks_db`
 - Kafka producer: `localhost:9092`, topic `new_notifications`
+- Redis: `localhost:6379` (`spring.data.redis.*`), cache entry lifetime `task.cache.ttl` (default `10m`), eviction tombstone lifetime `task.cache.tombstone-ttl` (default `30s`)
 - JWT public key: `classpath:keys/jwt-public.pem` (generate with `./backend/tools/generate-keys.sh`)
 - `userservice.url`: `http://localhost:8082`
 
@@ -26,6 +27,26 @@ The profile builds `common` + `task-service` and runs the app on **port 8083**.
 createdb tasks_db
 psql -U postgres -c "CREATE USER taskwell WITH PASSWORD 'taskwell';"
 psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE tasks_db TO taskwell;"
+```
+
+## Caching
+
+`GET /api/tasks/{id}` reads through Redis:
+
+- Cache hit: the task is returned from Redis, after the same account check as a database read.
+- Cache miss: the task is loaded from `tasks_db` and stored under the key `task:<id>` for `task.cache.ttl`, only if the key does not exist yet.
+- `PUT` and `DELETE /api/tasks/{id}` overwrite the key with a tombstone once the database transaction completes. The tombstone counts as a miss and lasts `task.cache.tombstone-ttl`, so a read that started before the change cannot store the previous version again. The task is not cached again until the tombstone expires.
+- Redis is called outside the database transaction of `GET /api/tasks/{id}`. If Redis is unavailable, requests are served from the database and the failure is logged.
+- Writing the tombstone is attempted up to 3 times, 100 ms apart. If every attempt fails, or the service stops between the commit and the write, the previous version, including a deleted task, is served until the entry expires.
+- A read that takes longer than `task.cache.tombstone-ttl` to store its result after loading the task can still cache the previous version until the entry expires.
+- Changes made directly in the database are not seen until the entry expires.
+
+`GET /api/tasks` (the list) is not cached.
+
+Run Redis locally from the backend root:
+
+```bash
+docker compose up -d redis-task-service
 ```
 
 ## Database schema (Flyway)
@@ -64,4 +85,4 @@ curl -H "$AUTH" -X DELETE http://localhost:8083/api/tasks/1
 
 ## Docker
 
-Built and run via `docker-compose.yml` (backend root): service `task-service` on `8083`, depending on `postgres-taskwell-service` (`5432` → `tasks_db`).
+Built and run via `docker-compose.yml` (backend root): service `task-service` on `8083`, depending on `postgres-taskwell-service` (`5432` → `tasks_db`), `redis-task-service` (`6379`), `kafka` and `user-service`.

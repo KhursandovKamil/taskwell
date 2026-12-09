@@ -2,7 +2,7 @@
 
 ## What it is
 
-Taskwell is a task management SPA: React + TypeScript frontend (turborepo monorepo, Redux Toolkit + Saga, Tailwind), Java/Spring Boot backend (multi-module Maven), PostgreSQL per service, Kafka for eventing, Redis for ephemeral job artifacts, Docker Compose for local dev.
+Taskwell is a task management SPA: React + TypeScript frontend (turborepo monorepo, Redux Toolkit + Saga, Tailwind), Java/Spring Boot backend (multi-module Maven), PostgreSQL per service, Kafka for eventing, Redis for the task-service task cache and ephemeral job artifacts, Docker Compose for local dev.
 
 ## Current state (implemented)
 

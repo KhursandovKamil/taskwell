@@ -4,14 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.taskwell.common.dto.ChecklistItemDTO;
 import com.taskwell.common.dto.TaskDTO;
 import com.taskwell.common.dto.TaskListDTO;
 import com.taskwell.common.security.AccountContext;
+import com.taskwell.task.cache.TaskCache;
 import com.taskwell.task.client.UserServiceClient;
 import com.taskwell.task.dto.TaskCreateDTO;
 import com.taskwell.task.dto.TaskUpdateDTO;
@@ -26,6 +29,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -34,6 +39,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 
 @ExtendWith(MockitoExtension.class)
 class TaskServiceTest {
@@ -41,6 +48,8 @@ class TaskServiceTest {
   @Mock private TaskRepository taskRepository;
   @Mock private TaskEntityMapper mapper;
   @Mock private UserServiceClient userServiceClient;
+  @Mock private TaskCache taskCache;
+  @Mock private PlatformTransactionManager transactionManager;
   @InjectMocks private TaskService taskService;
   private Task task;
 
@@ -402,5 +411,121 @@ class TaskServiceTest {
     assertThat(result).isEmpty();
     verify(taskRepository, never()).findAll(any(Specification.class), any(Pageable.class));
     AccountContext.set("1", "subject-1", "OWNER", "USER");
+  }
+
+  @Test
+  void findByIdShouldReturnCachedTaskWithoutQueryingDatabase() {
+    TaskDTO cached = taskDto(1L);
+    when(taskCache.get(1L)).thenReturn(Optional.of(cached));
+
+    assertThat(taskService.findById(1L)).contains(cached);
+
+    verifyNoInteractions(taskRepository, mapper, transactionManager);
+  }
+
+  @Test
+  void findByIdShouldRejectCachedTaskOfAnotherAccount() {
+    when(taskCache.get(1L)).thenReturn(Optional.of(taskDto(2L)));
+
+    assertThatThrownBy(() -> taskService.findById(1L))
+        .isInstanceOf(TaskAccessDeniedException.class);
+
+    verifyNoInteractions(taskRepository);
+  }
+
+  @Test
+  void findByIdShouldCacheTaskLoadedFromDatabase() {
+    TaskDTO dto = taskDto(1L);
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
+    when(mapper.toDTO(task)).thenReturn(dto);
+
+    assertThat(taskService.findById(1L)).contains(dto);
+
+    verify(taskCache).put(dto);
+  }
+
+  @Test
+  void findByIdShouldUseCacheOutsideReadOnlyTransaction() {
+    TaskDTO dto = taskDto(1L);
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
+    when(mapper.toDTO(task)).thenReturn(dto);
+    ArgumentCaptor<TransactionDefinition> definition =
+        ArgumentCaptor.forClass(TransactionDefinition.class);
+
+    taskService.findById(1L);
+
+    InOrder order = inOrder(taskCache, transactionManager, taskRepository, mapper);
+    order.verify(taskCache).get(1L);
+    order.verify(transactionManager).getTransaction(definition.capture());
+    order.verify(taskRepository).findByIdAndIsDeletedFalse(1L);
+    order.verify(mapper).toDTO(task);
+    order.verify(transactionManager).commit(any());
+    order.verify(taskCache).put(dto);
+    assertThat(definition.getValue().isReadOnly()).isTrue();
+  }
+
+  @Test
+  void findByIdShouldNotCacheMissingTask() {
+    taskService.findById(999L);
+
+    verify(taskCache, never()).put(any());
+  }
+
+  @Test
+  void findByIdShouldNotCacheTaskOfAnotherAccount() {
+    task.setAccountId(2L);
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
+
+    assertThatThrownBy(() -> taskService.findById(1L))
+        .isInstanceOf(TaskAccessDeniedException.class);
+
+    verify(taskCache, never()).put(any());
+  }
+
+  @Test
+  void updateShouldEvictCachedTask() {
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
+    when(taskRepository.save(task)).thenReturn(task);
+    when(mapper.toDTO(task)).thenReturn(taskDto(1L));
+
+    taskService.update(1L, new TaskUpdateDTO("n", null, "DONE", null, null, null));
+
+    verify(taskCache).evictAfterCommit(1L);
+  }
+
+  @Test
+  void deleteShouldEvictCachedTask() {
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
+
+    taskService.delete(1L);
+
+    verify(taskCache).evictAfterCommit(1L);
+  }
+
+  @Test
+  void updateAndDeleteShouldNotEvictWhenTaskIsMissing() {
+    when(taskRepository.findByIdAndIsDeletedFalse(999L)).thenReturn(Optional.empty());
+
+    taskService.update(999L, new TaskUpdateDTO("n", null, "DONE", null, null, null));
+    taskService.delete(999L);
+
+    verifyNoInteractions(taskCache);
+  }
+
+  @Test
+  void updateAndDeleteShouldNotEvictWhenAccountDiffers() {
+    task.setAccountId(2L);
+    when(taskRepository.findByIdAndIsDeletedFalse(1L)).thenReturn(Optional.of(task));
+
+    assertThatThrownBy(
+            () -> taskService.update(1L, new TaskUpdateDTO("n", null, "DONE", null, null, null)))
+        .isInstanceOf(TaskAccessDeniedException.class);
+    assertThatThrownBy(() -> taskService.delete(1L)).isInstanceOf(TaskAccessDeniedException.class);
+
+    verifyNoInteractions(taskCache);
+  }
+
+  private TaskDTO taskDto(Long accountId) {
+    return new TaskDTO(1L, "Task", "description", "TODO", accountId, 5L, null, null, List.of());
   }
 }

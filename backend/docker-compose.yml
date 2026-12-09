@@ -18,6 +18,19 @@ services:
       timeout: 5s
       retries: 10
 
+  redis-task-service:
+    image: redis:8-alpine
+    container_name: redis-task-service
+    ports:
+      - "127.0.0.1:6379:6379"
+    networks:
+      - taskwell
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   kafka:
     image: apache/kafka:4.4.0
     container_name: kafka
@@ -129,9 +142,12 @@ services:
       SPRING_DATASOURCE_USERNAME: taskwell
       SPRING_DATASOURCE_PASSWORD: taskwell
       SPRING_KAFKA_PRODUCER_BOOTSTRAP-SERVERS: kafka:19092
+      SPRING_DATA_REDIS_HOST: redis-task-service
       USERSERVICE_URL: http://user-service:8082
     depends_on:
       postgres-taskwell-service:
+        condition: service_healthy
+      redis-task-service:
         condition: service_healthy
       kafka:
         condition: service_healthy

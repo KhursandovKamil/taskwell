@@ -1,6 +1,6 @@
 # Taskwell
 
-Task management SPA (React + TypeScript frontend, Java/Spring Boot microservices backend, PostgreSQL, Kafka). Users sign up and log in (JWT, RS256), then create, view, update, and delete tasks with checklist items and receive real-time notifications over WebSocket.
+Task management SPA (React + TypeScript frontend, Java/Spring Boot microservices backend, PostgreSQL, Redis, Kafka). Users sign up and log in (JWT, RS256), then create, view, update, and delete tasks with checklist items and receive real-time notifications over WebSocket.
 
 ## Repository layout
 
@@ -28,10 +28,11 @@ Taskwell/
 | `apigateway` | `8080` | Single entry point for the frontend |
 | `auth-service` | `8081` | Signup, login, refresh, email verification; owns `auth_db` |
 | `user-service` | `8082` | Users and profiles; owns `users_db` |
-| `task-service` | `8083` | Tasks and checklists; owns `tasks_db`; publishes to Kafka |
+| `task-service` | `8083` | Tasks and checklists; owns `tasks_db`; caches tasks in Redis; publishes to Kafka |
 | `notification-service` | `8084` | Notifications REST API + Kafka consumer; owns `notifications_db` |
 | `websocket-service` | `8085` | Pushes notifications to WebSocket clients |
 | PostgreSQL | `5432` | One instance, one database per service |
+| Redis | `6379` | Task cache for task-service |
 | Kafka | `9092` | KRaft mode, no ZooKeeper |
 | Mailpit (fake SMTP) | `1025` (SMTP), `8025` (web UI) | Catches auth-service emails |
 
@@ -112,4 +113,4 @@ docker compose down -v
 Each child is self-contained and documents its own local setup:
 
 - Frontend: see `frontend/README.md` (dev server, build, typecheck, tests)
-- Backend:  see `backend/README.md` (PostgreSQL, Kafka, Mailpit, Maven profiles, run every service)
+- Backend:  see `backend/README.md` (PostgreSQL, Redis, Kafka, Mailpit, Maven profiles, run every service)
