@@ -47,26 +47,27 @@ Gateway routes (see `backend/apigateway/README.md`):
 | `/api/notifications/ws` | websocket-service (WebSocket) |
 
 ## Architecture
+
 ```mermaid
 flowchart TB
  subgraph client["Client Layer"]
-        frontend["React SPA<br>Frontend App"]
+        frontend["React SPA<br>Frontend App<br>Port 3000"]
   end
  subgraph gateway["API Gateway"]
         apiGateway["API Gateway<br>Port 8080"]
   end
  subgraph services["Microservices"]
-        authService["Auth Service<br>Refreshes JWT tokens"]
-        userService["User Service"]
-        taskService["Task Service"]
-        notifService["Notification Service"]
-        wsService["WebSocket Service"]
+        authService["Auth Service<br>Port 8081<br>Refreshes JWT tokens"]
+        userService["User Service<br>Port 8082"]
+        taskService["Task Service<br>Port 8083"]
+        notifService["Notification Service<br>Port 8084"]
+        wsService["WebSocket Service<br>Port 8085"]
   end
  subgraph databases["Data Layer"]
         authDB[("Auth DB<br>PostgreSQL")]
         userDB[("User DB<br>PostgreSQL")]
         taskDB[("Task DB<br>PostgreSQL")]
-        taskRedis[("Redis (cache)")]
+        taskRedis[("Task Cache<br>Redis")]
         notifDB[("Notification DB<br>PostgreSQL")]
   end
  subgraph messaging["Message Queue"]
@@ -75,6 +76,7 @@ flowchart TB
   end
     frontend -- REST API --> apiGateway
     apiGateway -- routes --> authService & userService & taskService & notifService
+    apiGateway -- routes WebSocket --> wsService
     authService --> authDB
     userService --> userDB
     taskService --> taskDB & taskRedis
@@ -84,9 +86,7 @@ flowchart TB
     notifService -- produces --> notifTopic
     notifTopic -- consumes --> wsService
     wsService -- broadcasts --> frontend
-    n1[" "] --> taskRedis
 
-    n1@{ icon: "aws:res-amazon-elasticache-cache-node", pos: "b", h: 100}
      frontend:::clientStyle
      apiGateway:::gatewayStyle
      authService:::serviceStyle
@@ -101,13 +101,12 @@ flowchart TB
      notifDB:::dbStyle
      newNotifTopic:::messagingStyle
      notifTopic:::messagingStyle
-    classDef clientStyle stroke:#38bdf8,fill:#f0f9ff
-    classDef gatewayStyle stroke:#a78bfa,fill:#f5f3ff
-    classDef serviceStyle stroke:#4ade80,fill:#f0fdf4
-    classDef dbStyle stroke:#fb923c,fill:#fff7ed
-    classDef messagingStyle stroke:#e879f9,fill:#fdf4ff
+    classDef clientStyle stroke:#38bdf8,fill:#f0f9ff,color:#111
+    classDef gatewayStyle stroke:#a78bfa,fill:#f5f3ff,color:#111
+    classDef serviceStyle stroke:#4ade80,fill:#f0fdf4,color:#111
+    classDef dbStyle stroke:#fb923c,fill:#fff7ed,color:#111
+    classDef messagingStyle stroke:#e879f9,fill:#fdf4ff,color:#111
 ```
-
 ## Prerequisites
 
 - **Docker** + **Docker Compose** — for the one-command full stack
