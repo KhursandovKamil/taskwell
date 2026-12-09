@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Button, Dropdown, Icon, Modal } from '@taskwell/ui';
@@ -66,17 +66,19 @@ export const NavMenu = () => {
         <Dropdown.Menu>
           {items.map((item) =>
             item.path || item.action ? (
-              <Dropdown.Item
-                key={item.label}
-                onClick={() => handleSelect(item)}
-              >
-                {item.label}
-              </Dropdown.Item>
+              <Fragment key={item.label}>
+                {item.action === 'logout' && <Dropdown.Divider />}
+                <Dropdown.Item onClick={() => handleSelect(item)}>
+                  {item.label}
+                </Dropdown.Item>
+              </Fragment>
             ) : (
               <Dropdown.Item
                 key={item.label}
                 as="span"
                 role="presentation"
+                title="TODO"
+                className="!italic !text-[var(--ts-color-text-muted)] opacity-60 cursor-default"
               >
                 {item.label}
               </Dropdown.Item>

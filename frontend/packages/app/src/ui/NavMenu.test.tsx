@@ -38,6 +38,7 @@ jest.mock('@taskwell/ui', () => {
     const { open } = React.useContext(Ctx);
     return open ? <div role="menu">{children}</div> : null;
   };
+  Dropdown.Divider = () => <hr role="separator" />;
   Dropdown.Item = ({ children, as: As = 'button', ...props }: any) => (
     <As {...props}>{children}</As>
   );
@@ -82,7 +83,9 @@ const openMenu = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Open main menu' }));
 
 const labels = () =>
-  Array.from(screen.getByRole('menu').children).map((el) => el.textContent);
+  Array.from(screen.getByRole('menu').children)
+    .filter((el) => el.getAttribute('role') !== 'separator')
+    .map((el) => el.textContent);
 
 describe('NavMenu', () => {
   afterEach(() => {
@@ -140,6 +143,34 @@ describe('NavMenu', () => {
     fireEvent.click(screen.getByText('Settings'));
     fireEvent.click(screen.getByText('Profile'));
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('renders a separator directly above Logout', () => {
+    renderMenu('USER');
+    openMenu();
+    const logout = screen.getByText('Logout');
+    expect(logout.previousElementSibling).toHaveAttribute('role', 'separator');
+    expect(screen.getAllByRole('separator')).toHaveLength(1);
+  });
+
+  it.each(['Settings', 'Profile'])(
+    'grays out %s in italic with a TODO tooltip',
+    (label) => {
+      renderMenu('OWNER');
+      openMenu();
+      const item = screen.getByText(label);
+      expect(item).toHaveAttribute('title', 'TODO');
+      expect(item.className).toContain('italic');
+      expect(item.className).toContain('text-[var(--ts-color-text-muted)]');
+    },
+  );
+
+  it('does not add a TODO tooltip to linked items or Logout', () => {
+    renderMenu('USER');
+    openMenu();
+    ['Manage tasks', 'Notifications', 'Logout'].forEach((l) =>
+      expect(screen.getByText(l)).not.toHaveAttribute('title'),
+    );
   });
 
   it('opens a confirmation modal on Logout without logging out', () => {
