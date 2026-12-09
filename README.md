@@ -22,7 +22,7 @@ Task management SPA (React + TypeScript frontend, Java/Spring Boot microservices
 <img src="screenshots/received-websockets.jpg" alt="WebSocket messages received by the client" width="800">
 
 ### Themes
-<img src="screenshots/themes-selector.jpg" alt="Theme selector" width="100">
+<img src="screenshots/themes-selector.jpg" alt="Theme selector" width="200">
 
 ### Authentication
 | Register | Email verification |
