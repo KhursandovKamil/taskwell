@@ -1,7 +1,16 @@
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { createRef } from 'react';
+import {
+  render,
+  screen,
+  fireEvent,
+  cleanup,
+  act,
+} from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { configureStore } from '@reduxjs/toolkit';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { TaskRowModals } from './TaskRowModals';
-import type { TaskRowModalsProps } from './TaskRowModals';
+import type { TaskRowModalsHandle, TaskRowModalsProps } from './TaskRowModals';
 
 jest.mock('@modules/tasks/details/TaskPopup', () => ({
   TaskPopup: jest.fn(() => null),
@@ -22,49 +31,69 @@ jest.mock('@taskwell/ui', () => ({
   ),
 }));
 
-const setup = (overrides: Partial<TaskRowModalsProps> = {}) => {
+const makeStore = (tasks: any = {}) =>
+  configureStore({
+    reducer: () => ({
+      '@tasks/tasks': {
+        items: [],
+        total: 0,
+        loading: false,
+        error: null,
+        selectedTask: null,
+        taskLoading: false,
+        taskError: null,
+        ...tasks,
+      },
+    }),
+  } as any);
+
+const setup = (
+  overrides: Partial<TaskRowModalsProps> = {},
+  tasks: any = {},
+) => {
   const props: TaskRowModalsProps = {
     viewOpen: false,
     viewTaskId: null,
-    selectedTask: null,
-    taskLoading: false,
-    taskError: null,
     onViewClose: jest.fn(),
     deleteConfirmOpen: false,
     deleteTaskId: null,
     onDeleteCancel: jest.fn(),
     onDeleteConfirm: jest.fn(),
-    editTask: null,
-    editLoading: false,
-    editError: null,
-    onEditClose: jest.fn(),
     onRefetch: jest.fn(),
     ...overrides,
   };
-  render(<TaskRowModals {...props} />);
-  return props;
+  const ref = createRef<TaskRowModalsHandle>();
+  render(
+    <Provider store={makeStore(tasks)}>
+      <TaskRowModals
+        ref={ref}
+        {...props}
+      />
+    </Provider>,
+  );
+  return { ...props, ref };
 };
 
-const popupProps = (mode: string) =>
+const lastPopup = (mode: string) =>
   (TaskPopup as unknown as jest.Mock).mock.calls
     .map((c) => c[0])
-    .find((p) => p.mode === mode);
+    .filter((p) => p.mode === mode)
+    .pop();
 
 describe('TaskRowModals', () => {
   beforeEach(() => (TaskPopup as unknown as jest.Mock).mockClear());
   afterEach(cleanup);
 
-  it('passes view state to the view popup', () => {
-    const { onViewClose, onRefetch } = setup({
-      viewOpen: true,
-      viewTaskId: 3,
-      taskLoading: true,
-      taskError: 'boom',
-    });
-    const p = popupProps('view');
-    expect(p).toMatchObject({
+  it('passes view state from the store to the view popup', () => {
+    const selectedTask = { id: 3 } as any;
+    const { onViewClose, onRefetch } = setup(
+      { viewOpen: true, viewTaskId: 3 },
+      { selectedTask, taskLoading: true, taskError: 'boom' },
+    );
+    expect(lastPopup('view')).toMatchObject({
       open: true,
       taskId: 3,
+      task: selectedTask,
       loading: true,
       error: 'boom',
       onClose: onViewClose,
@@ -72,22 +101,44 @@ describe('TaskRowModals', () => {
     });
   });
 
-  it('opens the edit popup only when an edit task exists', () => {
+  it('keeps the edit popup closed initially', () => {
     setup();
-    expect(popupProps('edit').open).toBe(false);
-    (TaskPopup as unknown as jest.Mock).mockClear();
+    expect(lastPopup('edit')).toMatchObject({
+      open: false,
+      loading: false,
+      error: null,
+    });
+  });
+
+  it('tracks edit loading, loaded task and close', () => {
+    const { ref } = setup();
+    act(() => ref.current!.startEdit());
+    expect(lastPopup('edit')).toMatchObject({ open: false, loading: true });
     const editTask = { id: 1 } as any;
-    setup({ editTask, editError: 'e', editLoading: true });
-    const p = (TaskPopup as unknown as jest.Mock).mock.calls
-      .map((c) => c[0])
-      .filter((x) => x.mode === 'edit')
-      .pop();
-    expect(p).toMatchObject({
+    act(() => ref.current!.finishEditLoad(editTask));
+    expect(lastPopup('edit')).toMatchObject({
       open: true,
       task: editTask,
-      error: 'e',
-      loading: true,
+      loading: false,
     });
+    act(() => lastPopup('edit').onClose());
+    expect(lastPopup('edit')).toMatchObject({
+      open: false,
+      loading: false,
+      error: null,
+    });
+  });
+
+  it('exposes edit load errors and clears them on the next start', () => {
+    const { ref } = setup();
+    act(() => ref.current!.failEditLoad('nope'));
+    expect(lastPopup('edit')).toMatchObject({
+      open: false,
+      loading: false,
+      error: 'nope',
+    });
+    act(() => ref.current!.startEdit());
+    expect(lastPopup('edit')).toMatchObject({ loading: true, error: null });
   });
 
   it('hides the delete modal when closed', () => {

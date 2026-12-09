@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Button, Header, Icon, InputText, Table } from '@taskwell/ui';
 import { tasksSlice } from '@modules/tasks/_slices';
 import { apiClient } from '@api/client';
-import type { TaskDTO, TaskListDTO } from '@modules/tasks/_types';
+import type { TaskListDTO } from '@modules/tasks/_types';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 import { STORAGE_KEY, initialFilters } from '@modules/tasks/table/_consts';
 import type {
@@ -21,6 +21,7 @@ import {
 import {
   TaskDropdownMenu,
   TaskRowModals,
+  type TaskRowModalsHandle,
   TasksTableFilter,
   TasksTableFilterModal,
 } from '@modules/tasks/table/_ui';
@@ -111,12 +112,7 @@ export const TasksTable = () => {
   const [viewTaskId, setViewTaskId] = useState<number | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteTaskId, setDeleteTaskId] = useState<number | null>(null);
-  const [editTask, setEditTask] = useState<TaskDTO | null>(null);
-  const [editLoading, setEditLoading] = useState(false);
-  const [editError, setEditError] = useState<string | null>(null);
-  const selectedTask = useSelector(tasksSlice.selectors.selectedTask);
-  const taskLoading = useSelector(tasksSlice.selectors.taskLoading);
-  const taskError = useSelector(tasksSlice.selectors.taskError);
+  const modalsRef = useRef<TaskRowModalsHandle>(null);
 
   const openTaskDetails = useCallback((task: TaskListDTO) => {
     setViewTaskId(task.id);
@@ -135,27 +131,6 @@ export const TasksTable = () => {
       ),
     );
   }, [dispatch, page, size, sortField, sortDir, debouncedFilters]);
-
-  const startEdit = useCallback(() => {
-    setEditLoading(true);
-    setEditError(null);
-  }, []);
-
-  const finishEditLoad = useCallback((task: TaskDTO) => {
-    setEditTask(task);
-    setEditLoading(false);
-  }, []);
-
-  const failEditLoad = useCallback((message: string) => {
-    setEditError(message);
-    setEditLoading(false);
-  }, []);
-
-  const closeEdit = useCallback(() => {
-    setEditTask(null);
-    setEditLoading(false);
-    setEditError(null);
-  }, []);
 
   const requestDelete = useCallback((task: TaskListDTO) => {
     setDeleteTaskId(task.id);
@@ -402,9 +377,13 @@ export const TasksTable = () => {
                       }
                       onView={openTaskDetails}
                       onTaskChanged={refetch}
-                      onEditStart={startEdit}
-                      onEditLoaded={finishEditLoad}
-                      onEditError={failEditLoad}
+                      onEditStart={() => modalsRef.current?.startEdit()}
+                      onEditLoaded={(loadedTask) =>
+                        modalsRef.current?.finishEditLoad(loadedTask)
+                      }
+                      onEditError={(message) =>
+                        modalsRef.current?.failEditLoad(message)
+                      }
                       onDeleteRequest={requestDelete}
                     />
                   </td>
@@ -428,20 +407,14 @@ export const TasksTable = () => {
       />
 
       <TaskRowModals
+        ref={modalsRef}
         viewOpen={viewOpen}
         viewTaskId={viewTaskId}
-        selectedTask={selectedTask}
-        taskLoading={taskLoading}
-        taskError={taskError}
         onViewClose={closeTaskDetails}
         deleteConfirmOpen={deleteConfirmOpen}
         deleteTaskId={deleteTaskId}
         onDeleteCancel={cancelDelete}
         onDeleteConfirm={confirmDelete}
-        editTask={editTask}
-        editLoading={editLoading}
-        editError={editError}
-        onEditClose={closeEdit}
         onRefetch={refetch}
       />
     </section>
