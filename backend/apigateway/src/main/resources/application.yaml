@@ -20,6 +20,15 @@ spring:
                 allowedHeaders: "*"
                 allowCredentials: true
           routes:
+            - id: websocket-service-route
+              uri: ws://localhost:8085
+              predicates:
+                - name: Path
+                  args:
+                    pattern: /api/notifications/ws
+              filters:
+                - RewritePath=^/api/notifications/ws, /notifications
+
             - id: auth-service-route
               uri: http://localhost:8081
               predicates:
@@ -47,15 +56,6 @@ spring:
                 - name: Path
                   args:
                     pattern: /api/notifications/**
-
-            - id: websocket-service-route
-              uri: ws://localhost:8085
-              predicates:
-                - name: Path
-                  args:
-                    pattern: /api/notifications/ws
-              filters:
-                - RewritePath=^/api/notifications/ws, /notifications
 
 logging:
   level:
