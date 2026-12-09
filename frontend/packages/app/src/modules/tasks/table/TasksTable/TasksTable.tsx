@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Button, Header, Icon, InputText, Table } from '@taskwell/ui';
 import { tasksSlice } from '@modules/tasks/_slices';
 import { apiClient } from '@api/client';
+import useCallbackDebounce from '@hooks/useCallbackDebounce';
 import type { TaskListDTO } from '@modules/tasks/_types';
 import { StatusBadge } from '@modules/tasks/_ui/StatusBadge';
 import { STORAGE_KEY, initialFilters } from '@modules/tasks/table/_consts';
@@ -45,10 +46,10 @@ export const TasksTable = () => {
   const [draftFilters, setDraftFilters] =
     useState<TableFilters>(initialFilters);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedFilters(filters), 300);
-    return () => clearTimeout(timer);
-  }, [filters]);
+  const updateFilters = useCallbackDebounce<TableFilters>(
+    { onEvent: setFilters, onTimeout: setDebouncedFilters, ms: 300 },
+    [],
+  );
 
   useEffect(() => {
     try {
@@ -161,9 +162,9 @@ export const TasksTable = () => {
 
   const handleFilterChange = useCallback(
     (key: keyof TableFilters, value: string) => {
-      setFilters((prev) => ({ ...prev, [key]: value }));
+      updateFilters({ ...filters, [key]: value });
     },
-    [],
+    [filters, updateFilters],
   );
 
   const handleDraftChange = useCallback(
@@ -255,7 +256,7 @@ export const TasksTable = () => {
         onDraftChange={handleDraftChange}
         onClear={clearFilters}
         onApply={() => {
-          setFilters(draftFilters);
+          updateFilters(draftFilters);
           setFilterModalOpen(false);
         }}
       />
