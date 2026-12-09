@@ -5,7 +5,6 @@ import {
   fetchTaskById,
 } from '@modules/tasks/board/_api';
 import { dashboardSlice } from '@modules/tasks/board/_slices';
-import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
 import { TaskStatus } from '@modules/tasks/_types';
 import { DEFAULT_PAGE_SIZE } from '@consts/pagination';
@@ -78,11 +77,9 @@ export function* handleMoveTask(
   const { taskId, targetStatus } = action.payload;
 
   try {
-    const dashboardState = yield select(
-      (state: RootState) => state['@dashboard/columns'],
-    );
+    const columns = yield select(dashboardSlice.selectors.columns);
 
-    const task = dashboardState.columns[targetStatus]?.items.find(
+    const task = columns[targetStatus]?.items.find(
       (t: TaskListDTO) => t.id === taskId,
     );
 
