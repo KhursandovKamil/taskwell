@@ -66,7 +66,7 @@ flowchart TB
         authDB[("Auth DB<br>PostgreSQL")]
         userDB[("User DB<br>PostgreSQL")]
         taskDB[("Task DB<br>PostgreSQL")]
-        taskRedis[("Task Cache<br>Redis")]
+        taskRedis[("Redis (cache)")]
         notifDB[("Notification DB<br>PostgreSQL")]
   end
  subgraph messaging["Message Queue"]
