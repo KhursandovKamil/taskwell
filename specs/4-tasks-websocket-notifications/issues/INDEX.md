@@ -1,4 +1,4 @@
-# 5-tasks-websocket-notifications — ticket index
+# 4-tasks-websocket-notifications — ticket index
 
 Tickets are organized across the `backend/` and `frontend/` directories, one file per ticket, numbered from `01` in dependency order within each scope (blockers first). Execution order follows the blocking edges: any ticket whose blockers are all done can start (the frontier). Backend and frontend scopes are independent — no frontend ticket is blocked by a backend ticket.
 

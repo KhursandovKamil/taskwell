@@ -48,11 +48,11 @@ Remove JWT signing keys from version control and gitignore them, provide a gener
 - Runtime secret injection via a secrets manager (env var / mounted file is sufficient for now; `generate.sh` covers local and CI setup).
 - Third-party IdP migration / JWKS consumption (noted as future work in ADR 0003; not part of this spec).
 - Database/schema changes, cross-service REST propagation, or the `backend/tools/generate-keys.sh` script being run in production (production key delivery remains an ops concern outside this spec).
-- Frontend changes (token storage, refresh interceptor, route protection) — covered by existing `specs/7-auth-user-services/issues/frontend/*`.
+- Frontend changes (token storage, refresh interceptor, route protection) — covered by existing `specs/5-auth-user-services/issues/frontend/*`.
 
 ## Further Notes
 
 - ADR 0014 records the decision to keep keys out of git with `backend/tools/generate-keys.sh`; ADR 0015 records per-service independent verification; ADR 0003 records RS256 algorithm selection. This spec implements those three ADRs.
-- The existing `specs/7-auth-user-services/spec.md` covers the broader auth/user service buildout (controllers, schemas, email, argon2id, ports, docker-compose). This spec is scoped to key management and per-service verification only.
+- The existing `specs/5-auth-user-services/spec.md` covers the broader auth/user service buildout (controllers, schemas, email, argon2id, ports, docker-compose). This spec is scoped to key management and per-service verification only.
 - Publishing to an issue tracker with the `ready-for-agent` triage label requires an issue tracker to be configured (run `/setup-matt-pocock-skills`). Until then, this spec lives here as the source of truth.
 - Implementation status: COMPLETE — all 7 backend tickets implemented, committed, and marked Implemented (see issues/INDEX.md). JWT signing keys removed from git/gitignored, key-pair generator at backend/tools/generate-keys.sh distributes the private key to auth-service and the public key to every JWT-verifying service, auth-service and user-service load keys at runtime from configurable non-committed locations, and task-service/notification-service/websocket-service each enforce independent per-service RS256 JWT verification with account scoping.

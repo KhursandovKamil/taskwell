@@ -1,6 +1,6 @@
 # Task CSV export
 
-Replaces `specs/4-tasks-export-csv/spec.md`, which is outdated. Related issue: #13. Related decision: ADR 0016.
+Related issue: #13. Related decision: ADR 0016.
 
 ## Problem Statement
 

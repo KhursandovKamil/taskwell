@@ -17,11 +17,6 @@ Taskwell is a task management SPA: React + TypeScript frontend (turborepo monore
 
 ## What is planned (not implemented)
 
-- `auth-service` + `user-service` (spec'd in `specs/2-auth-user-services/`): JWT RS256 auth, email verification, refresh tokens, roles (OWNER/ADMIN/USER), account scoping
-- `account_id` / `assignee_id` on `Task`: deferred until auth services exist
-- CSV export job queue: spec'd (`specs/4-tasks-export-csv/`), not yet implemented in code
-- Kanban dashboard, reports, bulk actions: spec'd, partially implemented (dashboard is done)
-
 ## Domain decisions (see GLOSSARY.md and docs/adr/)
 
 - **GLOSSARY.md**: Account, User, Role, Task, Checklist item, Status (TODO/IN PROGRESS/DONE only), Filter, Page (10/20/50/100/200), Theme, Audit log, Authentication, Access token, Refresh token, Email verification, Soft delete, Notification
