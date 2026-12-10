@@ -9,7 +9,7 @@
 
 \if :{?tasks_per_user}
 \else
-\set tasks_per_user 200
+\set tasks_per_user 100_000
 \endif
 
 TRUNCATE TABLE checklist_items RESTART IDENTITY CASCADE;
@@ -26,7 +26,7 @@ SELECT
     'Demo Task ' || gs || ' (user ' || su.assignee_id || ')' AS name,
     'Auto-generated demo task number ' || gs || ' for user ' || su.assignee_id
         || ' (account ' || su.account_id || ') for local development and smoke testing.' AS description,
-    (ARRAY['TODO', 'IN_PROGRESS', 'DONE'])[floor(random() * 4 + 1)::int] AS status,
+    (ARRAY['TODO', 'IN_PROGRESS', 'DONE'])[floor(random() * 3 + 1)::int] AS status,
     su.account_id,
     su.assignee_id,
     FALSE AS is_deleted,

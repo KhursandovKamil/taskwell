@@ -44,8 +44,9 @@ export const TasksExportDropdown = ({ filters }: TasksExportDropdownProps) => {
             className="mr-1"
           />
         )}
-        Export
+        Download
       </Dropdown.Toggle>
+
       <Dropdown.Menu>
         <Dropdown.Item onClick={() => startExport('ALL')}>
           All data
