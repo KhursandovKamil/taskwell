@@ -6,7 +6,7 @@ Role scoping for `USER` and the `FILTERED` mode belong to backend 02; this ticke
 
 **Blocked by:** None (can start immediately)
 
-**Status:** done
+**Status:** Implemented
 
 - [x] Start, status and file endpoints behave as in the spec's API contract, including `202` with `{ jobId }` and `data.csvUrl` only when `done`
 - [x] All three endpoints require a valid access token

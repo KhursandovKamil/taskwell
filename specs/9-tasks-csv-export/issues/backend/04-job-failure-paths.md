@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** done
+**Status:** Implemented
 
 - [x] A job whose file cannot be produced or stored reports `failed`, with `data` set to `null`
 - [x] When the waiting queue is full, the start request returns `503` and leaves no job behind

@@ -6,7 +6,7 @@ Start by extracting the filter rules from the task list so the list and the expo
 
 **Blocked by:** 01
 
-**Status:** done
+**Status:** Implemented
 
 - [x] An **Account** and an `ADMIN` get all of the account's **Task**s; a `USER` gets only those whose assignee is that user
 - [x] `FILTERED` accepts optional `name`, `status` and `insertedOn` and matches the task list's results for them

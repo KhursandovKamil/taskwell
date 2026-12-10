@@ -152,3 +152,10 @@ The snapshot guarantee depends on database isolation behaviour, so check it by h
 - The design and test size is a `tasks` table of up to 100,000 rows, about a 50 MB file. This is not a limit the application enforces. Long descriptions and many **Checklist item**s make the file larger, and much larger exports would need storage other than Redis.
 - The file shares Redis with the task cache. Check that the current Redis command timeout is enough to write a file of this size.
 - The status codes (`202`, `404`, `503`) and the retention of unfinished job state were chosen while writing this spec and were not discussed beforehand.
+- Implementation status: COMPLETE — all 4 backend and 2 frontend tickets implemented and committed (see issues/INDEX.md), plus a fix so that logout stops a running export. The real frontend was run in headless Chrome against the real gateway, auth, user and task services with PostgreSQL and Redis; no contract mismatch was found. Kafka was not running, and other browsers were not tried.
+- Known limitations at implementation time:
+  - A `404` while polling is retried like any failed poll, so an unknown or expired job shows the error only after 10 minutes.
+  - The file is held in memory as one string. With a 768 MB heap, one of four concurrent 47 MB exports failed with `OutOfMemoryError`.
+  - State of an unfinished job lasts 24 hours. If Redis fails mid-job, the job can show `in_progress` until then.
+  - After logout, a token refresh slower than 5 s can leave a live refresh cookie, reloading during that wait means logout is never sent, and a new request from an unrelated flow can still try a refresh.
+  - The CSV has no byte order mark, so Excel may garble non-Latin text.

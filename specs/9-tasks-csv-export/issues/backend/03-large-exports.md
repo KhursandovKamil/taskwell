@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** done
+**Status:** Implemented
 
 - [x] **Task**s are read 1,000 at a time, each batch continuing from the last row of the previous one (`updated_on` descending, then `id`), not by page number
 - [x] One thread processes a job, and all batches read from one snapshot taken when the job starts running

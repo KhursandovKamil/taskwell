@@ -4,11 +4,11 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** Implemented
 
-- [ ] A `failed` job, a rejected start (including `503`) or a failed download shows "Some error occurred, please try again later"
-- [ ] The message can be dismissed
-- [ ] After 3 consecutive failed polls the interval backs off (2s, 4s, 8s)
-- [ ] The flow gives up 10 minutes after the start and shows the same message
-- [ ] The control is usable again after any failure
-- [ ] Tests cover backoff, the 10-minute give-up, the banner and its dismissal
+- [x] A `failed` job, a rejected start (including `503`) or a failed download shows "Some error occurred, please try again later"
+- [x] The message can be dismissed
+- [x] After 3 consecutive failed polls the interval backs off (2s, 4s, 8s)
+- [x] The flow gives up 10 minutes after the start and shows the same message
+- [x] The control is usable again after any failure
+- [x] Tests cover backoff, the 10-minute give-up, the banner and its dismissal
