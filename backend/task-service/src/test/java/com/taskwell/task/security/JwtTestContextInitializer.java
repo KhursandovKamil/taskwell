@@ -13,13 +13,12 @@ import org.springframework.core.env.MutablePropertySources;
 public class JwtTestContextInitializer
     implements ApplicationContextInitializer<ConfigurableApplicationContext> {
 
-  private static KeyPair testKeyPair;
+  private static final KeyPair TEST_KEY_PAIR = generateTestKeyPair();
 
   @Override
   public void initialize(ConfigurableApplicationContext applicationContext) {
     try {
-      testKeyPair = JwtTestKeys.generateKeyPair();
-      File publicKeyFile = JwtTestKeys.writePublicKeyPem((RSAPublicKey) testKeyPair.getPublic());
+      File publicKeyFile = JwtTestKeys.writePublicKeyPem((RSAPublicKey) TEST_KEY_PAIR.getPublic());
       ConfigurableEnvironment environment = applicationContext.getEnvironment();
       MutablePropertySources propertySources = environment.getPropertySources();
       propertySources.addFirst(
@@ -32,6 +31,14 @@ public class JwtTestContextInitializer
   }
 
   public static KeyPair getTestKeyPair() {
-    return testKeyPair;
+    return TEST_KEY_PAIR;
+  }
+
+  private static KeyPair generateTestKeyPair() {
+    try {
+      return JwtTestKeys.generateKeyPair();
+    } catch (Exception e) {
+      throw new IllegalStateException("Unable to generate test JWT key pair", e);
+    }
   }
 }

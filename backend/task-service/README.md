@@ -72,9 +72,15 @@ Base path: `/api/tasks` (port 8083, also via the gateway at `http://localhost:80
 | `GET` | `/api/tasks/{id}` | Get a task by id. `200` / `404`. |
 | `PUT` | `/api/tasks/{id}` | Update a task. Body: `TaskUpdateDTO`. `200` / `404`. |
 | `DELETE` | `/api/tasks/{id}` | Delete a task. `204` / `404`. |
-| `POST` | `/api/tasks/queue/export` | Start a CSV export. Body: `{"mode":"ALL"}`. `202` with `{ jobId }` / `400`. |
+| `POST` | `/api/tasks/queue/export` | Start a CSV export. Body: `mode` (`ALL` or `FILTERED`) and, for `FILTERED`, optional `name`, `status`, `insertedOn` (ISO date). `202` with `{ jobId }` / `400`. |
 | `GET` | `/api/tasks/queue/{jobId}` | Export job status: `{ jobId, status, data, error }`; `data.csvUrl` once `done`. `200` / `404`. |
 | `GET` | `/api/tasks/queue/{jobId}/file` | Download the CSV of a finished job. `200` / `404`. |
+
+### Export scope and filters
+
+- `OWNER` and `ADMIN` export every task of the account; a `USER` exports only the tasks assigned to them. `GET /api/tasks` still shows a `USER` the whole account.
+- `FILTERED` applies the same `name`, `status` and `insertedOn` rules as `GET /api/tasks`. `ALL` ignores them.
+- Soft-deleted tasks are never exported.
 
 ### Examples
 
@@ -83,6 +89,7 @@ AUTH="Authorization: Bearer <accessToken>"
 curl -H "$AUTH" 'http://localhost:8083/api/tasks?name=shopping&status=open'
 curl -H "$AUTH" -X POST http://localhost:8083/api/tasks -H 'Content-Type: application/json' -d '{"name":"Buy milk","status":"open"}'
 curl -H "$AUTH" http://localhost:8083/api/tasks/1
+curl -H "$AUTH" -X POST http://localhost:8083/api/tasks/queue/export -H 'Content-Type: application/json' -d '{"mode":"FILTERED","name":"shopping","status":"TODO","insertedOn":"2026-01-31"}'
 curl -H "$AUTH" -X PUT http://localhost:8083/api/tasks/1 -H 'Content-Type: application/json' -d '{"name":"Buy milk","status":"done"}'
 curl -H "$AUTH" -X DELETE http://localhost:8083/api/tasks/1
 ```

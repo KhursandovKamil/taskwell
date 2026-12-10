@@ -6,11 +6,11 @@ Start by extracting the filter rules from the task list so the list and the expo
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] An **Account** and an `ADMIN` get all of the account's **Task**s; a `USER` gets only those whose assignee is that user
-- [ ] `FILTERED` accepts optional `name`, `status` and `insertedOn` and matches the task list's results for them
-- [ ] `ALL` applies no **Filter**
-- [ ] Soft-deleted **Task**s are excluded in both modes
-- [ ] The task list is unchanged and still shows a `USER` the whole account
-- [ ] HTTP tests cover each role, both modes and isolation between accounts
+- [x] An **Account** and an `ADMIN` get all of the account's **Task**s; a `USER` gets only those whose assignee is that user
+- [x] `FILTERED` accepts optional `name`, `status` and `insertedOn` and matches the task list's results for them
+- [x] `ALL` applies no **Filter**
+- [x] Soft-deleted **Task**s are excluded in both modes
+- [x] The task list is unchanged and still shows a `USER` the whole account
+- [x] HTTP tests cover each role, both modes and isolation between accounts

@@ -15,7 +15,6 @@ import com.taskwell.task.exception.InvalidAssigneeException;
 import com.taskwell.task.exception.TaskAccessDeniedException;
 import com.taskwell.task.repository.TaskRepository;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -72,32 +71,8 @@ public class TaskService {
     }
 
     Specification<Task> spec =
-        (root, query, criteriaBuilder) ->
-            criteriaBuilder.and(
-                criteriaBuilder.isFalse(root.get("isDeleted")),
-                criteriaBuilder.equal(root.get("accountId"), accountId));
-
-    if (name != null && !name.isBlank()) {
-      String pattern = "%" + name.toLowerCase() + "%";
-
-      spec =
-          spec.and((root, query, criteriaBuilder) ->
-              criteriaBuilder.like(criteriaBuilder.lower(root.get("name")), pattern));
-    }
-
-    if (status != null && !status.isBlank()) {
-      spec =
-          spec.and(
-              (root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("status"), status));
-    }
-
-    if (insertedOn != null) {
-      LocalDateTime start = insertedOn.atStartOfDay();
-      LocalDateTime end = start.plusDays(1);
-      spec =
-          spec.and((root, query, criteriaBuilder) ->
-              criteriaBuilder.between(root.get("insertedOn"), start, end));
-    }
+        TaskSpecifications.activeInAccount(accountId)
+            .and(TaskSpecifications.matchingFilter(name, status, insertedOn));
 
     return taskRepository.findAll(spec, sortPageable).map(mapper::toListDTO);
   }

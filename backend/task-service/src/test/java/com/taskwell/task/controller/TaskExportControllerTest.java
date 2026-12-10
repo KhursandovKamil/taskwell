@@ -3,7 +3,6 @@ package com.taskwell.task.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.doAnswer;
@@ -41,11 +40,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentMatchers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.HttpHeaders;
@@ -236,7 +238,7 @@ class TaskExportControllerTest {
               return List.of();
             })
         .when(taskRepository)
-        .findByAccountIdAndIsDeletedFalseOrderByUpdatedOnDescIdAsc(anyLong());
+        .findAll(ArgumentMatchers.<Specification<Task>>any(), any(Sort.class));
 
     String token = accountToken();
     String jobId = start(token);
@@ -388,7 +390,7 @@ class TaskExportControllerTest {
               return List.of();
             })
         .when(taskRepository)
-        .findByAccountIdAndIsDeletedFalseOrderByUpdatedOnDescIdAsc(anyLong());
+        .findAll(ArgumentMatchers.<Specification<Task>>any(), any(Sort.class));
 
     String token = accountToken();
     List<String> jobIds = new ArrayList<>();
@@ -400,7 +402,7 @@ class TaskExportControllerTest {
 
       startRequest(token, ALL).andExpect(status().is5xxServerError());
       verify(taskRepository, after(500).times(4))
-          .findByAccountIdAndIsDeletedFalseOrderByUpdatedOnDescIdAsc(1L);
+          .findAll(ArgumentMatchers.<Specification<Task>>any(), any(Sort.class));
     } finally {
       release.countDown();
     }
@@ -414,12 +416,12 @@ class TaskExportControllerTest {
   void logsAndDoesNotRetryAJobThatThrows(CapturedOutput output) throws Exception {
     doThrow(new IllegalStateException("boom"))
         .when(taskRepository)
-        .findByAccountIdAndIsDeletedFalseOrderByUpdatedOnDescIdAsc(anyLong());
+        .findAll(ArgumentMatchers.<Specification<Task>>any(), any(Sort.class));
 
     String jobId = start(accountToken());
 
     verify(taskRepository, after(500).times(1))
-        .findByAccountIdAndIsDeletedFalseOrderByUpdatedOnDescIdAsc(1L);
+        .findAll(ArgumentMatchers.<Specification<Task>>any(), any(Sort.class));
     assertThat(output).contains("Job with id=" + jobId + " failed");
   }
 
