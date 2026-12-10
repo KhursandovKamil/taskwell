@@ -4,14 +4,14 @@ import { parseFileName } from '@modules/queue/_utils';
 
 const queueUrl = (resource: string) => `/api/${resource}/queue`;
 
-export async function startJob({
-  resource,
-  jobType,
-  body,
-}: JobRequest): Promise<string> {
+export async function startJob(
+  { resource, jobType, body }: JobRequest,
+  signal: AbortSignal,
+): Promise<string> {
   const response = await apiClient.post<{ jobId: string }>(
     `${queueUrl(resource)}/${jobType}`,
     body,
+    { signal },
   );
 
   return response.data.jobId;
@@ -20,9 +20,11 @@ export async function startJob({
 export async function fetchJob(
   resource: string,
   jobId: string,
+  signal: AbortSignal,
 ): Promise<JobDTO> {
   const response = await apiClient.get<JobDTO>(
     `${queueUrl(resource)}/${jobId}`,
+    { signal },
   );
 
   return response.data;
@@ -31,10 +33,11 @@ export async function fetchJob(
 export async function fetchJobFile(
   resource: string,
   jobId: string,
+  signal: AbortSignal,
 ): Promise<JobFile> {
   const response = await apiClient.get<Blob>(
     `${queueUrl(resource)}/${jobId}/file`,
-    { responseType: 'blob' },
+    { responseType: 'blob', signal },
   );
 
   const fileName = parseFileName(

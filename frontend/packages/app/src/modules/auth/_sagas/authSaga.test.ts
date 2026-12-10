@@ -7,7 +7,8 @@ import {
   watchLogin,
   watchLogout,
 } from './authSaga';
-import { refreshAccessToken } from '@api/authInterceptors';
+import { getPendingRefresh, refreshAccessToken } from '@api/authInterceptors';
+import { LOGOUT_REFRESH_WAIT_MS } from '@modules/auth/_consts';
 import { authSlice } from '@modules/auth/_slices';
 import { apiClient, refreshClient } from '@api/client';
 import { clearAccessToken, setAccessToken } from '@modules/auth/_api/authToken';
@@ -20,9 +21,11 @@ jest.mock('@api/client', () => ({
 
 jest.mock('@api/authInterceptors', () => ({
   refreshAccessToken: jest.fn(),
+  getPendingRefresh: jest.fn(),
 }));
 
 const refreshMock = refreshAccessToken as jest.Mock;
+const pendingRefreshMock = getPendingRefresh as jest.Mock;
 
 jest.mock('@modules/auth/_api/authToken', () => ({
   setAccessToken: jest.fn(),
@@ -151,6 +154,96 @@ describe('handleLogout', () => {
     expect(logoutPostMock).toHaveBeenCalledTimes(1);
     expect(clearAccessTokenMock).toHaveBeenCalledTimes(1);
     expect(setAccessTokenMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('logout while a refresh is pending', () => {
+  let settleRefresh: () => void;
+
+  const logOut = () =>
+    runSaga({ dispatch: mockDispatch, getState: mockGetState }, handleLogout);
+
+  const logIn = () =>
+    runSaga(
+      { dispatch: mockDispatch, getState: mockGetState },
+      handleLogin,
+      authSlice.actions.loginRequest({
+        email: 'user@example.com',
+        password: 'secret',
+      }),
+    );
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    logoutPostMock.mockReset().mockResolvedValue({ status: 204 });
+    postMock.mockResolvedValue({
+      data: { accessToken: 'access-token-123', ...credentials },
+    });
+    pendingRefreshMock.mockReturnValue(
+      new Promise<void>((resolve) => {
+        settleRefresh = resolve;
+      }),
+    );
+  });
+
+  afterEach(() => {
+    pendingRefreshMock.mockReset();
+    jest.useRealTimers();
+  });
+
+  it('clears the token at once and posts the logout after the refresh settles', async () => {
+    const task = logOut();
+
+    await jest.advanceTimersByTimeAsync(0);
+
+    expect(clearAccessTokenMock).toHaveBeenCalledTimes(1);
+    expect(logoutPostMock).not.toHaveBeenCalled();
+
+    settleRefresh();
+    await task.toPromise();
+
+    expect(logoutPostMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('posts the logout once the time limit passes if the refresh hangs', async () => {
+    logOut();
+
+    await jest.advanceTimersByTimeAsync(LOGOUT_REFRESH_WAIT_MS - 1);
+
+    expect(logoutPostMock).not.toHaveBeenCalled();
+
+    await jest.advanceTimersByTimeAsync(1);
+
+    expect(logoutPostMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds back the next login until the logout has been posted', async () => {
+    logOut();
+    const login = logIn();
+
+    await jest.advanceTimersByTimeAsync(0);
+
+    expect(postMock).not.toHaveBeenCalled();
+
+    settleRefresh();
+    await login.toPromise();
+
+    expect(logoutPostMock.mock.invocationCallOrder[0]).toBeLessThan(
+      postMock.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('does not hold back a login for ever when the logout call hangs', async () => {
+    logoutPostMock.mockReturnValue(new Promise(() => {}));
+    pendingRefreshMock.mockReturnValue(null);
+    const logout = logOut();
+    logIn();
+
+    await jest.advanceTimersByTimeAsync(LOGOUT_REFRESH_WAIT_MS);
+
+    expect(postMock).toHaveBeenCalledTimes(1);
+
+    logout.cancel();
   });
 });
 

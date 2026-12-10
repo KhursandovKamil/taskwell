@@ -10,6 +10,7 @@ import {
   setAccessToken,
 } from '@modules/auth/_api/authToken';
 import {
+  getPendingRefresh,
   refreshAccessToken,
   setupAuthInterceptors,
   REFRESH_ENDPOINT,
@@ -280,5 +281,169 @@ describe('refreshAccessToken deduplication', () => {
 
     expect(getAccessToken()).toBe('shared-token');
     expect(postSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a session that ends while a refresh is in flight', () => {
+  it.each([
+    ['succeeds', { data: { accessToken: 'late-token' } }],
+    ['yields no token', { data: {} }],
+  ])(
+    'neither stores a token nor redirects when the refresh %s',
+    async (_case, refreshResponse) => {
+      const client = makeClient();
+      let resolveRefresh!: (value: unknown) => void;
+
+      jest.spyOn(client, 'post').mockReturnValue(
+        new Promise((resolve) => {
+          resolveRefresh = resolve;
+        }),
+      );
+      setAccessToken('old-token');
+
+      const error = {
+        response: { status: 401 },
+        config: makeConfig('/api/tasks'),
+      } as unknown as AxiosError;
+      const outcome = rejectedHandlerOf(client)(error);
+
+      clearAccessToken();
+      resolveRefresh(refreshResponse);
+
+      await expect(outcome).rejects.toBe(error);
+      expect(getAccessToken()).toBeNull();
+      expect(locationHref).toBe('/');
+    },
+  );
+});
+
+describe('a request that outlives its session', () => {
+  const holdFirstResponse = (client: AxiosInstance) => {
+    let rejectWith401!: () => void;
+    const adapter = jest.fn(
+      (config: InternalAxiosRequestConfig) =>
+        new Promise<never>((_resolve, reject) => {
+          rejectWith401 = () =>
+            reject({ config, response: { status: 401 } } as AxiosError);
+        }),
+    );
+
+    client.defaults.adapter = adapter;
+
+    return { adapter, rejectWith401: () => rejectWith401() };
+  };
+
+  it.each([
+    ['signed out', null],
+    ['signed in again', 'next-user-token'],
+  ])(
+    'is rejected without refresh, redirect or replay once the user has %s',
+    async (_case, nextToken) => {
+      const client = makeClient();
+      const { adapter, rejectWith401 } = holdFirstResponse(client);
+      const postSpy = jest.spyOn(client, 'post');
+      setAccessToken('old-token');
+      const outcome = client.get('/api/tasks');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      clearAccessToken();
+      if (nextToken) {
+        setAccessToken(nextToken);
+      }
+      rejectWith401();
+
+      await expect(outcome).rejects.toMatchObject({
+        response: { status: 401 },
+      });
+      expect(adapter).toHaveBeenCalledTimes(1);
+      expect(postSpy).not.toHaveBeenCalled();
+      expect(getAccessToken()).toBe(nextToken);
+      expect(locationHref).toBe('/');
+    },
+  );
+
+  it('keeps the next token when an already retried request is rejected late', async () => {
+    const client = makeClient();
+    const requestFulfilled = requestFulfilledOf(client);
+    setAccessToken('old-token');
+    const config = (await requestFulfilled(
+      makeConfig('/api/tasks'),
+    )) as InternalAxiosRequestConfig & { _retry?: boolean };
+    config._retry = true;
+    const error = {
+      response: { status: 401 },
+      config,
+    } as unknown as AxiosError;
+
+    clearAccessToken();
+    setAccessToken('next-user-token');
+
+    await expect(rejectedHandlerOf(client)(error)).rejects.toBe(error);
+    expect(getAccessToken()).toBe('next-user-token');
+    expect(locationHref).toBe('/');
+  });
+
+  it('does not replay when the session ends while its refresh is pending', async () => {
+    const client = makeClient();
+    const { adapter, rejectWith401 } = holdFirstResponse(client);
+    let resolveRefresh!: (value: unknown) => void;
+    jest.spyOn(client, 'post').mockReturnValue(
+      new Promise((resolve) => {
+        resolveRefresh = resolve;
+      }),
+    );
+    setAccessToken('old-token');
+    const outcome = client.get('/api/tasks');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    rejectWith401();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    clearAccessToken();
+    setAccessToken('next-user-token');
+    resolveRefresh({ data: { accessToken: 'late-token' } });
+
+    await expect(outcome).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+    expect(adapter).toHaveBeenCalledTimes(1);
+    expect(getAccessToken()).toBe('next-user-token');
+    expect(locationHref).toBe('/');
+  });
+});
+
+describe('a refresh left over from an ended session', () => {
+  const holdRefreshes = (client: AxiosInstance) => {
+    const resolvers: ((value: unknown) => void)[] = [];
+    const postSpy = jest.spyOn(client, 'post').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+
+    return { postSpy, resolvers };
+  };
+
+  it('is not shared with the next session, nor does it evict the new one', async () => {
+    const client = makeClient();
+    const { postSpy, resolvers } = holdRefreshes(client);
+    const stale = refreshAccessToken(client);
+
+    clearAccessToken();
+    const current = refreshAccessToken(client);
+
+    expect(postSpy).toHaveBeenCalledTimes(2);
+
+    resolvers[0]({ data: { accessToken: 'stale-token' } });
+    await expect(stale).resolves.toBeNull();
+
+    expect(refreshAccessToken(client)).toBe(current);
+    expect(getPendingRefresh()).toBe(current);
+
+    resolvers[1]({ data: { accessToken: 'current-token' } });
+    await expect(current).resolves.toBe('current-token');
+
+    expect(getAccessToken()).toBe('current-token');
+    expect(getPendingRefresh()).toBeNull();
   });
 });

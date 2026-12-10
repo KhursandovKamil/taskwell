@@ -13,6 +13,7 @@ import {
   setAccessToken,
 } from '@modules/auth/_api/authToken';
 import { refreshAccessToken } from '@api/authInterceptors';
+import { refreshClient } from '@api/client';
 
 jest.mock('@api/client', () => ({
   refreshClient: { post: jest.fn() },
@@ -785,35 +786,41 @@ describe('websocket saga', () => {
       expect(closed).toContain(sockets[count - 1]);
     });
 
-    it('clears a token that a cancelled in-flight refresh stores after logout', async () => {
-      let finishRefresh: () => void = () => {};
-      mockedRefresh.mockImplementation(
-        () =>
+    it.each([
+      ['no later login', null],
+      ['a later login', 'next-user-token'],
+    ])(
+      'discards a refresh that finishes after logout, with %s',
+      async (_case, nextToken) => {
+        const { refreshAccessToken: realRefresh } = jest.requireActual(
+          '@api/authInterceptors',
+        );
+        let finishRefresh: () => void = () => {};
+        (refreshClient.post as jest.Mock).mockReturnValue(
           new Promise((resolve) => {
-            finishRefresh = () => {
-              setAccessToken('late-token');
-              resolve('late-token');
-            };
+            finishRefresh = () =>
+              resolve({ data: { accessToken: 'late-token' } });
           }),
-      );
+        );
+        mockedRefresh.mockImplementation(realRefresh);
+        const emit = start();
+        emit(authSlice.actions.sessionRestored());
+        await Promise.resolve();
+        sockets[0].closeSocket(1006, '');
+        await waitFor(() => expect(mockedRefresh).toHaveBeenCalledTimes(1));
 
-      const emit = start();
+        clearAccessToken();
+        emit(authSlice.actions.logout());
+        if (nextToken) {
+          setAccessToken(nextToken);
+        }
+        finishRefresh();
+        await new Promise((resolve) => setTimeout(resolve, 0));
 
-      emit(authSlice.actions.sessionRestored());
-      await Promise.resolve();
-
-      sockets[0].closeSocket(1006, '');
-      await waitFor(() => expect(mockedRefresh).toHaveBeenCalledTimes(1));
-
-      clearAccessToken();
-      emit(authSlice.actions.logout());
-      await Promise.resolve();
-
-      finishRefresh();
-      await waitFor(() => expect(getAccessToken()).toBeNull());
-
-      expect(sockets).toHaveLength(1);
-    });
+        expect(getAccessToken()).toBe(nextToken);
+        expect(sockets).toHaveLength(1);
+      },
+    );
 
     it('drops the old token on logout and uses a fresh one after re-login', async () => {
       const emit = start();

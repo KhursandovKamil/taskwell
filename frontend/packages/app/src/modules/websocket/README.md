@@ -26,7 +26,7 @@ Browsers cannot set an `Authorization` header on a WebSocket, so the access toke
   - `refreshAccessToken` returns `null` for any failure (including network and 5xx errors). A `null` refresh does not wait again and does not stop reconnection: the saga connects with the existing token, which may still be valid. Each failed cycle takes exactly one backoff step.
   - The saga stops only when `getAccessToken()` is empty (session cleared), dispatching the missing-token error.
   - A connection that stayed open at least `HEALTHY_CONNECTION_MS` and then closed does not refresh the token, so a stale token costs one extra failed cycle before the refresh happens.
-  - Logout during an in-flight refresh cancels the saga; once the refresh request settles, the saga clears the access token again so it cannot reappear after logout.
+  - Logout during an in-flight refresh cancels the saga. `refreshAccessToken` discards the result of a refresh that was started before the logout, so the old token cannot reappear and a token from a later login is left untouched.
 - The token is never included in dispatched actions or error messages.
 - Tradeoff: a JWT in the URL can end up in server, proxy and gateway access logs. Those logs must not record the query string for `/api/notifications/ws`, and the token should stay short-lived.
 

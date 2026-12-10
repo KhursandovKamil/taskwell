@@ -178,9 +178,11 @@ describe('TasksTable export', () => {
 
     await startExport('All data');
 
-    expect(postMock).toHaveBeenCalledWith('/api/tasks/queue/export', {
-      mode: 'ALL',
-    });
+    expect(postMock).toHaveBeenCalledWith(
+      '/api/tasks/queue/export',
+      { mode: 'ALL' },
+      { signal: expect.any(AbortSignal) },
+    );
   });
 
   it('sends the current filter values for Filtered data', async () => {
@@ -195,12 +197,16 @@ describe('TasksTable export', () => {
 
     await startExport('Filtered data');
 
-    expect(postMock).toHaveBeenCalledWith('/api/tasks/queue/export', {
-      mode: 'FILTERED',
-      name: 'report',
-      status: 'DONE',
-      insertedOn: '2026-12-01',
-    });
+    expect(postMock).toHaveBeenCalledWith(
+      '/api/tasks/queue/export',
+      {
+        mode: 'FILTERED',
+        name: 'report',
+        status: 'DONE',
+        insertedOn: '2026-12-01',
+      },
+      { signal: expect.any(AbortSignal) },
+    );
   });
 
   it('leaves unset filters out of a Filtered data export', async () => {
@@ -240,7 +246,10 @@ describe('TasksTable export', () => {
     await startExport('All data');
     await wait(4000);
 
-    expect(getMock).toHaveBeenCalledWith(FILE_URL, { responseType: 'blob' });
+    expect(getMock).toHaveBeenCalledWith(FILE_URL, {
+      responseType: 'blob',
+      signal: expect.any(AbortSignal),
+    });
     expect(URL.createObjectURL).toHaveBeenCalledWith(file);
     expect(savedFiles).toEqual([{ href: OBJECT_URL, fileName: FILE_NAME }]);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(OBJECT_URL);

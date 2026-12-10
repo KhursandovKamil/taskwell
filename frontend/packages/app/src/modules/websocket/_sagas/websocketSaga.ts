@@ -1,9 +1,9 @@
 import { eventChannel, END } from 'redux-saga';
-import { call, cancelled, delay, put, race, take } from 'redux-saga/effects';
+import { call, delay, put, race, take } from 'redux-saga/effects';
 import { getConfigValue } from '@config';
 import { refreshClient } from '@api/client';
 import { refreshAccessToken } from '@api/authInterceptors';
-import { clearAccessToken, getAccessToken } from '@modules/auth/_api/authToken';
+import { getAccessToken } from '@modules/auth/_api/authToken';
 import { authSlice } from '@modules/auth/_slices';
 import { websocketSlice } from '@modules/websocket/_slices';
 import { notify } from '../_utils/subscriptions';
@@ -72,27 +72,6 @@ function createEventChannel(url: string) {
   });
 }
 
-async function clearTokenOnceSettled(pending: Promise<unknown>) {
-  try {
-    await pending;
-  } catch {
-  } finally {
-    clearAccessToken();
-  }
-}
-
-function* refreshBeforeReconnect(): Generator<any, void, any> {
-  const pending = Promise.resolve(refreshAccessToken(refreshClient));
-
-  try {
-    yield pending;
-  } finally {
-    if (yield cancelled()) {
-      yield call(clearTokenOnceSettled, pending);
-    }
-  }
-}
-
 interface BackoffState {
   delayMs: number;
   failCount: number;
@@ -134,7 +113,7 @@ export function* connectWebSocket(): Generator<any, void, any> {
     if (refreshBeforeConnect) {
       refreshBeforeConnect = false;
 
-      yield* refreshBeforeReconnect();
+      yield call(refreshAccessToken, refreshClient);
     }
 
     const token = yield call(getAccessToken);

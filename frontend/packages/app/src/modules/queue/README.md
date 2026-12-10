@@ -24,4 +24,6 @@ A failed poll is retried. From the third consecutive failed poll the interval do
 
 A flow still unfinished `JOB_TIMEOUT_MS` (10 minutes) after `request` ends with `failure`.
 
+`authSlice.actions.logout` cancels every running flow, aborts its request in flight and clears `running` and `failed`.
+
 `queueSaga` is started by the root saga, so a job keeps running when the page that started it is left. A full page reload abandons it.

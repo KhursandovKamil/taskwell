@@ -1,4 +1,9 @@
-import { clearAccessToken, getAccessToken, setAccessToken } from './authToken';
+import {
+  clearAccessToken,
+  getAccessToken,
+  getSessionVersion,
+  setAccessToken,
+} from './authToken';
 
 describe('authToken closure', () => {
   beforeEach(() => {
@@ -44,5 +49,17 @@ describe('authToken closure', () => {
 
     localStorageSpy.mockRestore();
     sessionStorageSpy.mockRestore();
+  });
+});
+
+describe('session version', () => {
+  it('changes when the token is cleared and not when it is replaced', () => {
+    const initialVersion = getSessionVersion();
+
+    setAccessToken('refreshed-token');
+    expect(getSessionVersion()).toBe(initialVersion);
+
+    clearAccessToken();
+    expect(getSessionVersion()).not.toBe(initialVersion);
   });
 });

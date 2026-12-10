@@ -1,0 +1,1 @@
+export const LOGOUT_REFRESH_WAIT_MS = 5000;

@@ -1,5 +1,6 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
+import { authSlice } from '@modules/auth/_slices';
 import type { JobRequest, JobTarget, QueueState } from '@modules/queue/_types';
 import { getJobKey } from '@modules/queue/_utils';
 
@@ -30,6 +31,10 @@ export const queueSlice = createSlice({
     dismiss: (state, action: PayloadAction<JobTarget>) => {
       state.failed[getJobKey(action.payload)] = false;
     },
+  },
+
+  extraReducers: (builder) => {
+    builder.addCase(authSlice.actions.logout, () => initialState);
   },
 
   selectors: {
