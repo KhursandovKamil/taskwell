@@ -15,6 +15,7 @@ import com.taskwell.common.dto.TaskDTO;
 import com.taskwell.common.dto.TaskListDTO;
 import com.taskwell.common.security.AccountContext;
 import com.taskwell.task.cache.TaskCache;
+import com.taskwell.task.client.UserLookupFailedException;
 import com.taskwell.task.client.UserServiceClient;
 import com.taskwell.task.dto.TaskCreateDTO;
 import com.taskwell.task.dto.TaskUpdateDTO;
@@ -39,6 +40,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.http.HttpStatus;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 
@@ -527,5 +529,33 @@ class TaskServiceTest {
 
   private TaskDTO taskDto(Long accountId) {
     return new TaskDTO(1L, "Task", "description", "TODO", accountId, 5L, null, null, List.of());
+  }
+
+  @Test
+  void createTaskShouldAcceptOwnAccountIdAsAssigneeWithoutLookup() {
+    TaskCreateDTO createDTO = new TaskCreateDTO("test", null, null, null, 1L);
+
+    when(mapper.toEntity(createDTO)).thenReturn(new Task());
+    when(taskRepository.save(any(Task.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    taskService.createTask(createDTO);
+
+    ArgumentCaptor<Task> captor = ArgumentCaptor.forClass(Task.class);
+
+    verify(taskRepository).save(captor.capture());
+    assertThat(captor.getValue().getAssigneeId()).isEqualTo(1L);
+    verifyNoInteractions(userServiceClient);
+  }
+
+  @Test
+  void createTaskShouldPropagateFailedAssigneeLookup() {
+    TaskCreateDTO createDTO = new TaskCreateDTO("test", null, null, null, 7L);
+
+    when(userServiceClient.getUser(7L))
+        .thenThrow(new UserLookupFailedException(7L, HttpStatus.FORBIDDEN));
+
+    assertThatThrownBy(() -> taskService.createTask(createDTO))
+        .isInstanceOf(UserLookupFailedException.class);
+    verify(taskRepository, never()).save(any(Task.class));
   }
 }

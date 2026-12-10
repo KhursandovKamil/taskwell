@@ -1,6 +1,7 @@
 package com.taskwell.task.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.taskwell.task.TaskServiceApplication;
 import com.taskwell.task.client.UserClientResponse;
+import com.taskwell.task.client.UserLookupFailedException;
 import com.taskwell.task.client.UserNotFoundException;
 import com.taskwell.task.client.UserServiceClient;
 import com.taskwell.task.entity.Task;
@@ -27,6 +29,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ContextConfiguration;
@@ -69,8 +72,8 @@ class TaskControllerAssignmentTest {
     MigrationUtil.apply(jdbcTemplate, "V4__add_is_deleted_to_tasks_table.sql");
 
     jdbcTemplate.update(
-        "INSERT INTO users (id, parent_id, is_deleted) VALUES (10, 1, false), (20, 2, false), (30,"
-            + " 1, true)");
+        "INSERT INTO users (id, parent_id, is_deleted) VALUES (1, NULL, false), (10, 1, false),"
+            + " (20, 2, false), (30, 1, true)");
 
     when(userServiceClient.getUser(10L)).thenReturn(new UserClientResponse(10L, false, 1L));
     when(userServiceClient.getUser(20L)).thenReturn(new UserClientResponse(20L, false, 2L));
@@ -276,6 +279,102 @@ class TaskControllerAssignmentTest {
     mockMvc
         .perform(delete("/api/tasks/{id}", saved.getId()).header("Authorization", bearerToken()))
         .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void shouldLetUserRoleAssignTaskToMemberOfOwnAccount() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createTaskBody("New task", 1L, 10L))
+                .header("Authorization", userRoleBearerToken()))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.assigneeId").value(10));
+  }
+
+  @Test
+  void shouldRejectUserRoleAssigningTaskAcrossAccounts() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createTaskBody("New task", 1L, 20L))
+                .header("Authorization", userRoleBearerToken()))
+        .andExpect(status().isBadRequest());
+
+    assertThat(taskRepository.findByAccountIdAndIsDeletedFalse(1L)).hasSize(1);
+  }
+
+  @Test
+  void shouldCreateTaskAssignedToOwnAccount() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createTaskBody("New task", 1L, 1L))
+                .header("Authorization", userRoleBearerToken()))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.assigneeId").value(1));
+
+    verifyNoInteractions(userServiceClient);
+  }
+
+  @Test
+  void shouldUpdateTaskAssigneeToOwnAccount() throws Exception {
+    Task saved = taskRepository.findAll().get(0);
+
+    mockMvc
+        .perform(
+            put("/api/tasks/{id}", saved.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(updateTaskBody("Updated name", 1L, 1L))
+                .header("Authorization", bearerToken()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.assigneeId").value(1));
+
+    verifyNoInteractions(userServiceClient);
+  }
+
+  @Test
+  void shouldReturnBadGatewayWhenAssigneeLookupFailsOnCreate() throws Exception {
+    when(userServiceClient.getUser(401L))
+        .thenThrow(new UserLookupFailedException(401L, HttpStatus.UNAUTHORIZED));
+
+    mockMvc
+        .perform(
+            post("/api/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createTaskBody("New task", 1L, 401L))
+                .header("Authorization", bearerToken()))
+        .andExpect(status().isBadGateway())
+        .andExpect(jsonPath("$.status").value(502))
+        .andExpect(jsonPath("$.message").value("Could not verify the assignee"));
+
+    assertThat(taskRepository.findByAccountIdAndIsDeletedFalse(1L)).hasSize(1);
+  }
+
+  @Test
+  void shouldReturnBadGatewayWhenAssigneeLookupFailsOnUpdate() throws Exception {
+    Task saved = taskRepository.findAll().get(0);
+
+    when(userServiceClient.getUser(403L))
+        .thenThrow(new UserLookupFailedException(403L, HttpStatus.FORBIDDEN));
+
+    mockMvc
+        .perform(
+            put("/api/tasks/{id}", saved.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(updateTaskBody("Updated name", 1L, 403L))
+                .header("Authorization", bearerToken()))
+        .andExpect(status().isBadGateway())
+        .andExpect(jsonPath("$.status").value(502));
+  }
+
+  private String userRoleBearerToken() throws Exception {
+    return "Bearer "
+        + JwtTestKeys.signJwt(
+            JwtTestContextInitializer.getTestKeyPair(), "10", "1", "USER", "USER", 900);
   }
 
   private String createTaskBody(String name, Long accountId, Long assigneeId) {

@@ -1,5 +1,6 @@
 package com.taskwell.userservice.mapper;
 
+import com.taskwell.userservice.dto.AccountMemberResponse;
 import com.taskwell.userservice.dto.UserResponse;
 import com.taskwell.userservice.entity.User;
 import org.mapstruct.Mapper;
@@ -15,4 +16,6 @@ public interface UserMapper {
   @Mapping(target = "isHidden", source = "isHidden")
   @Mapping(target = "parentId", source = "parentId")
   UserResponse toDTO(User entity);
+
+  AccountMemberResponse toAccountMemberDTO(User entity);
 }

@@ -48,6 +48,7 @@ Base path: `/users` (port 8082). Requires a JWT; role rules in parentheses.
 |--------|------|-------------|
 | `GET` | `/users` | List users (`OWNER`, `ADMIN`) |
 | `GET` | `/users/{id}` | Get a user (`OWNER`, `ADMIN`) |
+| `GET` | `/users/{id}/membership` | Get `id`, `parentId` and `isDeleted` of a user in the caller's own account (any authenticated caller). `200` / `404`. |
 | `POST` | `/users` | Create a user (`OWNER`, `ADMIN`) |
 | `PUT` | `/users/{id}` | Update a user (`OWNER`, `ADMIN`) |
 | `PUT` | `/users/{id}/sync` | Sync a user with auth-service (`OWNER`, `ADMIN`) |

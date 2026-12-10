@@ -46,6 +46,12 @@ public class UserService {
         .orElseThrow(() -> new EntityNotFoundException("User not found"));
   }
 
+  public User getAccountMember(Long id) {
+    return userRepository
+        .findByIdAndParentIdAndIsDeletedFalse(id, currentAccountId())
+        .orElseThrow(() -> new EntityNotFoundException("User not found"));
+  }
+
   @Transactional
   public User createUser(CreateUserRequest request) {
     Long accountId = currentAccountId();

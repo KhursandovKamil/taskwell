@@ -1,5 +1,6 @@
 package com.taskwell.task.web;
 
+import com.taskwell.task.client.UserLookupFailedException;
 import com.taskwell.task.exception.InvalidAssigneeException;
 import com.taskwell.task.exception.TaskAccessDeniedException;
 import java.time.LocalDateTime;
@@ -26,6 +27,20 @@ public class TaskValidationAdvice {
     body.put("message", ex.getMessage());
 
     return ResponseEntity.badRequest().body(body);
+  }
+
+  @ExceptionHandler(UserLookupFailedException.class)
+  public ResponseEntity<Map<String, Object>> handleUserLookupFailed(UserLookupFailedException ex) {
+    log.error("handleUserLookupFailed", ex);
+
+    Map<String, Object> body = new LinkedHashMap<>();
+
+    body.put("timestamp", LocalDateTime.now());
+    body.put("status", HttpStatus.BAD_GATEWAY.value());
+    body.put("error", HttpStatus.BAD_GATEWAY.getReasonPhrase());
+    body.put("message", "Could not verify the assignee");
+
+    return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(body);
   }
 
   @ExceptionHandler(TaskAccessDeniedException.class)

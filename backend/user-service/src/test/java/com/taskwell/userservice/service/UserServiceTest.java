@@ -396,4 +396,43 @@ class UserServiceTest {
     assertThatThrownBy(() -> userService.syncUser(5L, new EmailUsernameRequest("a@b.com", "ab")))
         .isInstanceOf(EntityNotFoundException.class);
   }
+
+  @Test
+  void getAccountMemberShouldReturnMemberOfCurrentAccountForUserRole() {
+    context("USER", "1", "2", "USER");
+    User member = user(5L, 1L);
+
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalse(5L, 1L))
+        .thenReturn(Optional.of(member));
+
+    User result = userService.getAccountMember(5L);
+
+    assertThat(result).isSameAs(member);
+  }
+
+  @Test
+  void getAccountMemberShouldNotFindUserOutsideCurrentAccount() {
+    context("OWNER", "1", "1", "ACCOUNT");
+    when(userRepository.findByIdAndParentIdAndIsDeletedFalse(5L, 1L)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> userService.getAccountMember(5L))
+        .isInstanceOf(EntityNotFoundException.class);
+    verify(userRepository, never()).findByIdAndIsDeletedFalse(anyLong());
+  }
+
+  @Test
+  void getAccountMemberShouldRejectMissingAccountContext() {
+    context("USER", null, "2", "USER");
+
+    assertThatThrownBy(() -> userService.getAccountMember(5L))
+        .isInstanceOf(AccessDeniedException.class);
+  }
+
+  @Test
+  void getAccountMemberShouldRejectNonNumericAccountId() {
+    context("USER", "abc", "2", "USER");
+
+    assertThatThrownBy(() -> userService.getAccountMember(5L))
+        .isInstanceOf(AccessDeniedException.class);
+  }
 }

@@ -220,7 +220,7 @@ public class TaskService {
   }
 
   private void validateAssignee(Long assigneeId, Long accountId) {
-    if (assigneeId == null) {
+    if (assigneeId == null || assigneeId.equals(accountId)) {
       return;
     }
 

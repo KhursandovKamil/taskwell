@@ -1,6 +1,7 @@
 package com.taskwell.userservice.controller;
 
 import com.taskwell.common.dto.EmailUsernameRequest;
+import com.taskwell.userservice.dto.AccountMemberResponse;
 import com.taskwell.userservice.dto.CreateUserRequest;
 import com.taskwell.userservice.dto.UpdateUserRequest;
 import com.taskwell.userservice.dto.UserResponse;
@@ -43,6 +44,14 @@ public class UserController {
   public ResponseEntity<UserResponse> getUser(@PathVariable Long id) {
     com.taskwell.userservice.entity.User user = userService.getUserById(id);
     return ResponseEntity.ok(userMapper.toDTO(user));
+  }
+
+  @GetMapping("/{id}/membership")
+  @PreAuthorize("isAuthenticated()")
+  public ResponseEntity<AccountMemberResponse> getAccountMember(@PathVariable Long id) {
+    com.taskwell.userservice.entity.User user = userService.getAccountMember(id);
+
+    return ResponseEntity.ok(userMapper.toAccountMemberDTO(user));
   }
 
   @PostMapping
