@@ -31,5 +31,7 @@ export { Header } from './components/Header';
 export type { HeaderProps } from './components/Header';
 export { Tooltip } from './components/Tooltip';
 export type { TooltipProps } from './components/Tooltip';
+export { Spinner } from './components/Spinner';
+export type { SpinnerProps } from './components/Spinner';
 
 export { useForm } from '@tanstack/react-form';

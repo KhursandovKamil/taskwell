@@ -23,6 +23,7 @@ Published as a pnpm workspace package (`@taskwell/ui`), resolved automatically â
 | `Badge`, `BadgeProps`                         | Status badge                            |
 | `Header`, `HeaderProps`                       | App header                              |
 | `Tooltip`, `TooltipProps`                     | Hover/focus tooltip around a child      |
+| `Spinner`, `SpinnerProps`                     | Loading indicator, optionally `small`   |
 | `useForm`                                     | Re-exported from `@tanstack/react-form` |
 
 ## Scripts

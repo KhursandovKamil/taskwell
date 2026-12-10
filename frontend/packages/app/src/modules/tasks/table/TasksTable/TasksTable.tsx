@@ -22,6 +22,7 @@ import {
 import {
   TaskDropdownMenu,
   TaskRowModals,
+  TasksExportDropdown,
   TasksTableFilter,
   TasksTableFilterModal,
 } from '@modules/tasks/table/_ui';
@@ -224,6 +225,7 @@ export const TasksTable = () => {
             />
             Advanced filter
           </Button>
+          <TasksExportDropdown filters={filters} />
         </div>
       </div>
 

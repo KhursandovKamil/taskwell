@@ -9,6 +9,7 @@ module.exports = {
     '^.+\\.tsx?$': ['ts-jest', { isolatedModules: true }],
   },
   moduleNameMapper: {
+    '\\.css$': '<rootDir>/../design-system/jest.styleMock.js',
     '^@/(.*)$': '<rootDir>/src/$1',
     '^@modules/(.*)$': '<rootDir>/src/modules/$1',
     '^@store/(.*)$': '<rootDir>/src/store/$1',

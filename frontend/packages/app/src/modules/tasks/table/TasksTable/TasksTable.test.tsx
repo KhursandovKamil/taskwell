@@ -13,6 +13,7 @@ import { TasksTable } from './TasksTable';
 import { apiClient } from '@api/client';
 import { TaskPopup } from '@modules/tasks/details/TaskPopup';
 import { tasksSlice } from '@modules/tasks/_slices';
+import { queueSlice } from '@modules/queue/_slices';
 import type { RootState } from '@store/store';
 import type { TaskListDTO } from '@modules/tasks/board/_types';
 
@@ -153,6 +154,7 @@ const makeStore = (overrides: any = {}) => {
       taskError: null,
       ...overrides,
     },
+    '@queue/queue': queueSlice.getInitialState(),
   };
   return configureStore({ reducer: () => state } as any);
 };
@@ -471,13 +473,22 @@ describe('TasksTable', () => {
       };
       let fetches = 0;
       const store = configureStore({
-        reducer: (state: any = { '@tasks/tasks': initial }, action: any) => {
+        reducer: (
+          state: any = {
+            '@tasks/tasks': initial,
+            '@queue/queue': queueSlice.getInitialState(),
+          },
+          action: any,
+        ) => {
           if (action.type !== tasksSlice.actions.fetchTasks.type) {
             return state;
           }
           fetches += 1;
           return fetches > 1
-            ? { '@tasks/tasks': { ...state['@tasks/tasks'], loading: true } }
+            ? {
+                ...state,
+                '@tasks/tasks': { ...state['@tasks/tasks'], loading: true },
+              }
             : state;
         },
       } as any);
