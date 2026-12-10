@@ -400,7 +400,7 @@ class TaskExportControllerTest {
         jobIds.add(start(token));
       }
 
-      startRequest(token, ALL).andExpect(status().is5xxServerError());
+      startRequest(token, ALL).andExpect(status().isServiceUnavailable());
       verify(taskRepository, after(500).times(4))
           .findAll(ArgumentMatchers.<Specification<Task>>any(), any(Sort.class));
     } finally {

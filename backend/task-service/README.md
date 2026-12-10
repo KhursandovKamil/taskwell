@@ -72,7 +72,7 @@ Base path: `/api/tasks` (port 8083, also via the gateway at `http://localhost:80
 | `GET` | `/api/tasks/{id}` | Get a task by id. `200` / `404`. |
 | `PUT` | `/api/tasks/{id}` | Update a task. Body: `TaskUpdateDTO`. `200` / `404`. |
 | `DELETE` | `/api/tasks/{id}` | Delete a task. `204` / `404`. |
-| `POST` | `/api/tasks/queue/export` | Start a CSV export. Body: `mode` (`ALL` or `FILTERED`) and, for `FILTERED`, optional `name`, `status`, `insertedOn` (ISO date). `202` with `{ jobId }` / `400`. |
+| `POST` | `/api/tasks/queue/export` | Start a CSV export. Body: `mode` (`ALL` or `FILTERED`) and, for `FILTERED`, optional `name`, `status`, `insertedOn` (ISO date). `202` with `{ jobId }` / `400` / `503` (queue full, or job state cannot be written). |
 | `GET` | `/api/tasks/queue/{jobId}` | Export job status: `{ jobId, status, data, error }`; `data.csvUrl` once `done`. `200` / `404`. |
 | `GET` | `/api/tasks/queue/{jobId}/file` | Download the CSV of a finished job. `200` / `404`. |
 

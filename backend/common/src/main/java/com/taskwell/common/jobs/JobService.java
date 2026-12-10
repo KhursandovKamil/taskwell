@@ -11,6 +11,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.task.TaskRejectedException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
@@ -70,12 +72,30 @@ public class JobService {
     UUID jobId = UUID.randomUUID();
     JobState state = JobState.inProgress(requester);
 
-    jobStore.create(jobId, state);
-    jobExecutor.execute(() -> run(jobId, state, handler, parsedRequest));
+    submit(jobId, state, () -> run(jobId, state, handler, parsedRequest));
 
     log.info("Started job with id={} type={}", jobId, handler.jobType());
 
     return jobId;
+  }
+
+  private void submit(UUID jobId, JobState state, Runnable job) {
+    try {
+      jobStore.create(jobId, state);
+      jobExecutor.execute(job);
+    } catch (DataAccessException | TaskRejectedException ex) {
+      discard(jobId);
+
+      throw new JobUnavailableException(ex);
+    }
+  }
+
+  private void discard(UUID jobId) {
+    try {
+      jobStore.delete(jobId);
+    } catch (DataAccessException ex) {
+      log.warn("Could not delete refused job with id={}", jobId, ex);
+    }
   }
 
   private <T> T parse(Map<String, Object> request, Class<T> requestType) {
@@ -89,8 +109,18 @@ public class JobService {
   private <T> void run(UUID jobId, JobState state, JobHandler<T> handler, T request) {
     try {
       jobStore.complete(jobId, state, handler.produce(state.requester(), request));
-    } catch (RuntimeException ex) {
+    } catch (RuntimeException | Error ex) {
       log.error("Job with id={} failed", jobId, ex);
+
+      markFailed(jobId, state);
+    }
+  }
+
+  private void markFailed(UUID jobId, JobState state) {
+    try {
+      jobStore.fail(jobId, state);
+    } catch (RuntimeException ex) {
+      log.error("Could not mark job with id={} as failed", jobId, ex);
     }
   }
 }

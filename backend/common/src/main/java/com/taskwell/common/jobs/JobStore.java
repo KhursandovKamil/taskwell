@@ -10,7 +10,7 @@ public class JobStore {
 
   private static final String KEY_PREFIX = "job:";
   private static final String FILE_KEY_SUFFIX = ":file";
-  private static final Duration UNFINISHED_TIME_TO_LIVE = Duration.ofHours(1);
+  private static final Duration UNFINISHED_TIME_TO_LIVE = Duration.ofDays(1);
   private static final Duration FINISHED_TIME_TO_LIVE = Duration.ofMinutes(10);
 
   private final StringRedisTemplate redisTemplate;
@@ -28,6 +28,15 @@ public class JobStore {
   public void complete(UUID jobId, JobState state, JobFile file) {
     redisTemplate.opsForValue().set(fileKey(jobId), file.content(), FINISHED_TIME_TO_LIVE);
     save(jobId, state.done(file), FINISHED_TIME_TO_LIVE);
+  }
+
+  public void fail(UUID jobId, JobState state) {
+    redisTemplate.delete(fileKey(jobId));
+    save(jobId, state.failed(), FINISHED_TIME_TO_LIVE);
+  }
+
+  public void delete(UUID jobId) {
+    redisTemplate.delete(key(jobId));
   }
 
   public Optional<JobState> find(UUID jobId) {

@@ -36,13 +36,24 @@ public class JobExceptionHandler {
 
     log.warn("Invalid job request: {}", reason.getClass().getSimpleName());
 
+    return errorResponse(HttpStatus.BAD_REQUEST, "Invalid job request");
+  }
+
+  @ExceptionHandler(JobUnavailableException.class)
+  public ResponseEntity<Map<String, Object>> handleUnavailableJob(JobUnavailableException ex) {
+    log.warn("Job refused", ex);
+
+    return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+  }
+
+  private ResponseEntity<Map<String, Object>> errorResponse(HttpStatus status, String message) {
     Map<String, Object> body = new LinkedHashMap<>();
 
     body.put("timestamp", LocalDateTime.now());
-    body.put("status", HttpStatus.BAD_REQUEST.value());
-    body.put("error", HttpStatus.BAD_REQUEST.getReasonPhrase());
-    body.put("message", "Invalid job request");
+    body.put("status", status.value());
+    body.put("error", status.getReasonPhrase());
+    body.put("message", message);
 
-    return ResponseEntity.badRequest().body(body);
+    return ResponseEntity.status(status).body(body);
   }
 }

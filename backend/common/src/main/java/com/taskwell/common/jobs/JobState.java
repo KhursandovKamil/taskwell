@@ -7,6 +7,10 @@ public record JobState(
     return new JobState(requester, JobStatus.IN_PROGRESS, null, null);
   }
 
+  JobState failed() {
+    return new JobState(requester, JobStatus.FAILED, null, null);
+  }
+
   JobState done(JobFile file) {
     return new JobState(requester, JobStatus.DONE, file.filename(), file.contentType());
   }

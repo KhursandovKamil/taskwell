@@ -6,5 +6,7 @@ public enum JobStatus {
   @JsonProperty("in_progress")
   IN_PROGRESS,
   @JsonProperty("done")
-  DONE
+  DONE,
+  @JsonProperty("failed")
+  FAILED
 }
