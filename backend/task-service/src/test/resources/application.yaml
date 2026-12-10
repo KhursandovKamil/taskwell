@@ -13,6 +13,9 @@ spring:
       repositories:
         enabled: false
 
+jobs:
+  base-path: /api/tasks/queue
+
 task:
   cache:
     ttl: 10m

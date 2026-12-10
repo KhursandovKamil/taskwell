@@ -20,6 +20,7 @@ The profile builds `common` + `task-service` and runs the app on **port 8083**.
 - Redis: `localhost:6379` (`spring.data.redis.*`), cache entry lifetime `task.cache.ttl` (default `10m`), eviction tombstone lifetime `task.cache.tombstone-ttl` (default `30s`)
 - JWT public key: `classpath:keys/jwt-public.pem` (generate with `./backend/tools/generate-keys.sh`)
 - `userservice.url`: `http://localhost:8082`
+- `jobs.base-path`: `/api/tasks/queue`, the base path of the job endpoints
 
 ## Local database
 
@@ -71,6 +72,9 @@ Base path: `/api/tasks` (port 8083, also via the gateway at `http://localhost:80
 | `GET` | `/api/tasks/{id}` | Get a task by id. `200` / `404`. |
 | `PUT` | `/api/tasks/{id}` | Update a task. Body: `TaskUpdateDTO`. `200` / `404`. |
 | `DELETE` | `/api/tasks/{id}` | Delete a task. `204` / `404`. |
+| `POST` | `/api/tasks/queue/export` | Start a CSV export. Body: `{"mode":"ALL"}`. `202` with `{ jobId }` / `400`. |
+| `GET` | `/api/tasks/queue/{jobId}` | Export job status: `{ jobId, status, data, error }`; `data.csvUrl` once `done`. `200` / `404`. |
+| `GET` | `/api/tasks/queue/{jobId}/file` | Download the CSV of a finished job. `200` / `404`. |
 
 ### Examples
 

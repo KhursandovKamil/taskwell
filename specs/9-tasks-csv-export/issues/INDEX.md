@@ -6,7 +6,7 @@ Spec: `../spec.md`. Related decision: ADR 0016.
 
 | # | File | Blocked by | Status |
 |---|------|------------|--------|
-| 1 | `backend/01-export-all-account-tasks.md` | — | ready-for-agent |
+| 1 | `backend/01-export-all-account-tasks.md` | — | done |
 | 2 | `backend/02-role-scoping-filtered-data.md` | backend 1 | ready-for-agent |
 | 3 | `backend/03-large-exports.md` | backend 1 | ready-for-agent |
 | 4 | `backend/04-job-failure-paths.md` | backend 1 | ready-for-agent |

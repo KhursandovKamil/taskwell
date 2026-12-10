@@ -29,6 +29,9 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
 
+jobs:
+  base-path: /api/tasks/queue
+
 task:
   cache:
     ttl: 10m

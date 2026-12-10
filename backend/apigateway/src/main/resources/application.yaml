@@ -18,6 +18,7 @@ spring:
                 allowedOrigins: "${FRONTEND_ORIGIN:http://localhost:3000}"
                 allowedMethods: [GET, POST, PUT, DELETE, PATCH, OPTIONS]
                 allowedHeaders: "*"
+                exposedHeaders: [Content-Disposition]
                 allowCredentials: true
           routes:
             - id: websocket-service-route

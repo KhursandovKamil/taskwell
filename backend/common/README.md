@@ -13,6 +13,7 @@ by the service profiles that need it.
 | `com.taskwell.common.WhereNotDeleted` | Soft-delete filter annotation |
 | `com.taskwell.common.exception.*` | Shared domain exceptions (e.g. `UserNotFoundException`, `InvalidCredentialsException`) |
 | `com.taskwell.common.security.*` | JWT verification: `@EnableJwtSecurity`, `SecurityConfig`, `JwtAuthenticationFilter`, `JwtConfig`, `AccountContext` (reads `auth.jwt.public-key-location`) |
+| `com.taskwell.common.jobs.*` | Background jobs kept in Redis. A service opts in with `@EnableJobs`, sets `jobs.base-path` and supplies a `JobHandler` bean per job type |
 | `com.taskwell.common.dto.TaskDTO` | Full task representation |
 | `com.taskwell.common.dto.TaskListDTO` | Task summary for list views |
 | `com.taskwell.common.dto.ChecklistItemDTO` | Checklist item belonging to a task |

@@ -29,7 +29,8 @@ public class AuditLoggingAspect {
   }
 
   @Pointcut(
-      "((within(com.taskwell.taskservice..*) || within(com.taskwell.task..*)) && "
+      "((within(com.taskwell.taskservice..*) || within(com.taskwell.task..*)"
+          + " || within(com.taskwell.common.jobs..*)) && "
           + "@target(org.springframework.web.bind.annotation.RestController))"
           + " && !within(com.taskwell.task.security..*)")
   public void taskServiceRestControllers() {}
