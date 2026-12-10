@@ -14,3 +14,8 @@ We record this as an open contradiction rather than choosing one approach yet. A
 ## Consequences
 
 - Until resolved, the dashboard "Delete" action calls `DELETE /api/tasks/{id}` (hard delete).
+
+## Update (2026-12-10): resolved
+
+The code now follows `GLOSSARY.md`: `tasks` has an `is_deleted` column, `TaskService.delete()` soft-deletes, and reads exclude deleted tasks. The description of the contradiction above is historical.
+

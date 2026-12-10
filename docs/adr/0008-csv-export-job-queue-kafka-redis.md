@@ -1,5 +1,7 @@
 # CSV export job queue with Kafka and Redis
 
+> **Status:** Superseded by [ADR 0016](0016-export-jobs-run-on-a-thread-pool-in-task-service.md).
+
 CSV export of tasks can be expensive for large datasets and must not block the requesting client. A general, reusable job-queue abstraction supports three operations: start (enqueue a job, return a job id), status/result (`in_progress` / `done` / `failed`), and artifact download (stream the produced file). Job dispatch happens through a single shared Kafka broker with service-scoped topics; job state and generated CSV artifacts live in Redis (one instance per service) with a short TTL (about 1 minute). A worker consumes the Kafka event, generates the CSV, stores it in Redis, and marks the job done or failed.
 
 We chose a background job queue over synchronous CSV generation because a large export would block the HTTP request and risk timeouts. The trade-off is added infrastructure (Kafka topic, Redis instance per service, worker consumer, nightly/TTL cleanup) and eventual consistency (the client polls for completion instead of receiving the file inline). This is hard to reverse because clients depend on the start/poll/download flow, and surprising because a reader might expect the export endpoint to return the CSV directly.

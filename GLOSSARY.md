@@ -17,7 +17,7 @@ An authorization level. `OWNER` is assigned only to an **Account**. `ADMIN` and 
 _Avoid_: permission, privilege, authority
 
 **Task**:
-A unit of work a user creates, tracks, and completes. A task belongs to exactly one **Account** (`account_id`) and is assigned to either a **User** (`assignee_id` set) or to the **Account** itself (`assignee_id = NULL`). A task has a name, an optional description, a status, creation and update timestamps, and owns zero or more **Checklist item**s.
+A unit of work a user creates, tracks, and completes. A task belongs to exactly one **Account** (`account_id`) and is always assigned to either a **User** or the **Account** itself. Unless another assignee is chosen, it is assigned to whoever created it. A task has a name, an optional description, a status, creation and update timestamps, and owns zero or more **Checklist item**s.
 _Avoid_: to-do, item, ticket
 
 **Checklist item**:
@@ -90,3 +90,12 @@ _Avoid_: handle, screen name, nickname
 
 **Signing key**:
 The RSA key pair used to sign access and refresh tokens with RS256. `auth-service` holds the private key (signs tokens); `user-service` holds the public key (verifies tokens without being able to forge them).
+
+**Job**:
+A piece of background work that an **Account** or **User** starts and then checks on until it succeeds or fails. A job and its result are visible only to whoever started it, and are kept for a short time.
+_Avoid_: task, process, operation
+
+**Export**:
+A **Job** that produces a file of records for download, either all of them or only those matching the current **Filter**. It is never limited to the current **Page**. For **Task**s, an **Account** or a **User** with the `ADMIN` role exports the account's tasks, while a **User** with the `USER` role exports only the tasks assigned to them.
+_Avoid_: download, dump, report
+
