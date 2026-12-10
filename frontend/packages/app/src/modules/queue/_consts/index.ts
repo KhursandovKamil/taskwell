@@ -1,1 +1,6 @@
-export { POLL_INTERVAL_MS } from './polling';
+export {
+  FAILED_POLLS_BEFORE_BACKOFF,
+  JOB_TIMEOUT_MS,
+  MAX_POLL_INTERVAL_MS,
+  POLL_INTERVAL_MS,
+} from './polling';

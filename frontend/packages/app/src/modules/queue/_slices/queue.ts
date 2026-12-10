@@ -5,6 +5,7 @@ import { getJobKey } from '@modules/queue/_utils';
 
 const initialState: QueueState = {
   running: {},
+  failed: {},
 };
 
 export const queueSlice = createSlice({
@@ -14,6 +15,7 @@ export const queueSlice = createSlice({
   reducers: {
     request: (state, action: PayloadAction<JobRequest>) => {
       state.running[getJobKey(action.payload)] = true;
+      state.failed[getJobKey(action.payload)] = false;
     },
 
     success: (state, action: PayloadAction<JobTarget>) => {
@@ -22,10 +24,16 @@ export const queueSlice = createSlice({
 
     failure: (state, action: PayloadAction<JobTarget>) => {
       state.running[getJobKey(action.payload)] = false;
+      state.failed[getJobKey(action.payload)] = true;
+    },
+
+    dismiss: (state, action: PayloadAction<JobTarget>) => {
+      state.failed[getJobKey(action.payload)] = false;
     },
   },
 
   selectors: {
     running: (state) => state.running,
+    failed: (state) => state.failed,
   },
 });

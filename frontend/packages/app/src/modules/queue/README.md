@@ -10,7 +10,7 @@ dispatch(
 );
 ```
 
-Whether that job is running is read from `queueSlice.selectors.running`, keyed by `getJobKey({ resource, jobType })`.
+Whether that job is running is read from `queueSlice.selectors.running`, and whether it has failed from `queueSlice.selectors.failed`, both keyed by `getJobKey({ resource, jobType })`. `queueSlice.actions.dismiss({ resource, jobType })` clears the failure, as does the next `request`.
 
 ## Flow
 
@@ -18,6 +18,10 @@ Whether that job is running is read from `queueSlice.selectors.running`, keyed b
 2. `GET /api/{resource}/queue/{jobId}` every `POLL_INTERVAL_MS` while the status is `in_progress`.
 3. On `done`, `GET /api/{resource}/queue/{jobId}/file` with the API client, then save it under the name from `Content-Disposition`.
 
-A `failed` job or a failed request ends the flow with `failure`.
+A `failed` job, a failed start or a failed download ends the flow with `failure`.
+
+A failed poll is retried. From the third consecutive failed poll the interval doubles each time (4s, then 8s at most), and a successful poll restores `POLL_INTERVAL_MS`.
+
+A flow still unfinished `JOB_TIMEOUT_MS` (10 minutes) after `request` ends with `failure`.
 
 `queueSaga` is started by the root saga, so a job keeps running when the page that started it is left. A full page reload abandons it.

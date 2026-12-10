@@ -21,4 +21,5 @@ export interface JobFile {
 
 export interface QueueState {
   running: Record<string, boolean>;
+  failed: Record<string, boolean>;
 }

@@ -29,15 +29,26 @@ const FILE_URL = `/api/tasks/queue/${JOB_ID}/file`;
 const FILE_NAME = 'taskwell-tasks-20261210-101500.csv';
 const OBJECT_URL = 'blob:taskwell/export';
 
+const ERROR_MESSAGE = 'Some error occurred, please try again later';
+
 const file = new Blob(['id,status\n'], { type: 'text/csv' });
 const savedFiles: { href: string; fileName: string }[] = [];
 
 let jobStatuses: string[] = [];
 let contentDisposition: string | undefined;
 let fileError: Error | null = null;
+let pollError: Error | null = null;
+let startedAt = 0;
+let pollTimes: number[] = [];
 
 const respondToGet = (url: string) => {
   if (url === STATUS_URL) {
+    pollTimes.push(Date.now() - startedAt);
+
+    if (pollError) {
+      return Promise.reject(pollError);
+    }
+
     const status = jobStatuses.shift() ?? 'in_progress';
 
     return Promise.resolve({ data: { jobId: JOB_ID, status } });
@@ -80,6 +91,7 @@ const openMenu = async () => {
 
 const startExport = async (option: 'All data' | 'Filtered data') => {
   await openMenu();
+  startedAt = Date.now();
   fireEvent.click(screen.getByRole('button', { name: option }));
   await wait(0);
 };
@@ -94,6 +106,25 @@ const expectIdle = () => {
   expect(screen.queryByRole('status')).toBeNull();
 };
 
+const expectFailed = () => {
+  expectIdle();
+  expect(screen.getByRole('alert')).toHaveTextContent(ERROR_MESSAGE);
+};
+
+const expectNoError = () => {
+  expect(screen.queryByText(ERROR_MESSAGE)).toBeNull();
+};
+
+const failPolls = (count: number) => {
+  for (let poll = 0; poll < count; poll += 1) {
+    getMock.mockImplementationOnce((url: string) => {
+      pollTimes.push(Date.now() - startedAt);
+
+      return Promise.reject(new Error(`500 ${url}`));
+    });
+  }
+};
+
 describe('TasksTable export', () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -102,6 +133,8 @@ describe('TasksTable export', () => {
     savedFiles.length = 0;
     jobStatuses = [];
     fileError = null;
+    pollError = null;
+    pollTimes = [];
     contentDisposition = `attachment; filename="${FILE_NAME}"`;
     getMock.mockImplementation(respondToGet);
     postMock.mockResolvedValue({ data: { jobId: JOB_ID } });
@@ -212,6 +245,7 @@ describe('TasksTable export', () => {
     expect(savedFiles).toEqual([{ href: OBJECT_URL, fileName: FILE_NAME }]);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(OBJECT_URL);
     expectIdle();
+    expectNoError();
 
     await wait(4000);
     expect(requestsTo(STATUS_URL)).toHaveLength(2);
@@ -276,14 +310,15 @@ describe('TasksTable export', () => {
     expectIdle();
   });
 
-  it('stops polling and re-enables the control when the job fails', async () => {
+  it('shows the message and stops polling when the job fails', async () => {
     jobStatuses = ['failed'];
     await renderTable();
 
     await startExport('All data');
+    expectNoError();
     await wait(2000);
 
-    expectIdle();
+    expectFailed();
 
     await wait(4000);
     expect(requestsTo(STATUS_URL)).toHaveLength(1);
@@ -291,31 +326,25 @@ describe('TasksTable export', () => {
     expect(savedFiles).toEqual([]);
   });
 
-  it('re-enables the control when the export cannot be started', async () => {
-    postMock.mockRejectedValue(new Error('503'));
-    await renderTable();
+  it.each([
+    ['the system is too busy', { response: { status: 503 } }],
+    ['the request is rejected', new Error('Network Error')],
+  ])(
+    'shows the message and does not poll when %s at the start',
+    async (_case, rejection) => {
+      postMock.mockRejectedValue(rejection);
+      await renderTable();
 
-    await startExport('All data');
+      await startExport('All data');
 
-    expectIdle();
+      expectFailed();
 
-    await wait(4000);
-    expect(requestsTo(STATUS_URL)).toHaveLength(0);
-  });
+      await wait(4000);
+      expect(requestsTo(STATUS_URL)).toHaveLength(0);
+    },
+  );
 
-  it('re-enables the control when the status cannot be read', async () => {
-    getMock.mockImplementation((url: string) =>
-      url === STATUS_URL ? Promise.reject(new Error('404')) : respondToGet(url),
-    );
-    await renderTable();
-
-    await startExport('All data');
-    await wait(2000);
-
-    expectIdle();
-  });
-
-  it('re-enables the control when the file cannot be fetched', async () => {
+  it('shows the message without retrying when the file cannot be fetched', async () => {
     jobStatuses = ['done'];
     fileError = new Error('404');
     await renderTable();
@@ -323,7 +352,168 @@ describe('TasksTable export', () => {
     await startExport('All data');
     await wait(2000);
 
-    expectIdle();
+    expectFailed();
     expect(savedFiles).toEqual([]);
+
+    await wait(60000);
+    expect(requestsTo(FILE_URL)).toHaveLength(1);
+  });
+
+  it('keeps the export running and the interval at 2 seconds through 2 failed polls', async () => {
+    jobStatuses = ['done'];
+    await renderTable();
+    await startExport('All data');
+    failPolls(2);
+
+    await wait(4000);
+    expectRunning();
+    expectNoError();
+
+    await wait(2000);
+
+    expect(pollTimes).toEqual([2000, 4000, 6000]);
+    expect(savedFiles).toHaveLength(1);
+    expectIdle();
+    expectNoError();
+  });
+
+  it('backs off to 4 and then 8 seconds after 3 consecutive failed polls', async () => {
+    pollError = new Error('500');
+    await renderTable();
+
+    await startExport('All data');
+    await wait(34000);
+
+    expect(pollTimes).toEqual([2000, 4000, 6000, 10000, 18000, 26000, 34000]);
+    expectRunning();
+    expectNoError();
+  });
+
+  it('returns to 2 seconds after a successful poll and counts failures afresh', async () => {
+    jobStatuses = ['in_progress'];
+    await renderTable();
+    await startExport('All data');
+    failPolls(3);
+
+    await wait(10000);
+    expect(pollTimes).toEqual([2000, 4000, 6000, 10000]);
+
+    await wait(2000);
+    expect(pollTimes).toHaveLength(5);
+
+    pollError = new Error('500');
+    await wait(10000);
+
+    expect(pollTimes.slice(4)).toEqual([12000, 14000, 16000, 18000, 22000]);
+    expectRunning();
+  });
+
+  it.each([
+    ['the job stays in progress', null],
+    ['every poll fails', new Error('404')],
+  ])(
+    'gives up 10 minutes after the start when %s',
+    async (_case, rejection) => {
+      pollError = rejection;
+      await renderTable();
+
+      await startExport('All data');
+      await wait(10 * 60 * 1000 - 1);
+
+      expectRunning();
+      expectNoError();
+
+      await wait(1);
+
+      expectFailed();
+
+      const polls = requestsTo(STATUS_URL).length;
+      await wait(60000);
+      expect(requestsTo(STATUS_URL)).toHaveLength(polls);
+      expect(savedFiles).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['start', () => postMock.mockReturnValue(new Promise(() => {}))],
+    [
+      'status',
+      () =>
+        getMock.mockImplementation((url: string) =>
+          url === STATUS_URL ? new Promise(() => {}) : respondToGet(url),
+        ),
+    ],
+  ])('gives up when the %s request never answers', async (_case, hang) => {
+    hang();
+    await renderTable();
+
+    await startExport('All data');
+    await wait(10 * 60 * 1000);
+
+    expectFailed();
+  });
+
+  it('does not save a file that arrives after the flow has given up', async () => {
+    let deliverFile = () => {};
+    getMock.mockImplementation((url: string) =>
+      url === FILE_URL
+        ? new Promise((resolve) => {
+            deliverFile = () => resolve({ data: file, headers: {} });
+          })
+        : respondToGet(url),
+    );
+    jobStatuses = ['done'];
+    await renderTable();
+
+    await startExport('All data');
+    await wait(10 * 60 * 1000);
+    deliverFile();
+    await wait(0);
+
+    expectFailed();
+    expect(savedFiles).toEqual([]);
+  });
+
+  it('removes the message when it is dismissed', async () => {
+    postMock.mockRejectedValue(new Error('503'));
+    await renderTable();
+    await startExport('All data');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await wait(0);
+
+    expectNoError();
+    expectIdle();
+  });
+
+  it('clears the message and exports successfully when tried again', async () => {
+    postMock.mockRejectedValueOnce(new Error('503'));
+    jobStatuses = ['done'];
+    await renderTable();
+    await startExport('All data');
+    expectFailed();
+
+    await startExport('All data');
+
+    expectNoError();
+    expectRunning();
+
+    await wait(2000);
+
+    expect(savedFiles).toHaveLength(1);
+    expectIdle();
+    expectNoError();
+  });
+
+  it('shows the message when the export failed while the table was closed', async () => {
+    jobStatuses = ['failed'];
+    const { store, unmount } = await renderTable();
+
+    await startExport('All data');
+    unmount();
+    await wait(2000);
+    await renderTable(store);
+
+    expectFailed();
   });
 });

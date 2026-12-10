@@ -23,6 +23,7 @@ import {
   TaskDropdownMenu,
   TaskRowModals,
   TasksExportDropdown,
+  TasksExportError,
   TasksTableFilter,
   TasksTableFilterModal,
 } from '@modules/tasks/table/_ui';
@@ -262,6 +263,8 @@ export const TasksTable = () => {
           setFilterModalOpen(false);
         }}
       />
+
+      <TasksExportError />
 
       {error && (
         <div
