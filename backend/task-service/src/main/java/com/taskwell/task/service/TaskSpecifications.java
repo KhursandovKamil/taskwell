@@ -21,6 +21,15 @@ final class TaskSpecifications {
         criteriaBuilder.equal(root.get("assigneeId"), assigneeId);
   }
 
+  static Specification<Task> afterInExportOrder(LocalDateTime updatedOn, Long id) {
+    return (root, query, criteriaBuilder) ->
+        criteriaBuilder.and(
+            criteriaBuilder.lessThanOrEqualTo(root.get("updatedOn"), updatedOn),
+            criteriaBuilder.or(
+                criteriaBuilder.lessThan(root.get("updatedOn"), updatedOn),
+                criteriaBuilder.greaterThan(root.get("id"), id)));
+  }
+
   static Specification<Task> matchingFilter(String name, String status, LocalDate insertedOn) {
     Specification<Task> spec = Specification.unrestricted();
 

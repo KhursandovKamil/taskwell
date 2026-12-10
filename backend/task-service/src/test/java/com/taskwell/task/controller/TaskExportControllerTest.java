@@ -46,7 +46,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -238,7 +237,7 @@ class TaskExportControllerTest {
               return List.of();
             })
         .when(taskRepository)
-        .findAll(ArgumentMatchers.<Specification<Task>>any(), any(Sort.class));
+        .findBy(ArgumentMatchers.<Specification<Task>>any(), any());
 
     String token = accountToken();
     String jobId = start(token);
@@ -390,7 +389,7 @@ class TaskExportControllerTest {
               return List.of();
             })
         .when(taskRepository)
-        .findAll(ArgumentMatchers.<Specification<Task>>any(), any(Sort.class));
+        .findBy(ArgumentMatchers.<Specification<Task>>any(), any());
 
     String token = accountToken();
     List<String> jobIds = new ArrayList<>();
@@ -402,7 +401,7 @@ class TaskExportControllerTest {
 
       startRequest(token, ALL).andExpect(status().isServiceUnavailable());
       verify(taskRepository, after(500).times(4))
-          .findAll(ArgumentMatchers.<Specification<Task>>any(), any(Sort.class));
+          .findBy(ArgumentMatchers.<Specification<Task>>any(), any());
     } finally {
       release.countDown();
     }
@@ -416,12 +415,12 @@ class TaskExportControllerTest {
   void logsAndDoesNotRetryAJobThatThrows(CapturedOutput output) throws Exception {
     doThrow(new IllegalStateException("boom"))
         .when(taskRepository)
-        .findAll(ArgumentMatchers.<Specification<Task>>any(), any(Sort.class));
+        .findBy(ArgumentMatchers.<Specification<Task>>any(), any());
 
     String jobId = start(accountToken());
 
     verify(taskRepository, after(500).times(1))
-        .findAll(ArgumentMatchers.<Specification<Task>>any(), any(Sort.class));
+        .findBy(ArgumentMatchers.<Specification<Task>>any(), any());
     assertThat(output).contains("Job with id=" + jobId + " failed");
   }
 

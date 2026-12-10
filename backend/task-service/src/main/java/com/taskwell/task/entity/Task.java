@@ -5,13 +5,19 @@ import com.taskwell.common.WhereNotDeleted;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Index;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "tasks")
+@Table(
+    name = "tasks",
+    indexes =
+        @Index(
+            name = "idx_tasks_account_export_order",
+            columnList = "account_id, updated_on DESC, id"))
 @WhereNotDeleted
 public class Task extends BaseEntity {
 

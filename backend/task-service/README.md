@@ -60,6 +60,7 @@ docker compose up -d redis-task-service
 | `V2__create_checklist_items_table.sql` | `checklist_items` table linked to `tasks` |
 | `V3__create_audit_log_table.sql` | `audit_log` table recording task changes |
 | `V4__add_is_deleted_to_tasks_table.sql` | `is_deleted` flag on `tasks` |
+| `V5__add_export_order_index_to_tasks_table.sql` | index on `tasks` (`account_id`, `updated_on DESC`, `id`) for the CSV export |
 
 ## REST API
 
@@ -81,6 +82,8 @@ Base path: `/api/tasks` (port 8083, also via the gateway at `http://localhost:80
 - `OWNER` and `ADMIN` export every task of the account; a `USER` exports only the tasks assigned to them. `GET /api/tasks` still shows a `USER` the whole account.
 - `FILTERED` applies the same `name`, `status` and `insertedOn` rules as `GET /api/tasks`. `ALL` ignores them.
 - Soft-deleted tasks are never exported.
+- Tasks are read 1,000 at a time in one `REPEATABLE_READ` transaction, so the file shows the data as it was when the job started running.
+- The file is built in memory and stored in Redis. Plan the heap for four concurrent exports: with a 2 GB heap, four 47 MB files succeed, but one of four 120 MB files fails.
 
 ### Examples
 

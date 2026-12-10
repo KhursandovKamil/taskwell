@@ -1,11 +1,10 @@
 package com.taskwell.task.service;
 
-import com.taskwell.task.entity.ChecklistItem;
 import com.taskwell.task.entity.Task;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -18,23 +17,32 @@ final class TaskCsvWriter {
   private static final String CHECKLIST_SEPARATOR = "; ";
   private static final String FORMULA_PREFIXES = "=+-@";
 
-  private TaskCsvWriter() {}
+  private final StringBuilder csv = new StringBuilder(HEADER).append(LINE_END);
 
-  static String write(List<Task> tasks) {
-    StringBuilder csv = new StringBuilder(HEADER).append(LINE_END);
+  private int rowCount;
 
-    tasks.forEach(task -> csv.append(toRow(task)).append(LINE_END));
+  void append(List<Task> tasks, Map<Long, List<String>> checklistTitlesByTaskId) {
+    tasks.forEach(task ->
+        csv.append(toRow(task, checklistTitlesByTaskId.getOrDefault(task.getId(), List.of())))
+            .append(LINE_END));
+    rowCount += tasks.size();
+  }
 
+  int rowCount() {
+    return rowCount;
+  }
+
+  String content() {
     return csv.toString();
   }
 
-  private static String toRow(Task task) {
+  private static String toRow(Task task, List<String> checklistTitles) {
     return Stream.of(
             task.getId(),
             task.getStatus(),
             task.getName(),
             task.getDescription(),
-            joinChecklistItems(task.getChecklistItems()),
+            String.join(CHECKLIST_SEPARATOR, checklistTitles),
             task.getAccountId(),
             task.getAssigneeId(),
             formatTimestamp(task.getInsertedOn()),
@@ -45,13 +53,6 @@ final class TaskCsvWriter {
 
   private static String formatTimestamp(LocalDateTime timestamp) {
     return DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(timestamp);
-  }
-
-  private static String joinChecklistItems(List<ChecklistItem> items) {
-    return items.stream()
-        .sorted(Comparator.comparing(ChecklistItem::getId))
-        .map(ChecklistItem::getTitle)
-        .collect(Collectors.joining(CHECKLIST_SEPARATOR));
   }
 
   private static String toCell(String value) {
